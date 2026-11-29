@@ -116,7 +116,6 @@ export function GalleryAdmin() {
   const [committeeOpts, setCommitteeOpts] = useState<CommitteeOpt[]>([]);
   useEffect(() => { api<CommitteeOpt[]>('/public/committees', { params: { lang, includeWomen: '1' } }).then(setCommitteeOpts).catch(() => setCommitteeOpts([])); }, [lang]);
   const filters: FilterDef[] = [
-    { key: 'type', label: t('gl.type'), options: ['photos', 'video'].map((k) => ({ value: k, label: t(`gl.kind.${k}`) })) },
     { key: 'category', label: t('gl.category'), options: CATEGORIES.map((c) => ({ value: c, label: t(`gl.cat.${c}`) })) },
     ...(committeeOpts.length ? [{ key: 'committeeId', label: t('gl.committee'), options: committeeOpts.map((c) => ({ value: String(c.id), label: c.name })) }] : []),
   ];

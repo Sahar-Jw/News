@@ -85,7 +85,6 @@ export function OccasionsAdmin({ view }: { view?: 'agenda' | 'events' } = {}) {
         exportName="occasions"
         filters={[
           ...(view === 'agenda' ? [] : [{ key: 'status', label: t('oc.status'), options: [{ value: 'upcoming', label: t('oc.upcoming') }, { value: 'current', label: t('oc.current') }, { value: 'previous', label: t('oc.previous') }, { value: 'exhibitions', label: t('oc.exhibitions') }] }]),
-          { key: 'type', label: t('oc.type'), options: [{ value: 'occasion', label: t('oc.occasion') }, { value: 'exhibition', label: t('oc.exhibition') }] },
           { key: 'participation', label: tr('نوع المشاركة', 'Participation'), options: [{ value: 'organized', label: tr('تنظمها الغرفة', 'Organized by the Chamber') }, { value: 'participating', label: tr('تشارك فيها الغرفة', 'Chamber participates') }] },
         ]}
         bulkDelete={{ path: '/admin/occasions/bulk-delete', can: can('occasions.delete') }}

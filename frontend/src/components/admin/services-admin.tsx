@@ -176,7 +176,6 @@ export function ServicesAdmin() {
         endpoint="/admin/services"
         columns={cols}
         filters={[
-          { key: 'kind', label: t('svc.kind'), options: SERVICE_KINDS.map((k) => ({ value: k, label: t(`svc.kind.${k}`) })) },
           { key: 'status', label: t('svc.f.status'), options: [{ value: 'active', label: t('svc.f.active') }, { value: 'hidden', label: t('svc.f.hidden') }] },
         ]}
         refreshKey={key}

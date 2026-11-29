@@ -131,7 +131,14 @@ function Hub() {
       ) : (
         <>
           {/* the other pages, always one click away */}
-          <div className="mb-4 flex flex-wrap gap-1.5" role="navigation" aria-label={t('adm.settings')}>
+          {/* phones: one dropdown instead of a wall of 25 buttons */}
+          <label className="mb-4 block md:hidden">
+            <span className="mb-1 block text-xs text-gray-500">{ar ? 'صفحة الإعدادات' : 'Settings page'}</span>
+            <select value={hub.key} onChange={(e) => go(hubUrl(e.target.value))} className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold text-secondary">
+              {hubs.map((h) => <option key={h.key} value={h.key}>{h.icon} {ar ? h.ar : h.en}</option>)}
+            </select>
+          </label>
+          <div className="mb-4 hidden flex-wrap gap-1.5 md:flex" role="navigation" aria-label={t('adm.settings')}>
             {hubs.map((h) => (
               <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} aria-current={h.key === hub.key ? 'page' : undefined}
                 className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${h.key === hub.key ? 'border-transparent text-white' : 'border-line bg-white text-gray-700 hover:border-primary hover:text-primary'}`}
@@ -148,10 +155,10 @@ function Hub() {
             </header>
 
             {hub.tabs.length > 1 && (
-              <div className="mb-5 flex flex-wrap gap-2" role="tablist">
+              <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" role="tablist">
                 {hub.tabs.map((x) => (
                   <button key={x.key} type="button" role="tab" aria-selected={x.key === tab?.key} onClick={() => go(hubUrl(hub.key, x.key))}
-                    className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${x.key === tab?.key ? 'bg-secondary text-white' : 'bg-primary/10 text-secondary hover:bg-primary/20'}`}>{ar ? x.ar : x.en}</button>
+                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition md:px-5 md:py-2.5 ${x.key === tab?.key ? 'bg-secondary text-white' : 'bg-primary/10 text-secondary hover:bg-primary/20'}`}>{ar ? x.ar : x.en}</button>
                 ))}
               </div>
             )}

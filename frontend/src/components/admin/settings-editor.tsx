@@ -36,7 +36,6 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   const [loadErr, setLoadErr] = useState('');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
   const [page, setPage] = useState(1);
   const [openIds, setOpenIds] = useState<GroupId[]>(['home']);
   const [edit, setEdit] = useState<Row | null>(null);
@@ -125,20 +124,17 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   const matchRow = (r: Row) => {
     const textMatch = !needle || [labelOf(r), r.key, categoryLabel(r.category, lang), typeof r.value === 'string' ? r.value : ''].some((x) => String(x).toLowerCase().includes(needle));
     const categoryMatch = !categoryFilter || r.category === categoryFilter;
-    const typeMatch = !typeFilter || r.valueType === typeFilter;
-    return textMatch && categoryMatch && typeMatch;
+    return textMatch && categoryMatch;
   };
   const eligibleRows = (rows ?? []).filter((r) =>
     r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages'),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
-  const typeRows = eligibleRows.filter((r) => !categoryFilter || r.category === categoryFilter);
-  const valueTypes = [...new Set(typeRows.map((r) => r.valueType))].sort();
   const filteredRows = eligibleRows.filter(matchRow);
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / SETTINGS_PAGE_SIZE));
   const visibleRows = filteredRows.slice((page - 1) * SETTINGS_PAGE_SIZE, page * SETTINGS_PAGE_SIZE);
   const visibleIds = new Set(visibleRows.map((r) => r.id));
-  const hasFilters = !!needle || !!categoryFilter || !!typeFilter;
+  const hasFilters = !!needle || !!categoryFilter;
   const totalMatches = filteredRows.length;
   useEffect(() => { setPage((current) => Math.min(current, totalPages)); }, [totalPages]);
 
@@ -169,24 +165,18 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   );
   // under the list: a gap above it, so the buttons never touch the last row
   const pagination = <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">{pageControls}</div>;
+  // search + the category filter (only on pages that have several categories) + the page buttons: one tidy column on phones, one row on wider screens
   const filterBar = (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder={T.search} className={`${inputCls} min-w-48 max-w-xs flex-1`} aria-label={T.search} />
+    <div className="mb-4 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+      <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder={T.search} className={`${inputCls} w-full sm:min-w-48 sm:max-w-xs sm:flex-1`} aria-label={T.search} />
       {categories.length > 1 && (
-        <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setTypeFilter(''); setPage(1); }} className={`${inputCls} w-auto min-w-40`} aria-label={T.category}>
+        <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className={`${inputCls} w-full sm:w-auto sm:min-w-40`} aria-label={T.category}>
           <option value="">{T.category}</option>
           {categories.map((category) => <option key={category} value={category}>{categoryLabel(category, lang)}</option>)}
         </select>
       )}
-      {valueTypes.length > 1 && (
-        <select value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }} className={`${inputCls} w-auto min-w-36`} aria-label={T.type}>
-          <option value="">{T.type}</option>
-          {valueTypes.map((type) => <option key={type} value={type}>{type}</option>)}
-        </select>
-      )}
-      {hasFilters && <Button type="button" size="sm" variant="outline" onClick={() => { setQuery(''); setCategoryFilter(''); setTypeFilter(''); setPage(1); }}>{T.clear}</Button>}
-      {/* search, filters and the previous / next buttons share one row */}
-      <div className="ms-auto flex flex-wrap items-center gap-3 text-sm text-gray-600">{pageControls}</div>
+      {hasFilters && <Button type="button" size="sm" variant="outline" className="justify-self-start" onClick={() => { setQuery(''); setCategoryFilter(''); setPage(1); }}>{T.clear}</Button>}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 sm:ms-auto">{pageControls}</div>
     </div>
   );
 

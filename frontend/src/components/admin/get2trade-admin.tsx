@@ -56,7 +56,6 @@ function Bookings() {
         endpoint="/admin/get2trade/bookings" columns={cols} dateFilter refreshKey={key} exportable={can('get2trade.export')} exportName="get2trade-bookings"
         filters={[
           { key: 'status', label: t('gt.a.status'), options: STATUSES.map((s) => ({ value: s, label: t(`gt.status.${s}`) })) },
-          { key: 'kind', label: t('gt.a.type'), options: ['booking', 'inquiry'].map((k) => ({ value: k, label: t(`gt.reqKind.${k}`) })) },
         ]}
         bulkDelete={{ path: '/admin/get2trade/bookings/bulk-delete', can: can('get2trade.delete') }}
         rowActions={(r) => <Button size="sm" variant="outline" onClick={() => open(r)}>{t('gt.a.open')}</Button>}

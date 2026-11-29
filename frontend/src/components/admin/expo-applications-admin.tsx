@@ -73,7 +73,6 @@ export function ExpoApplicationsAdmin() {
         exportable={can('expo.applications.export')}
         exportName="expo-applications"
         filters={[
-          { key: 'kind', label: t('ex.a.type'), options: APPLICATION_KINDS.map((k) => ({ value: k, label: t(`ex.kind.${k}`) })) },
           { key: 'status', label: t('tr.status'), options: APPLICATION_STATUSES.map((k) => ({ value: k, label: t(`ex.status.${k}`) })) },
         ]}
         bulkDelete={{ path: '/admin/expo-applications/bulk-delete', can: can('expo.applications.delete') }}

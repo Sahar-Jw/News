@@ -61,6 +61,7 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
   const [bump, setBump] = useState(0);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [colMenu, setColMenu] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones: the filters sit in a drawer opened by one button
   const menuRef = useRef<HTMLDivElement>(null);
   const [confirmDel, setConfirmDel] = useState(false);
   const timer = useRef<any>(null);
@@ -146,58 +147,104 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
   };
 
   const allOnPage = rows.length > 0 && rows.every((r) => sel.has(r.id));
+  const hasFilters = filters.length > 0 || !!dateFilter;
+  const activeCount = Object.values(fv).filter(Boolean).length + (from ? 1 : 0) + (to ? 1 : 0);
   const skip = meta ? meta.from - 1 : 0;
 
   return (
     <div className="space-y-3">
-      <div className="no-print flex flex-wrap items-center gap-x-2 gap-y-2 rounded-2xl border border-line bg-white p-3 shadow-card">
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          {t('tbl.pageSize')}
-          <select value={limit} onChange={(e) => { setLimit(e.target.value); setPage(1); }} className="rounded-lg border px-2 py-2">
-            {['10', '20', '50', '100', 'all'].map((n) => <option key={n} value={n}>{n === 'all' ? t('app.all') : n}</option>)}
-          </select>
-        </label>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tbl.search')} className={`${inputCls} min-w-40 max-w-56 flex-1`} />
-        {filters.map((f) => (
-          <select key={f.key} value={fv[f.key] ?? ''} onChange={(e) => { setFv({ ...fv, [f.key]: e.target.value }); setPage(1); }} className={`${inputCls} max-w-44`} aria-label={f.label}>
-            <option value="">{f.label}: {t('app.all')}</option>
-            {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        ))}
-        {dateFilter && (
-          <>
-            <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('tbl.from')}<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={`${inputCls} !w-auto`} /></label>
-            <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('tbl.to')}<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={`${inputCls} !w-auto`} /></label>
-          </>
-        )}
-        <div className="ms-auto flex flex-wrap items-center gap-2">
-          {bulkDelete?.can && sel.size > 0 && <Button variant="danger" onClick={() => setConfirmDel(true)}>{t('tbl.deleteSelected')} ({sel.size})</Button>}
-          {exportable && (
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-amber-100 p-1">
-              <Button size="sm" variant="ghost" onClick={() => doExport('xlsx')}>{t('tbl.exportXlsx')}</Button>
-              <Button size="sm" variant="ghost" onClick={() => doExport('csv')}>{t('tbl.exportCsv')}</Button>
-              <Button size="sm" variant="ghost" onClick={doPrint}>{t('tbl.print')}</Button>
-            </div>
+      <div className="no-print rounded-2xl border border-line bg-white p-3 shadow-card">
+        {/* row 1: search (+ the filters button on phones) and, on wider screens, the page size and the actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tbl.search')} aria-label={t('tbl.search')} className={`${inputCls} min-w-0 flex-1 basis-full sm:basis-56`} />
+          {hasFilters && (
+            <Button size="sm" variant={activeCount ? 'primary' : 'outline'} className="md:hidden" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen}>
+              {lang === 'ar' ? 'تصفية' : 'Filters'}{activeCount > 0 && ` (${activeCount})`} {filtersOpen ? '▴' : '▾'}
+            </Button>
           )}
-          <div className="relative" ref={menuRef}>
-            <Button size="sm" variant="outline" onClick={() => setColMenu((o) => !o)} aria-expanded={colMenu}>{t('tbl.customize')} ▾</Button>
-            {colMenu && (
-              <div className="absolute end-0 top-full z-30 mt-1 min-w-52 rounded-lg border bg-white p-2 shadow-lg">
-                {columns.filter((c) => c.key !== '_actions').map((c) => (
-                  <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50">
-                    <input type="checkbox" checked={!hidden.has(c.key)} onChange={() => toggleCol(c.key)} />
-                    <span>{c.label}</span>
-                    {exportable && c.exportable === false && <span className="ms-auto text-[10px] text-gray-400">{t('tbl.noExport')}</span>}
-                  </label>
-                ))}
+          <label className="flex items-center gap-2 text-sm text-gray-600">
+            <span className="whitespace-nowrap">{t('tbl.pageSize')}</span>
+            <select value={limit} onChange={(e) => { setLimit(e.target.value); setPage(1); }} className="rounded-lg border px-2 py-2">
+              {['10', '20', '50', '100', 'all'].map((n) => <option key={n} value={n}>{n === 'all' ? t('app.all') : n}</option>)}
+            </select>
+          </label>
+          <div className="flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto">
+            {bulkDelete?.can && sel.size > 0 && <Button variant="danger" size="sm" onClick={() => setConfirmDel(true)}>{t('tbl.deleteSelected')} ({sel.size})</Button>}
+            {exportable && (
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-amber-100 p-1">
+                <Button size="sm" variant="ghost" onClick={() => doExport('xlsx')}>{t('tbl.exportXlsx')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => doExport('csv')}>{t('tbl.exportCsv')}</Button>
+                <Button size="sm" variant="ghost" onClick={doPrint}>{t('tbl.print')}</Button>
               </div>
             )}
+            <div className="relative" ref={menuRef}>
+              <Button size="sm" variant="outline" onClick={() => setColMenu((o) => !o)} aria-expanded={colMenu}>{t('tbl.customize')} ▾</Button>
+              {colMenu && (
+                <div className="absolute end-0 top-full z-30 mt-1 max-h-72 w-[min(18rem,calc(100vw-3rem))] overflow-y-auto rounded-lg border bg-white p-2 shadow-lg">
+                  {columns.filter((c) => c.key !== '_actions').map((c) => (
+                    <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50">
+                      <input type="checkbox" checked={!hidden.has(c.key)} onChange={() => toggleCol(c.key)} />
+                      <span>{c.label}</span>
+                      {exportable && c.exportable === false && <span className="ms-auto text-[10px] text-gray-400">{t('tbl.noExport')}</span>}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            {toolbar}
           </div>
-          {toolbar}
         </div>
+
+        {/* row 2: the filters. Phones: a tidy 2-column grid inside the drawer; desktop: one wrapping row */}
+        {hasFilters && (
+          <div className={`${filtersOpen ? 'grid' : 'hidden'} mt-3 grid-cols-2 gap-2 border-t border-line pt-3 md:flex md:flex-wrap md:items-end`}>
+            {filters.map((f) => (
+              <label key={f.key} className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 md:w-44">
+                <span className="truncate">{f.label}</span>
+                <select value={fv[f.key] ?? ''} onChange={(e) => { setFv({ ...fv, [f.key]: e.target.value }); setPage(1); }} className={`${inputCls} w-full`}>
+                  <option value="">{t('app.all')}</option>
+                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
+            ))}
+            {dateFilter && (
+              <>
+                <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 md:w-40"><span>{t('tbl.from')}</span><input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={`${inputCls} w-full`} /></label>
+                <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-500 md:w-40"><span>{t('tbl.to')}</span><input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={`${inputCls} w-full`} /></label>
+              </>
+            )}
+            {activeCount > 0 && (
+              <Button size="sm" variant="ghost" className="col-span-2 justify-self-start md:col-span-1" onClick={() => { setFv({}); setFrom(''); setTo(''); setPage(1); }}>✕ {lang === 'ar' ? 'مسح التصفية' : 'Clear filters'}</Button>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
+      {/* phones: every row is a card (label: value), no sideways scrolling */}
+      <div className="space-y-3 md:hidden">
+        {loading ? <Center><Spinner /></Center>
+          : error ? <div role="alert" className="rounded-2xl bg-white p-6 text-center text-red-600 shadow-card">{error}<div><Button className="mt-3" size="sm" variant="outline" onClick={() => setBump((b) => b + 1)}>{lang === 'ar' ? 'إعادة المحاولة' : 'Retry'}</Button></div></div>
+          : rows.length === 0 ? <p className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-card">{t('tbl.noRows')}</p>
+          : rows.map((r, i) => (
+            <article key={r.id} className="rounded-2xl border border-line bg-white p-3 shadow-card">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line pb-2">
+                {bulkDelete?.can && <input type="checkbox" aria-label={t('tbl.selectAll')} checked={sel.has(r.id)} onChange={(e) => { const n = new Set(sel); e.target.checked ? n.add(r.id) : n.delete(r.id); setSel(n); }} />}
+                <span className="text-xs font-semibold text-gray-400">#{skip + i + 1}</span>
+                {rowActions && <div className="ms-auto flex flex-wrap items-center gap-1">{rowActions(r, () => setBump((b) => b + 1))}</div>}
+              </div>
+              <dl className="mt-2 space-y-1.5 text-sm">
+                {shown.map((c) => (
+                  <div key={c.key} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
+                    <dt className="text-xs text-gray-500">{c.label}</dt>
+                    <dd className="min-w-0 break-words">{c.render ? c.render(r) : String((r as any)[c.key] ?? '') || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
+          ))}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-2xl border border-line bg-white shadow-card md:block">
         <table className="w-full text-sm">
           <thead className="bg-primary/[0.06] text-start text-xs uppercase text-ink/70">
             <tr>

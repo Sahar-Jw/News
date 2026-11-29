@@ -175,7 +175,6 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
         exportable={false}
         filters={[
           { key: 'scope', label: t('tr.status'), options: [{ value: 'current', label: t('tr.scopeCurrent') }, { value: 'archive', label: t('tr.scopeArchive') }] },
-          { key: 'kind', label: t('tr.kind'), options: COURSE_KINDS.map((k) => ({ value: k, label: t(`tr.kind.${k}`) })) },
         ]}
         bulkDelete={{ path: '/admin/courses/bulk-delete', can: can('courses.delete') }}
         toolbar={can('courses.create') && <Button onClick={() => open()}>＋ {t('tr.add')}</Button>}
