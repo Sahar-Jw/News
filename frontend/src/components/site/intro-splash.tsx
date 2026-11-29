@@ -175,12 +175,10 @@ function IntroSplashInner() {
   }, [done]);
 
   if (done) return null;
-  const common = 'fixed inset-0 z-[2147483000] overflow-hidden';
-  // inline too, so the cover is fixed and clipped from the very first paint (it must never make the page scroll sideways while it plays)
-  const cover = { position: 'fixed' as const, inset: 0, overflow: 'hidden' as const, maxWidth: '100vw' };
-  const style = { ...cover, background: 'var(--primary)', pointerEvents: blocking ? ('auto' as const) : ('none' as const) };
+  const common = 'fixed inset-0 z-[2147483000]';
+  const style = { background: 'var(--primary)', pointerEvents: blocking ? ('auto' as const) : ('none' as const) };
 
-  if (!started) return <div id="splash" aria-hidden="true" className={`${common} pointer-events-none opacity-0`} style={cover} />;
+  if (!started) return <div id="splash" aria-hidden="true" className={`${common} pointer-events-none opacity-0`} />;
 
   if (!geo) {
     return <div id="splash" aria-hidden="true" className={`${common} transition-opacity duration-500 ${fade ? 'opacity-0' : ''}`} style={style} />;
@@ -188,8 +186,8 @@ function IntroSplashInner() {
 
   const { W, H, fs, cy, baseY, logoR, logoCx, textCx, x1, x2 } = geo;
   return (
-    <div id="splash" aria-hidden="true" className={common} style={{ ...cover, pointerEvents: style.pointerEvents }}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
+    <div id="splash" aria-hidden="true" className={common} style={{ pointerEvents: style.pointerEvents }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block">
         <defs>
           {/* spans the whole lockup: black behind the "pen" (cut out of the cover), white ahead of it (still covered) */}
           <linearGradient id="sp-grad" gradientUnits="userSpaceOnUse" x1={x1} x2={x2} y1="0" y2="0">
