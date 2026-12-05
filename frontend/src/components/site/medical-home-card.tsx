@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { useSite } from './site-context';
+import { ProIcon } from './pro-icon';
 
 const lines = (v: unknown) => String(v ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -39,7 +40,7 @@ export function MedicalHomeCard() {
       <div className="relative flex items-center gap-4">
         {logo
           ? <img src={logo} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-line md:h-20 md:w-20" />
-          : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-3xl text-primary md:h-20 md:w-20" aria-hidden="true">✚</span>}
+          : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary md:h-20 md:w-20" aria-hidden="true"><ProIcon name="cross" size={34} /></span>}
         <h3 className="min-w-0 text-xl font-extrabold leading-snug text-secondary transition group-hover:text-primary md:text-2xl">{name || t('sec.medical')}</h3>
       </div>
       {about && <p className="relative mt-4 line-clamp-3 text-sm leading-7 text-gray-600">{about}</p>}
