@@ -315,7 +315,7 @@ export function ShortcutsGrid() {
  */
 export function HeroSlider() {
   const { s, loc, img } = useSite();
-  const { t, href } = useI18n();
+  const { t, href, dir } = useI18n();
   const slides = [1, 2, 3, 4, 5]
     .map((n) => ({
       image: img('hero', `slide${n}_image`), title: loc('hero', `slide${n}_title`), desc: loc('hero', `slide${n}_description`),
@@ -333,9 +333,12 @@ export function HeroSlider() {
   }, [i, many, paused, slides.length]);
   if (!slides.length) return null;
   const cur = slides[Math.min(i, slides.length - 1)];
+  const rtl = dir === 'rtl';
+  const go = (d: number) => setI((v) => (Math.min(v, slides.length - 1) + d + slides.length) % slides.length);
   const btnCls = 'inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-bold text-white shadow-lift transition hover:-translate-y-px hover:brightness-110 active:scale-[0.97]';
   const label = cur.button || t('hero.more');
-  const arrow = <span aria-hidden="true" className="rtl:-scale-x-100">→</span>;
+  // plain <img> files (not text glyphs / inline icons), so switching the language never garbles them; the button arrow is mirrored in Arabic
+  const arrow = <img src="/icons/arrow-right.svg" alt="" aria-hidden="true" width={16} height={16} draggable={false} className="h-4 w-4 rtl:-scale-x-100" />;
   let button: React.ReactNode = null;
   if (cur.link) {
     if (/^https?:\/\//i.test(cur.link)) button = <a href={cur.link} target="_blank" rel="noopener noreferrer" className={btnCls}>{label}{arrow}</a>;
@@ -359,6 +362,13 @@ export function HeroSlider() {
           </div>
         )}
         {many && (
+          <>
+            {/* the arrows are image files fixed to the physical left / right edge; in Arabic the left one goes forward, in English backward */}
+            <HeroArrow side="left" onClick={() => go(rtl ? 1 : -1)} label={rtl ? t('app.next') : t('app.prev')} />
+            <HeroArrow side="right" onClick={() => go(rtl ? -1 : 1)} label={rtl ? t('app.prev') : t('app.next')} />
+          </>
+        )}
+        {many && (
           <div className="absolute inset-x-0 bottom-2 z-10 flex items-center justify-center gap-1.5" role="tablist">
             {slides.map((_, k) => (
               <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={`slide ${k + 1}`} onClick={() => setI(k)} className="py-2">
@@ -369,6 +379,16 @@ export function HeroSlider() {
         )}
       </div>
     </section>
+  );
+}
+
+/** Arrow of the home hero: a round button holding an <img> (SVG file from /public/icons), on the physical left / right edge. */
+function HeroArrow({ side, onClick, label }: { side: 'left' | 'right'; onClick: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label}
+      className={`absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 ring-1 ring-white/40 backdrop-blur-sm transition hover:bg-black/60 active:scale-95 md:h-11 md:w-11 ${side === 'left' ? 'left-2 md:left-4' : 'right-2 md:right-4'}`}>
+      <img src={side === 'left' ? '/icons/chevron-left.svg' : '/icons/chevron-right.svg'} alt="" aria-hidden="true" width={24} height={24} draggable={false} className="h-5 w-5 md:h-6 md:w-6" />
+    </button>
   );
 }
 

@@ -140,7 +140,9 @@ function shortExcerpt(text: string) {
 
 /**
  * The whole card opens the news: the title link is stretched over the card (after:absolute inset-0),
- * and the links that do something else (category, subcategory, share) sit above it with `relative z-10`.
+ * and the links that do something else (category, subcategory, share, edit) sit above it with `relative z-10`.
+ * The picture is shown WHOLE at its own proportions (never cropped, never zoomed): the frame takes the height of the picture
+ * (up to a limit, then it is contained), on a soft neutral background.
  */
 export function NewsCard({ n }: { n: Card }) {
   const { href, lang, t } = useI18n();
@@ -148,39 +150,39 @@ export function NewsCard({ n }: { n: Card }) {
   const link = href(`/news/${n.id}`);
   const section = (SECTIONS as readonly string[]).includes(n.mainCategory) ? n.mainCategory : '';
   const mayEdit = can(newsPerm('update', section));
-  const chip = 'z-10 transition hover:bg-primary hover:text-white';
+  const meta = 'inline-flex items-center gap-1.5';
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-card ring-1 ring-line transition duration-500 hover:-translate-y-2 hover:shadow-lift hover:ring-accent/60">
-      {/* the picture is shown whole (never cropped): contained over a blurred copy of itself, so every aspect ratio fills the frame; it zooms slowly on hover */}
-      <div className="relative block aspect-[16/11] w-full overflow-hidden">
-        <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.06]"><FitImage src={n.images[0]} alt={n.title} /></div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-secondary/85 via-secondary/10 to-transparent" aria-hidden="true" />
-        <Link href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className={`${chip} absolute start-3 top-3 flex max-w-[70%] items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-secondary shadow-sm backdrop-blur`}>
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" /><span className="truncate">{n.mainCategory}</span>
-        </Link>
-        {n.hasVideo && <span className="absolute end-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-xs text-secondary shadow-sm backdrop-blur" aria-label="video">▶</span>}
-        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 text-xs font-semibold text-white">
-          <span className="flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 backdrop-blur-sm">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift">
+      <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
+      {/* picture: its full width and its own height, nothing cut off at the sides */}
+      <div className="relative flex min-h-[10rem] items-center justify-center bg-gray-50">
+        {n.images[0]
+          ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="block h-auto max-h-80 w-full object-contain" />
+          : <div className="flex h-44 w-full items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
+        {n.hasVideo && <span className="absolute end-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label="video">▶</span>}
+        {mayEdit && <Link href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="absolute start-3 top-3 z-10 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" /><span className="truncate">{n.mainCategory}</span>
+          </Link>
+          {n.subcategory && <Link href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className="relative z-10 max-w-full truncate rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white">{n.subcategory}</Link>}
+        </div>
+        <h3 className="line-clamp-3 text-lg font-extrabold leading-[1.8] text-secondary transition group-hover:text-primary"><Link href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
+        {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
+        {n.excerpt && <p className="line-clamp-2 text-sm leading-7 text-gray-600">{shortExcerpt(n.excerpt)}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs font-semibold text-gray-500">
+          <span className={meta}>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
             {fmtDate(lang, n.publishAt)}
           </span>
-          <span className="flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 backdrop-blur-sm">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+          <span className={meta}>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
             {fmtNum(lang, n.viewCount)} {t('site.views')}
           </span>
         </div>
-      </div>
-      <div className="relative flex flex-1 flex-col gap-2 px-5 pb-5 pt-6">
-        <span className="absolute -top-px start-5 h-1 w-12 rounded-full bg-accent transition-all duration-500 group-hover:w-20" aria-hidden="true" />
-        {/* title on one side, the edit button (only for admins / users allowed to edit) on the opposite side */}
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-2 min-h-[3.75rem] min-w-0 flex-1 text-[1.05rem] font-extrabold leading-[1.85] text-secondary transition group-hover:text-primary"><Link href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
-          {mayEdit && <Link href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 mt-1.5 shrink-0 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
-        </div>
-        {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
-        {n.excerpt && <p className="line-clamp-2 text-sm leading-7 text-gray-600">{shortExcerpt(n.excerpt)}</p>}
-        {n.subcategory && <Link href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className={`${chip} relative mt-1 w-fit max-w-full truncate rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary`}>{n.subcategory}</Link>}
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-4">
+        <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-bold text-primary">
             {t('site.readMore')}
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"><path d="M3 8h10" /><path d="m9 4 4 4-4 4" /></svg>
@@ -188,7 +190,6 @@ export function NewsCard({ n }: { n: Card }) {
           <div className="relative z-10 shrink-0"><ShareRow id={n.id} title={n.title} /></div>
         </div>
       </div>
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-center scale-x-0 bg-gradient-to-r from-primary via-accent to-primary transition-transform duration-500 group-hover:scale-x-100" aria-hidden="true" />
     </article>
   );
 }
