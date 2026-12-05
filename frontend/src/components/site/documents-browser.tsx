@@ -38,7 +38,6 @@ export function DocResults({ res, onPage, actions: rowTools, official = false }:
   if (official) {
     return (
       <>
-        <Pager page={res.meta.page} totalPages={res.meta.totalPages} onPage={change} className="mb-4" />
         {/* one document sheet per row: a coloured side band with the kind icon and the number, then date, title, issuer, summary and the file buttons */}
         <ul className="grid gap-4 lg:grid-cols-2">
           {res.data.map((d) => (
