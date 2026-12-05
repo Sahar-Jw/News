@@ -148,7 +148,7 @@ export default function TrainingPage() {
       {tab === 'news' ? (
         !news ? <Center><Spinner /></Center> : news.data.length === 0 ? <Center>{t('tr.noNews')}</Center> : (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{news.data.slice((page - 1) * NEWS_PER_PAGE, page * NEWS_PER_PAGE).map((n) => <NewsCard key={n.id} n={n} />)}</div>
+            <div className="grid gap-5 lg:grid-cols-2">{news.data.slice((page - 1) * NEWS_PER_PAGE, page * NEWS_PER_PAGE).map((n) => <NewsCard key={n.id} n={n} />)}</div>
             <Pager page={page} totalPages={news.meta.totalPages} onPage={setPage} className="mt-2" />
             <div className="text-center"><MoreLink href={href(`/media?topics=${encodeURIComponent(newsTopic)}`)}>{t('tr.moreNews')}</MoreLink></div>
           </>

@@ -110,6 +110,8 @@ function PartPage({ part }: { part: Part | 'all' }) {
     router.push(href(`/documents?${p}`));
   };
   const filtered = !!(q || issuer || year || sp.get('from') || sp.get('to'));
+  const activeCount = [q, issuer, year, !year && sp.get('from'), !year && sp.get('to')].filter(Boolean).length;
+  const [showFilters, setShowFilters] = useState(false);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -134,6 +136,17 @@ function PartPage({ part }: { part: Part | 'all' }) {
           {chips.map((c) => <button key={c.key} type="button" role="tab" aria-selected={sub === c.key} className={chip(sub === c.key)} onClick={() => go({ sub: c.key })}>{t(c.label)}</button>)}
         </div>
       )}
+      {/* the filters fold away behind one button; a badge shows how many are active */}
+      <div className="mb-4 flex justify-center">
+        <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="doc-filters"
+          className={`inline-flex items-center gap-2 rounded-full border px-5 py-2 text-sm font-bold transition ${showFilters || activeCount ? 'border-primary bg-primary/10 text-primary' : 'border-line bg-white text-secondary hover:border-primary'}`}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
+          {t('doc.filters')}
+          {activeCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">{activeCount}</span>}
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`transition-transform ${showFilters ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </div>
+      {showFilters && <div id="doc-filters" className="mb-6 rounded-2xl border border-line bg-white p-4 shadow-card">
       {years.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-center gap-2" aria-label={t('doc.byYear')}>
           <span className="text-xs text-gray-500">{t('doc.byYear')}:</span>
@@ -141,7 +154,7 @@ function PartPage({ part }: { part: Part | 'all' }) {
           {years.map((y) => <button key={y} type="button" aria-pressed={year === String(y)} className={`${chip(year === String(y))} !px-3 !py-1 !text-xs`} onClick={() => go({ year: String(y), from: '', to: '' })}>{y}</button>)}
         </div>
       )}
-      <form className="mb-6 grid gap-2 md:grid-cols-[1fr_auto_auto_auto_auto]" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim() }); }}>
+      <form className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto_auto]" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim() }); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder={t('doc.search')} aria-label={t('doc.search')} className="min-w-0 rounded-xl border border-line bg-white px-4 py-2 text-sm outline-none focus:border-primary" />
         <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('doc.from')}<input type="date" value={year ? '' : from} max={to || undefined} onChange={(e) => go({ from: e.target.value, year: '' })} className="rounded-xl border border-line bg-white px-2 py-2 text-sm text-ink outline-none focus:border-primary" /></label>
         <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('doc.to')}<input type="date" value={year ? '' : to} min={from || undefined} onChange={(e) => go({ to: e.target.value, year: '' })} className="rounded-xl border border-line bg-white px-2 py-2 text-sm text-ink outline-none focus:border-primary" /></label>
@@ -154,6 +167,7 @@ function PartPage({ part }: { part: Part | 'all' }) {
           {filtered && <button type="button" onClick={() => go({ q: '', issuer: '', year: '', from: '', to: '' })} className="rounded-xl border border-line px-3 py-2 text-sm text-gray-600 hover:border-primary">{t('os.clear')}</button>}
         </div>
       </form>
+      </div>}
       <DocResults official res={res} onPage={(n) => go({ page: n })} actions={manage.actions} />
       {manage.dialogs}
     </div>

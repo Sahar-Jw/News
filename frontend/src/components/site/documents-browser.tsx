@@ -43,9 +43,14 @@ export function DocResults({ res, onPage, actions: rowTools, official = false }:
         <ul className="grid gap-4 lg:grid-cols-2">
           {res.data.map((d) => (
             <li key={d.id} className="group relative flex overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-lift focus-within:ring-2 focus-within:ring-primary">
-              <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-2 bg-gradient-to-b from-secondary to-primary px-2 py-4 text-center text-white sm:w-28">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30"><ProIcon name={d.fileUrl ? 'file' : 'image'} size={26} /></span>
-                {d.docNumber && <span className="max-w-full break-words text-[11px] font-bold leading-4 text-white/90"><span className="block text-[10px] font-semibold text-accent">{t('doc.number')}</span><bdi dir="ltr">{d.docNumber}</bdi></span>}
+              {/* side band: the document's picture shown whole (never cut), or the icon tile when it has none; the number sits under it */}
+              <div className="flex w-28 shrink-0 flex-col items-stretch bg-gradient-to-b from-secondary to-primary sm:w-36">
+                <Link href={href(`/documents/${d.id}`)} tabIndex={-1} aria-hidden="true" className="relative flex min-h-[8rem] flex-1 items-center justify-center bg-white/95">
+                  {d.cover
+                    ? <img src={fileUrl(d.cover)} alt="" loading="lazy" className="block h-auto max-h-60 w-full object-contain" />
+                    : <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary"><ProIcon name={d.fileUrl ? 'file' : 'image'} size={28} /></span>}
+                </Link>
+                {d.docNumber && <span className="px-2 py-2 text-center text-[11px] font-bold leading-4 text-white"><span className="block text-[10px] font-semibold text-accent">{t('doc.number')}</span><bdi dir="ltr" className="break-words">{d.docNumber}</bdi></span>}
               </div>
               <div className="flex min-w-0 flex-1 flex-col p-4">
                 <div className="flex flex-wrap items-center gap-2 text-xs">

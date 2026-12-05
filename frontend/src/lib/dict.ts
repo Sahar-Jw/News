@@ -98,7 +98,7 @@ const ar: Record<string, string> = {
   'board.searchPh': 'ابحث باسم العضو أو صفته…', 'board.noMatch': 'لا يوجد أعضاء مطابقون للتصفية',
   'board.bio': 'نبذة مهنية', 'board.duties': 'اللجان والمهام', 'board.back': 'العودة إلى مجلس الإدارة', 'board.empty': 'لم تتم إضافة أعضاء بعد',
   // documents
-  'adm.documents': 'الوثائق والمكتبة', 'adm.library': 'المكتبة والأرشيف الرقمي', 'mod.documents': 'الوثائق والمكتبة', 'doc.title': 'القرارات والتعاميم', 'site.documents': 'القرارات والتعاميم',
+  'adm.documents': 'الوثائق والمكتبة', 'adm.library': 'المكتبة والأرشيف الرقمي', 'mod.documents': 'الوثائق والمكتبة', 'doc.title': 'القرارات والتعاميم', 'doc.filters': 'الفلاتر', 'site.documents': 'القرارات والتعاميم',
   // decisions & circulars section
   'doc.part.circular': 'التعاميم', 'doc.part.circularText': 'التعاميم الرسمية الصادرة عن الغرفة، مرتبة حسب التاريخ مع البحث والتصفية', 'doc.part.decision': 'القرارات', 'doc.part.decisionText': 'القرارات الحكومية والقرارات التجارية والاقتصادية والقرارات ذات الصلة بالمنتسبين', 'doc.part.law': 'القوانين والأنظمة', 'doc.part.lawText': 'القوانين والتعليمات والأنظمة والأدلة، ويمكن تحميلها بصيغة PDF',
   'doc.sub.government': 'قرارات حكومية', 'doc.sub.economic': 'قرارات تجارية واقتصادية', 'doc.sub.members': 'قرارات المنتسبين', 'doc.sub.law': 'القوانين', 'doc.sub.instruction': 'التعليمات', 'doc.sub.regulation': 'الأنظمة', 'doc.sub.guide': 'الأدلة',
@@ -325,7 +325,7 @@ const en: Record<string, string> = {
   'board.searchPh': 'Search by member name or title…', 'board.noMatch': 'No members match the filters',
   'board.bio': 'Biography', 'board.duties': 'Committees and duties', 'board.back': 'Back to the board', 'board.empty': 'No members added yet',
   // documents
-  'adm.documents': 'Documents', 'adm.library': 'Library & digital archive', 'mod.documents': 'Documents & library', 'doc.title': 'Decisions & circulars', 'site.documents': 'Decisions & circulars',
+  'adm.documents': 'Documents', 'adm.library': 'Library & digital archive', 'mod.documents': 'Documents & library', 'doc.title': 'Decisions & circulars', 'doc.filters': 'Filters', 'site.documents': 'Decisions & circulars',
   // decisions & circulars section
   'doc.part.circular': 'Circulars', 'doc.part.circularText': 'The chamber’s official circulars by date, with search and filters', 'doc.part.decision': 'Decisions', 'doc.part.decisionText': 'Government decisions, commercial and economic decisions, and decisions concerning members', 'doc.part.law': 'Laws & regulations', 'doc.part.lawText': 'Laws, instructions, regulations and guides, available to download as PDF',
   'doc.sub.government': 'Government decisions', 'doc.sub.economic': 'Commercial & economic', 'doc.sub.members': 'Members’ decisions', 'doc.sub.law': 'Laws', 'doc.sub.instruction': 'Instructions', 'doc.sub.regulation': 'Regulations', 'doc.sub.guide': 'Guides',

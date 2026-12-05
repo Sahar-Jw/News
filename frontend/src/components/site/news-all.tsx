@@ -57,7 +57,7 @@ export function AllNews() {
       <NewsFilters value={{ q, category, subcategory, dateFrom, dateTo, sort }} onApply={apply} />
       {!data ? <Center><Spinner /></Center> : data.data.length === 0 ? <Center>{t('site.noNews')}</Center> : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{data.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
+          <div className="grid gap-5 lg:grid-cols-2">{data.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
           <Pager page={page} totalPages={data.meta.totalPages} onPage={go} />
         </>
       )}

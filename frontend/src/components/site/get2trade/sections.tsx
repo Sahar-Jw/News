@@ -158,7 +158,7 @@ export function NewsTab() {
     <Section title={t('gt.news')} innerRef={ref} aside={res && res.data.length > 0 && <PageBar page={page} pages={pages} total={res.meta.total} onPage={go} />}>
       {!res ? <Center><Spinner /></Center> : res.data.length === 0 ? <p className="text-sm text-gray-500">{t('gt.noNews')}</p> : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{res.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
+          <div className="grid gap-5 lg:grid-cols-2">{res.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
           <Pager page={page} totalPages={pages} onPage={go} />
           <div className="mt-4 text-center"><MoreLink href={href(`/media?topics=${encodeURIComponent(topic)}`)}>{t('gt.allNews')}</MoreLink></div>
         </>

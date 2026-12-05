@@ -469,7 +469,7 @@ export function FeaturedCarousel({ items }: { items: Card[] }) {
 export function RegularNews({ items }: { items: Card[] }) {
   const { t } = useI18n();
   if (!items.length) return <p className="text-gray-500">{t('site.noNews')}</p>;
-  return <Stagger className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{items.map((n) => <NewsCard key={n.id} n={n} />)}</Stagger>;
+  return <Stagger className="grid gap-6 lg:grid-cols-2">{items.map((n) => <NewsCard key={n.id} n={n} />)}</Stagger>;
 }
 
 /** Team: up to six random members (picked by the API on every load), with three picture-only cards visible. */

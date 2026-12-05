@@ -37,7 +37,7 @@ export function CategoryNews({ category, limit = 3, className = '' }: { category
           {items.length > 0 && <MoreLink href={href(`/media?category=${encodeURIComponent(label)}`)} className="!px-4 !py-1.5">{t('cn.all')}</MoreLink>}
         </div>
       </div>
-      {items.length > 0 ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map((n) => <NewsCard key={n.id} n={n} />)}</div> : <p className="text-sm text-gray-500">{t('site.noNews')}</p>}
+      {items.length > 0 ? <div className="grid gap-5 lg:grid-cols-2">{items.map((n) => <NewsCard key={n.id} n={n} />)}</div> : <p className="text-sm text-gray-500">{t('site.noNews')}</p>}
       {adding && <NewsFormDialog category={category} onClose={() => setAdding(false)} />}
     </section>
   );
