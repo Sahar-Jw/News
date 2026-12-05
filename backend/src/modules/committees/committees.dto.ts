@@ -1,12 +1,13 @@
 import { Transform, Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AdminListQueryDto } from '../../common/dto/list-query.dto';
-import { ACTIVITY_KINDS, COMMITTEE_KINDS, EVENT_TYPES } from './committee.entity';
+import { ACTIVITY_KINDS, COMMITTEE_GROUPS, COMMITTEE_KINDS, EVENT_TYPES } from './committee.entity';
 
 // committees and members are multipart (picture): every value is a string
 const blankToNull = () => Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? null : value));
 const toBool = () => Transform(({ value }) => (value === 'true' || value === true || value === '1' ? true : value === 'false' || value === false || value === '0' ? false : value));
 const KINDS = COMMITTEE_KINDS as unknown as string[];
+const GROUPS = COMMITTEE_GROUPS as unknown as string[];
 /** a position key; which keys exist is the list edited in the settings of the page (checked by the service) */
 const ROLE_KEY = /^[a-z][a-z0-9_]{0,39}$/;
 const ACTS = ACTIVITY_KINDS as unknown as string[];
@@ -14,6 +15,7 @@ const EVENT_KINDS = EVENT_TYPES as unknown as string[];
 
 export class CreateCommitteeDto {
   @IsIn(KINDS) kind: string;
+  @IsOptional() @IsIn(GROUPS) group?: string;
   @IsString() @MinLength(1) @MaxLength(255) nameAr: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) nameEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(5000) summaryAr?: string | null;
@@ -30,6 +32,7 @@ export class CreateCommitteeDto {
 
 export class UpdateCommitteeDto {
   @IsOptional() @IsIn(KINDS) kind?: string;
+  @IsOptional() @IsIn(GROUPS) group?: string;
   @IsOptional() @IsString() @MinLength(1) @MaxLength(255) nameAr?: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) nameEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(5000) summaryAr?: string | null;

@@ -17,13 +17,13 @@ import { PlainEditor } from '@/components/admin/plain-editor';
 interface Member { id: number; role: string; nameAr: string; nameEn: string; titleAr: string; titleEn: string; photoUrl: string | null; sortOrder: number }
 interface Activity { id: number; kind: string; titleAr: string; titleEn: string; bodyAr: string; bodyEn: string; goalsAr: string; goalsEn: string; resultsAr: string; resultsEn: string; eventDate: string | null }
 interface LinkedNews { id: number; title: string; publishAt: string | null }
-export interface CommitteeRow { id: number; kind: string; nameAr: string; nameEn: string; summaryAr: string; summaryEn: string; dutiesAr: string; dutiesEn: string; chairNameAr: string; chairNameEn: string; activityTagsAr: string; activityTagsEn: string; logoUrl: string | null; sortOrder: number; isActive: boolean }
+export interface CommitteeRow { id: number; kind: string; group?: 'specialized' | 'sectoral'; nameAr: string; nameEn: string; summaryAr: string; summaryEn: string; dutiesAr: string; dutiesEn: string; chairNameAr: string; chairNameEn: string; activityTagsAr: string; activityTagsEn: string; logoUrl: string | null; sortOrder: number; isActive: boolean }
 type Row = CommitteeRow;
 interface Full extends Row { members: Member[]; activities: Activity[]; news: LinkedNews[] }
 type Draft = Omit<Row, 'id' | 'sortOrder'> & { id?: number; sortOrder: string };
 
 const ACTS = ['meeting', 'visit', 'recommendation', 'output', 'event', 'initiative', 'success'];
-const EMPTY: Draft = { kind: 'sector', nameAr: '', nameEn: '', summaryAr: '', summaryEn: '', dutiesAr: '', dutiesEn: '', chairNameAr: '', chairNameEn: '', activityTagsAr: '', activityTagsEn: '', logoUrl: null, sortOrder: '0', isActive: true };
+const EMPTY: Draft = { kind: 'sector', group: 'sectoral', nameAr: '', nameEn: '', summaryAr: '', summaryEn: '', dutiesAr: '', dutiesEn: '', chairNameAr: '', chairNameEn: '', activityTagsAr: '', activityTagsEn: '', logoUrl: null, sortOrder: '0', isActive: true };
 const EMPTY_MEMBER = { role: 'member', nameAr: '', nameEn: '', titleAr: '', titleEn: '', sortOrder: '0' };
 const EMPTY_ACT = { kind: 'meeting', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', goalsAr: '', goalsEn: '', resultsAr: '', resultsEn: '', eventDate: '' };
 
@@ -32,7 +32,7 @@ const EMPTY_ACT = { kind: 'meeting', titleAr: '', titleEn: '', bodyAr: '', bodyE
  * Used by the Settings table and by the public Committees pages (so a manager does not have to leave the page).
  * Give `row` (already loaded) or `id` (loaded here); with neither it adds a new committee. `onChanged` runs when the window closes after a change.
  */
-export function CommitteeDialog({ row, id, kind = 'sector', initialTab, onClose, onChanged }: { row?: Row | null; id?: number; /** what a NEW committee is: a sector committee (default) or the businesswomen one; an existing record keeps its own kind */ kind?: 'sector' | 'women'; initialTab?: 'details' | 'members' | 'activities' | 'news'; onClose: () => void; onChanged: () => void }) {
+export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', initialTab, onClose, onChanged }: { row?: Row | null; id?: number; /** what a NEW committee is: a sector committee (default) or the businesswomen one; an existing record keeps its own kind */ kind?: 'sector' | 'women'; /** the tab a NEW committee goes to */ group?: 'specialized' | 'sectoral'; initialTab?: 'details' | 'members' | 'activities' | 'news'; onClose: () => void; onChanged: () => void }) {
   const { t } = useI18n();
   const { roles, label: roleOf } = useMemberRoles();
   const { can } = useAuth();
@@ -66,7 +66,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', initialTab, onClose,
   useEffect(() => {
     if (row) { setDraft({ ...row, sortOrder: String(row.sortOrder) }); loadFull(row.id).catch((err: any) => toast(err.message, 'err')); return; }
     if (id) { loadFull(id).then((f) => setDraft({ ...f, sortOrder: String(f.sortOrder) })).catch((err: any) => { toast(err.message, 'err'); onClose(); }); return; }
-    setDraft({ ...EMPTY, kind });
+    setDraft({ ...EMPTY, kind, group });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { if (dirty.current) onChanged(); onClose(); };
 
@@ -82,7 +82,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', initialTab, onClose,
     if (!draft) return;
     const f = draft;
     const fd = new FormData();
-    fd.set('kind', f.kind); fd.set('nameAr', f.nameAr.trim()); fd.set('nameEn', f.nameEn.trim());
+    fd.set('kind', f.kind); if (f.kind !== 'women') fd.set('group', f.group ?? 'sectoral'); fd.set('nameAr', f.nameAr.trim()); fd.set('nameEn', f.nameEn.trim());
     fd.set('summaryAr', f.summaryAr); fd.set('summaryEn', f.summaryEn); fd.set('dutiesAr', f.dutiesAr); fd.set('dutiesEn', f.dutiesEn);
     fd.set('activityTagsAr', f.activityTagsAr); fd.set('activityTagsEn', f.activityTagsEn);
     fd.set('sortOrder', String(Number(f.sortOrder) || 0)); fd.set('isActive', String(f.isActive));
@@ -176,6 +176,14 @@ export function CommitteeDialog({ row, id, kind = 'sector', initialTab, onClose,
         {tab === 'details' && (
           <form onSubmit={saveDetails} className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
+              {draft.kind !== 'women' && (
+                <Field label={t('cm.group')}>
+                  <select className={inputCls} value={draft.group ?? 'sectoral'} onChange={(e) => setDraft({ ...draft, group: e.target.value as 'specialized' | 'sectoral' })}>
+                    <option value="specialized">{t('cm.group.specialized')}</option>
+                    <option value="sectoral">{t('cm.group.sectoral')}</option>
+                  </select>
+                </Field>
+              )}
               <Field label={t('faq.order')}><input type="number" min={0} max={100000} className={inputCls} value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })} /></Field>
               <Field label={t('board.nameAr')}><input required maxLength={255} dir="rtl" className={inputCls} value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} /></Field>
               <Field label={t('board.nameEn')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })} /></Field>

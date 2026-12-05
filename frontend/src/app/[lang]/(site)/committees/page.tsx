@@ -10,7 +10,8 @@ import { CommitteeDialog } from '@/components/admin/committees-admin';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
 import { CategoryNews } from '@/components/site/category-news';
 
-interface Card { id: number; name: string; summary: string; chairName: string; tags: string[]; logoUrl: string | null }
+type Group = 'specialized' | 'sectoral';
+interface Card { id: number; group?: Group; name: string; summary: string; chairName: string; tags: string[]; logoUrl: string | null }
 
 /** Committees and sectors, with a search by name. */
 export default function CommitteesPage() {
@@ -18,6 +19,7 @@ export default function CommitteesPage() {
   const { can } = useAuth();
   const toast = useToast();
   const [all, setAll] = useState<Card[] | null>(null);
+  const [group, setGroup] = useState<Group>('sectoral');
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('');
   const [chair, setChair] = useState('');
@@ -50,21 +52,24 @@ export default function CommitteesPage() {
 
   const needle = q.trim().toLowerCase();
   // the lists of the filters come from the committees themselves
+  const inGroup = useMemo(() => (all ?? []).filter((c) => (c.group ?? 'sectoral') === group), [all, group]);
+  const counts = useMemo(() => ({ specialized: (all ?? []).filter((c) => c.group === 'specialized').length, sectoral: (all ?? []).filter((c) => c.group !== 'specialized').length }), [all]);
   const tags = useMemo(() => {
     const n = new Map<string, number>();
-    for (const c of all ?? []) for (const x of c.tags) n.set(x, (n.get(x) ?? 0) + 1);
+    for (const c of inGroup) for (const x of c.tags) n.set(x, (n.get(x) ?? 0) + 1);
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], lang)).map(([x]) => x);
-  }, [all, lang]);
-  const chairs = useMemo(() => [...new Set((all ?? []).map((c) => c.chairName).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang)), [all, lang]);
+  }, [inGroup, lang]);
+  const chairs = useMemo(() => [...new Set(inGroup.map((c) => c.chairName).filter(Boolean))].sort((a, b) => a.localeCompare(b, lang)), [inGroup, lang]);
   const items = useMemo(() => {
     // the search looks at the name, the summary, the chair and the activity tags (the filters below narrow the result further)
-    const list = (all ?? []).filter((c) =>
+    const list = inGroup.filter((c) =>
       (!needle || [c.name, c.summary, c.chairName, ...c.tags].some((v) => v.toLowerCase().includes(needle)))
       && (!tag || c.tags.includes(tag))
       && (!chair || c.chairName === chair));
     return sort === 'order' ? list : [...list].sort((a, b) => (sort === 'az' ? 1 : -1) * a.name.localeCompare(b.name, lang));
-  }, [all, needle, tag, chair, sort, lang]);
+  }, [inGroup, needle, tag, chair, sort, lang]);
   const filtered = !!(needle || tag || chair || sort !== 'order');
+  const switchGroup = (g: Group) => { setGroup(g); setTag(''); setChair(''); setQ(''); setSort('order'); };
   const reset = () => { setQ(''); setTag(''); setChair(''); setSort('order'); };
   const sel = 'h-10 rounded-full border border-line bg-white px-4 text-sm outline-none focus:border-primary';
 
@@ -77,6 +82,15 @@ export default function CommitteesPage() {
       <PageManageBar show={mayAdd || mayEdit || mayDelete} settingsUrl={can('committees.read') ? '/admin/settings?page=committees&tab=committees' : undefined}>
         {mayAdd && <ManageBtn onClick={() => setDialog({})}>＋ {t('cm.add')}</ManageBtn>}
       </PageManageBar>
+      <div className="mb-6 flex flex-wrap justify-center gap-2" role="tablist" aria-label={t('cm.title')}>
+        {(['specialized', 'sectoral'] as Group[]).map((g) => (
+          <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => switchGroup(g)}
+            className={`inline-flex items-center gap-2 rounded-full border px-6 py-2.5 text-sm font-extrabold transition ${group === g ? 'border-primary bg-primary text-white shadow-lift' : 'border-line bg-white text-secondary hover:border-primary'}`}>
+            {t(`cm.group.${g}`)}
+            {all && <span className={`rounded-full px-2 py-0.5 text-xs ${group === g ? 'bg-white/25' : 'bg-primary/10 text-primary'}`}>{counts[g]}</span>}
+          </button>
+        ))}
+      </div>
       <div className="mx-auto mb-8 max-w-3xl space-y-3" role="search">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('cm.search')} aria-label={t('cm.search')} className="h-11 w-full rounded-full border border-line bg-white px-5 text-sm outline-none focus:border-primary" />
         {(tags.length > 0 || chairs.length > 1) && (
@@ -88,9 +102,9 @@ export default function CommitteesPage() {
         )}
         {filtered && all && <p className="text-center text-sm text-gray-500">{items.length} {t('cm.count')} <button type="button" onClick={reset} className="ms-2 font-semibold text-primary hover:underline">{t('app.reset')}</button></p>}
       </div>
-      {dialog && <CommitteeDialog key={dialog.id ?? 'new'} id={dialog.id} onClose={() => setDialog(null)} onChanged={() => load(true)} />}
+      {dialog && <CommitteeDialog key={dialog.id ?? 'new'} id={dialog.id} group={group} onClose={() => setDialog(null)} onChanged={() => load(true)} />}
       {ask && <ConfirmDelete busy={busy} onConfirm={remove} onClose={() => setAsk(null)} />}
-      {!all ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{t('cm.empty')}</Center> : (
+      {!all ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{inGroup.length === 0 ? t('cm.tabEmpty') : t('cm.empty')}</Center> : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((c) => (
             <div key={c.id} className="flex flex-col gap-2">

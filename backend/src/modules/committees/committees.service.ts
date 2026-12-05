@@ -16,7 +16,7 @@ import { newsCategoryLabel } from '../../common/news-categories';
 import { News } from '../news/news.entity';
 import { SiteSetting } from '../settings/site-setting.entity';
 import { applyEligibility } from '../news/news.eligibility';
-import { ActivityKind, CommitteeKind, MemberRole } from './committee.entity';
+import { ActivityKind, CommitteeGroup, CommitteeKind, MemberRole } from './committee.entity';
 import { MemberRolesService, RoleScope } from '../member-roles/member-roles.service';
 import { Matcher, committeeMatcher, personMatcher, sameName } from '../../common/utils/name-match';
 import { mentionedNews, mergeNews } from '../news/news-mentions';
@@ -27,6 +27,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 const COMMITTEE_CODES = [CC.COMMITTEE, CC.WOMEN_COMMITTEE] as string[];
 const committeeCode = (kind: string) => (kind === 'women' ? CC.WOMEN_COMMITTEE : CC.COMMITTEE);
+const groupOf = (r: Rec): CommitteeGroup => (r.x.group === 'specialized' ? 'specialized' : 'sectoral');
 const kindOfCode = (code: string): CommitteeKind => (code === CC.WOMEN_COMMITTEE ? 'women' : 'sector');
 /** which positions list a committee's members use: the women committee has its own, every other committee shares one */
 const roleScope = (c: Rec): RoleScope => (c.code === CC.WOMEN_COMMITTEE ? 'women' : 'committee');
@@ -90,7 +91,7 @@ export class CommitteesService {
   // ---------------------------------------------------------------- presenters
   private view(r: Rec) {
     return {
-      id: r.id, kind: kindOfCode(r.code), nameAr: r.title, nameEn: s(r.x.nameEn), summaryAr: r.body ?? '', summaryEn: s(r.x.summaryEn),
+      id: r.id, kind: kindOfCode(r.code), group: groupOf(r), nameAr: r.title, nameEn: s(r.x.nameEn), summaryAr: r.body ?? '', summaryEn: s(r.x.summaryEn),
       dutiesAr: s(r.x.dutiesAr), dutiesEn: s(r.x.dutiesEn), chairNameAr: s(r.x.chairNameAr), chairNameEn: s(r.x.chairNameEn),
       activityTagsAr: s(r.x.activityTagsAr), activityTagsEn: s(r.x.activityTagsEn), logo: r.images[0] ?? null, logoUrl: this.storage.url(r.images[0] ?? null),
       sortOrder: sortOf(r), isActive: isActive(r), createdAt: r.createdAt, updatedAt: r.updatedAt,
@@ -198,7 +199,7 @@ export class CommitteesService {
         title: dto.nameAr.trim(), body: dto.summaryAr?.trim() || null, images: path ? [path] : [],
         x: {
           nameEn: dto.nameEn?.trim() || null, summaryEn: dto.summaryEn?.trim() || null, dutiesAr: sanitizeRichText(dto.dutiesAr), dutiesEn: sanitizeRichText(dto.dutiesEn),
-          activityTagsAr: dto.activityTagsAr?.trim() || null, activityTagsEn: dto.activityTagsEn?.trim() || null,
+          activityTagsAr: dto.activityTagsAr?.trim() || null, activityTagsEn: dto.activityTagsEn?.trim() || null, group: dto.group ?? 'sectoral',
           sortOrder: dto.sortOrder ?? 0, isActive: dto.isActive ?? true,
         },
       });
@@ -223,7 +224,7 @@ export class CommitteesService {
         images: newPath ? [newPath] : dto.removeLogo ? [] : undefined,
         x: {
           nameEn: nz(dto.nameEn), summaryEn: nz(dto.summaryEn), dutiesAr: rich(dto.dutiesAr), dutiesEn: rich(dto.dutiesEn),
-          activityTagsAr: nz(dto.activityTagsAr), activityTagsEn: nz(dto.activityTagsEn), sortOrder: dto.sortOrder, isActive: dto.isActive,
+          activityTagsAr: nz(dto.activityTagsAr), activityTagsEn: nz(dto.activityTagsEn), group: dto.group, sortOrder: dto.sortOrder, isActive: dto.isActive,
         },
       });
       await this.audit.log({ category: 'committees', action: 'update', description: `تعديل لجنة: ${r!.title}`, actorId: actor.id, entityType: 'committees', entityId: id });
@@ -409,7 +410,7 @@ export class CommitteesService {
   private card(r: Rec, en: boolean) {
     const c = this.view(r);
     return {
-      id: c.id, kind: c.kind, name: pick(c.nameAr, c.nameEn, en), summary: pick(c.summaryAr, c.summaryEn, en), chairName: pick(c.chairNameAr, c.chairNameEn, en),
+      id: c.id, kind: c.kind, group: c.group, name: pick(c.nameAr, c.nameEn, en), summary: pick(c.summaryAr, c.summaryEn, en), chairName: pick(c.chairNameAr, c.chairNameEn, en),
       tags: tags((en && c.activityTagsEn) || c.activityTagsAr || null), logoUrl: c.logoUrl,
     };
   }

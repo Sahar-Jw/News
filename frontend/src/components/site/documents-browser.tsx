@@ -16,7 +16,7 @@ export interface Result { data: Doc[]; meta: { page: number; totalPages: number;
 const dateOk = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 
 /** The results of a documents search: a grid of cards and the pager. Shared by the Library and the Decisions & circulars section. */
-export function DocResults({ res, onPage, actions: rowTools }: { res: Result | null; onPage: (page: number) => void; /** extra buttons under a row (edit / delete for the people who manage documents) */ actions?: (d: Doc) => React.ReactNode }) {
+export function DocResults({ res, onPage, actions: rowTools, official = false }: { res: Result | null; onPage: (page: number) => void; /** the document-sheet card style of the Decisions & circulars section (the Library keeps the picture cards) */ official?: boolean; /** extra buttons under a row (edit / delete for the people who manage documents) */ actions?: (d: Doc) => React.ReactNode }) {
   const { lang, t, href } = useI18n();
   // the whole card opens the details (stretched link on the title); the buttons exist only for the attached FILE and sit above that link
   const ext = (d: Doc) => (d.fileUrl?.match(/\.([a-z0-9]{2,5})(?:\?|#|$)/i)?.[1] ?? '').toUpperCase();
@@ -35,6 +35,39 @@ export function DocResults({ res, onPage, actions: rowTools }: { res: Result | n
   const change = (n: number) => { onPage(n); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   if (!res) return <Center><Spinner /></Center>;
   if (res.data.length === 0) return <Center>{t('doc.empty')}</Center>;
+  if (official) {
+    return (
+      <>
+        <Pager page={res.meta.page} totalPages={res.meta.totalPages} onPage={change} className="mb-4" />
+        {/* one document sheet per row: a coloured side band with the kind icon and the number, then date, title, issuer, summary and the file buttons */}
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {res.data.map((d) => (
+            <li key={d.id} className="group relative flex overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-lift focus-within:ring-2 focus-within:ring-primary">
+              <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-2 bg-gradient-to-b from-secondary to-primary px-2 py-4 text-center text-white sm:w-28">
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30"><ProIcon name={d.fileUrl ? 'file' : 'image'} size={26} /></span>
+                {d.docNumber && <span className="max-w-full break-words text-[11px] font-bold leading-4 text-white/90"><span className="block text-[10px] font-semibold text-accent">{t('doc.number')}</span><bdi dir="ltr">{d.docNumber}</bdi></span>}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col p-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {d.subtype && <span className="rounded-md bg-accent/25 px-2 py-0.5 font-bold text-secondary">{t(`doc.sub.${d.subtype}`)}</span>}
+                  {d.docDate && <span className="inline-flex items-center gap-1 font-semibold text-gray-500"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>{fmtDate(lang, d.docDate)}</span>}
+                </div>
+                <h2 className="mt-2 line-clamp-3 text-base font-extrabold leading-7 text-secondary"><Link href={href(`/documents/${d.id}`)} className="after:absolute after:inset-0 after:z-0 after:content-[''] group-hover:text-primary focus:outline-none">{d.title}</Link></h2>
+                {d.issuer && <p className="mt-1 text-xs font-semibold text-primary">{d.issuer}</p>}
+                {d.summary && <p className="mt-2 line-clamp-2 text-sm leading-7 text-gray-600">{d.summary}</p>}
+                <div className="mt-auto pt-3">
+                  {actions(d)}
+                  <span className={`inline-flex items-center gap-1 text-xs font-bold text-primary ${d.fileUrl ? 'mt-3' : ''}`}>{t('doc.open')} <span aria-hidden="true">{lang === 'ar' ? '←' : '→'}</span></span>
+                  {tools(d)}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Pager page={res.meta.page} totalPages={res.meta.totalPages} onPage={change} />
+      </>
+    );
+  }
   return (
         <>
           <Pager page={res.meta.page} totalPages={res.meta.totalPages} onPage={change} className="mb-4" />
