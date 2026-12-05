@@ -10,6 +10,7 @@ import { ContactIcon, SocialIcon } from './icons';
 import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
+import { MedicalHomeCard, useMedicalInfo } from './medical-home-card';
 import { MoreLink } from './more-link';
 
 export { BreakingTicker } from './breaking-ticker';
@@ -80,19 +81,40 @@ function ColumnTitle({ title, subtitle }: { title: string; subtitle?: string }) 
   );
 }
 
-/**
- * One row with two columns, each with its own title: the chamber agenda (what is coming up or happening now) and the DCC EXPO banner
- * (filled from Settings; the "promo" settings, when filled, replace its content). Both columns are always there: with nothing on the agenda
- * the left column says so instead of disappearing.
- */
+/** The chamber agenda: what is coming up or happening now, as a grid of events (the DCC EXPO banner lives in the medical row, see MedicalExpoRow). */
 export function AgendaSection({ code, title }: { code: string; title: string }) {
   const { lang, t, href } = useI18n();
-  const { s, loc, img } = useSite();
   const [items, setItems] = useState<AgendaItem[] | null>(null);
   useEffect(() => {
-    // 'agenda' = upcoming + happening now; with 'upcoming' alone the column emptied as soon as an event had started
+    // 'agenda' = upcoming + happening now; with 'upcoming' alone the list emptied as soon as an event had started
     api<{ data: AgendaItem[] }>('/public/occasions', { params: { lang, scope: 'agenda', limit: 4 }, cache: 'no-store' }).then((r) => setItems(r.data)).catch(() => setItems([]));
   }, [lang]);
+  if (items === null) return null;
+  return (
+    <SectionWrap code={code} title={title} action={<MoreLink href={href('/agenda')}>{t('home.allEvents')}</MoreLink>}>
+      {items.length > 0 ? (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {items.map((o) => (
+            <li key={o.id}>
+              <Link href={href(`/occasions/${o.id}`)} className="group flex items-center gap-4 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent">
+                <Thumb src={o.images[0]} alt="" className="h-16 w-24 shrink-0 rounded-xl" />
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-primary">{fmtDay(lang, o.date)}</span>
+                  <span className="mt-0.5 line-clamp-2 block font-bold text-secondary group-hover:text-primary">{o.title}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-500 shadow-card ring-1 ring-line">{t('pub.noOccasions')}</p>}
+    </SectionWrap>
+  );
+}
+
+/** DCC EXPO column: its title and banner (filled from Settings; the "promo" settings, when filled, replace the banner's content). */
+function ExpoColumn() {
+  const { lang, t, href } = useI18n();
+  const { s, loc, img } = useSite();
   const promoTitle = loc('promo', 'title'), promoText = loc('promo', 'text'), promoButton = loc('promo', 'button');
   const promoLink = String(s('promo', 'link') ?? '').trim(), promoImage = img('promo', 'image');
   const hasPromo = !!promoTitle;
@@ -103,55 +125,54 @@ export function AgendaSection({ code, title }: { code: string; title: string }) 
   const expoDates = expoStart ? (expoEnd && expoEnd !== expoStart ? `${fmtDay(lang, expoStart)} – ${fmtDay(lang, expoEnd)}` : fmtDay(lang, expoStart)) : '';
   const expoImage = img('expo', 'hero_image');
   const expoFrom = String(s('expo', 'primary_color') ?? '') || '#4b1d7a', expoAccent = String(s('expo', 'accent_color') ?? '') || '#c9a227';
-  if (items === null) return null;
-  const bannerCls = 'relative flex min-h-[200px] flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card';
+  const bannerCls = 'relative flex min-h-[200px] flex-1 flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card';
+  return (
+    <div className="flex h-full flex-col">
+      <ColumnTitle title={hasPromo ? t('home.promoHeading') : expoName} />
+      {hasPromo ? (
+        <div className={`${bannerCls} bg-gradient-to-br from-secondary to-primary`}>
+          {promoImage && <img src={promoImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+          <div className="relative">
+            <h3 className="text-2xl font-extrabold leading-tight">{promoTitle}</h3>
+            {promoText && <p className="mt-2 max-w-md text-sm leading-7 text-white/85">{promoText}</p>}
+            {promoLink && promoButton && <SmartLink link={promoLink} className="mt-4 inline-block rounded-full bg-accent px-5 py-2 text-sm font-bold text-secondary transition hover:brightness-110">{promoButton}</SmartLink>}
+          </div>
+        </div>
+      ) : (
+        <Link href={href('/expo')} className={`${bannerCls} group`} style={{ backgroundImage: `linear-gradient(135deg, ${expoFrom}, ${expoFrom}d9)` }}>
+          {expoImage && <img src={expoImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30 transition duration-500 group-hover:scale-105" />}
+          <div className="relative">
+            <span className="inline-block rounded-full px-3 py-1 text-xs font-bold text-secondary" style={{ backgroundColor: expoAccent }}>{expoDates || t('home.expoSoon')}</span>
+            <h3 className="mt-3 text-3xl font-extrabold leading-tight">{expoName}</h3>
+            {expoTagline && <p className="mt-1 text-base text-white/90">{expoTagline}</p>}
+            {expoVenue && <p className="mt-2 text-sm text-white/75">{expoVenue}</p>}
+            <span className="mt-4 inline-block rounded-full px-5 py-2 text-sm font-bold text-secondary transition group-hover:brightness-110" style={{ backgroundColor: expoAccent }}>{t('home.expoCta')} →</span>
+          </div>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Home row "medical center + DCC EXPO": the center's card (logo, name, description, services; it opens the medical page) next to the
+ * EXPO banner. It is the home section `medical` (order / visibility / title in Settings -> Home page); without any medical data the EXPO banner
+ * simply takes the whole row.
+ */
+export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
+  const { loc } = useSite();
+  const { hasInfo } = useMedicalInfo();
   return (
     <section id={`sec-${code}`} className="relative scroll-mt-20">
       <div className="relative mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <Reveal className="grid items-start gap-8 lg:grid-cols-2">
-          <div>
-            <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-            {items.length > 0 ? (
-              <ul className="space-y-3">
-                {items.map((o) => (
-                  <li key={o.id}>
-                    <Link href={href(`/occasions/${o.id}`)} className="group flex items-center gap-4 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent">
-                      <Thumb src={o.images[0]} alt="" className="h-16 w-24 shrink-0 rounded-xl" />
-                      <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-primary">{fmtDay(lang, o.date)}</span>
-                        <span className="mt-0.5 line-clamp-2 block font-bold text-secondary group-hover:text-primary">{o.title}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-500 shadow-card ring-1 ring-line">{t('pub.noOccasions')}</p>}
-            <div className="mt-5 text-center"><MoreLink href={href('/agenda')}>{t('home.allEvents')}</MoreLink></div>
-          </div>
-          <div>
-            <ColumnTitle title={hasPromo ? t('home.promoHeading') : expoName} />
-            {hasPromo ? (
-              <div className={`${bannerCls} bg-gradient-to-br from-secondary to-primary`}>
-                {promoImage && <img src={promoImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
-                <div className="relative">
-                  <h3 className="text-2xl font-extrabold leading-tight">{promoTitle}</h3>
-                  {promoText && <p className="mt-2 max-w-md text-sm leading-7 text-white/85">{promoText}</p>}
-                  {promoLink && promoButton && <SmartLink link={promoLink} className="mt-4 inline-block rounded-full bg-accent px-5 py-2 text-sm font-bold text-secondary transition hover:brightness-110">{promoButton}</SmartLink>}
-                </div>
-              </div>
-            ) : (
-              <Link href={href('/expo')} className={`${bannerCls} group`} style={{ backgroundImage: `linear-gradient(135deg, ${expoFrom}, ${expoFrom}d9)` }}>
-                {expoImage && <img src={expoImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30 transition duration-500 group-hover:scale-105" />}
-                <div className="relative">
-                  <span className="inline-block rounded-full px-3 py-1 text-xs font-bold text-secondary" style={{ backgroundColor: expoAccent }}>{expoDates || t('home.expoSoon')}</span>
-                  <h3 className="mt-3 text-3xl font-extrabold leading-tight">{expoName}</h3>
-                  {expoTagline && <p className="mt-1 text-base text-white/90">{expoTagline}</p>}
-                  {expoVenue && <p className="mt-2 text-sm text-white/75">{expoVenue}</p>}
-                  <span className="mt-4 inline-block rounded-full px-5 py-2 text-sm font-bold text-secondary transition group-hover:brightness-110" style={{ backgroundColor: expoAccent }}>{t('home.expoCta')} →</span>
-                </div>
-              </Link>
-            )}
-          </div>
+        <Reveal className={`grid items-stretch gap-8 ${hasInfo ? 'lg:grid-cols-2' : ''}`}>
+          {hasInfo && (
+            <div className="flex h-full flex-col">
+              <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
+              <div className="flex-1"><MedicalHomeCard /></div>
+            </div>
+          )}
+          <ExpoColumn />
         </Reveal>
       </div>
     </section>

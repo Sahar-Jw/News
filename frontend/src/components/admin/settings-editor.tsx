@@ -24,10 +24,12 @@ const show = (r: Row) => {
 
 /** Ids of the editor panels of the home page; they sit in the same filter list as the settings categories. */
 const HOME_PARTS = [
-  { id: 'part:order', ar: 'ترتيب وظهور أقسام الصفحة الرئيسية', en: 'Order & visibility of home sections', hintAr: 'ما يظهر في الصفحة الرئيسية وبأي ترتيب', hintEn: 'What shows on the home page and in which order' },
-  { id: 'part:hero_buttons', ar: 'أزرار الشريط الرئيسي', en: 'Hero slider buttons', hintAr: 'زر كل شريحة', hintEn: 'The button of each slide' },
-  { id: 'part:shortcuts', ar: 'الاختصارات السريعة', en: 'Quick links', hintAr: 'روابط تحت الشريط الرئيسي', hintEn: 'Links under the hero slider' },
-  { id: 'part:medical', ar: 'أطباء المركز الطبي', en: 'Medical centre doctors', hintAr: 'الأطباء والأقسام في شريط المركز الطبي', hintEn: 'Doctors and departments of the medical slider' },
+  // `group` = the settings page the panel belongs to
+
+  { group: 'home', id: 'part:order', ar: 'ترتيب وظهور أقسام الصفحة الرئيسية', en: 'Order & visibility of home sections', hintAr: 'ما يظهر في الصفحة الرئيسية وبأي ترتيب', hintEn: 'What shows on the home page and in which order' },
+  { group: 'home', id: 'part:hero_buttons', ar: 'أزرار الشريط الرئيسي', en: 'Hero slider buttons', hintAr: 'زر كل شريحة', hintEn: 'The button of each slide' },
+  { group: 'home', id: 'part:shortcuts', ar: 'الاختصارات السريعة', en: 'Quick links', hintAr: 'روابط تحت الشريط الرئيسي', hintEn: 'Links under the hero slider' },
+  { group: 'medical', id: 'part:medical', ar: 'الأطباء والأقسام ودوامهم', en: 'Doctors, departments & hours', hintAr: 'يظهرون في صفحة المركز الطبي', hintEn: 'Shown on the medical center page' },
 ] as const;
 
 /** One collapsible block: click the header to hide or open it. The state is remembered per browser (the page works without it). */
@@ -159,7 +161,7 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
     !isOrderRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages'),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
-  const homeParts = (!only || only.includes('home')) && can('settings.read') ? HOME_PARTS : [];
+  const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => !only || only.includes(p.group)) : [];
   const partLabel = (p: (typeof HOME_PARTS)[number]) => (ar ? p.ar : p.en);
   // a part (editor panel) is shown when nothing is filtered, or the chosen filter is this part, or the search words match its name
   const partShown = (p: (typeof HOME_PARTS)[number]) => (categoryFilter ? categoryFilter === p.id : !needle || partLabel(p).toLowerCase().includes(needle));
@@ -210,7 +212,7 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
       {filterCount > 1 && (
         <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className={`${inputCls} w-full sm:w-auto sm:min-w-40`} aria-label={T.category}>
           <option value="">{T.category}</option>
-          {homeParts.length > 0 && <optgroup label={ar ? 'أجزاء الصفحة الرئيسية' : 'Home page parts'}>{homeParts.map((p) => <option key={p.id} value={p.id}>{partLabel(p)}</option>)}</optgroup>}
+          {homeParts.length > 0 && <optgroup label={ar ? 'أجزاء الصفحة' : 'Page parts'}>{homeParts.map((p) => <option key={p.id} value={p.id}>{partLabel(p)}</option>)}</optgroup>}
           {categories.map((category) => <option key={category} value={category}>{categoryLabel(category, lang)}</option>)}
         </select>
       )}
@@ -294,7 +296,7 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
           <div className="space-y-3">
             {groups.map((g) => {
               const cats = g.cats.map((c) => ({ ...c, list: c.list.filter((r) => visibleIds.has(r.id)) })).filter((c) => c.list.length);
-              const extra = g.id === 'home' ? partBlocks : [];
+              const extra = partBlocks.filter((_, n) => shownParts[n].group === g.id);
               if (hasFilters && !cats.length && !extra.length) return null;
               const isOpen = hasFilters ? true : openIds.includes(g.id);
               const count = cats.reduce((n, c) => n + c.list.length, 0) + extra.length;

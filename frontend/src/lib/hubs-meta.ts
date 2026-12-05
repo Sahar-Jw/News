@@ -54,6 +54,10 @@ export const HUBS: HubMeta[] = [
     tabs: [{ key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['membership.read', 'forms.submissions.read'] }, { key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['membership.read'] }],
   },
   {
+    key: 'medical', ar: 'المركز الطبي', en: 'Medical center', hintAr: 'الاسم والشعار والوصف والخدمات والأطباء ودوامهم وأرقام التواصل', hintEn: 'Name, logo, description, services, doctors and their hours, phones', icon: '✚', color: '#dc2626', nav: ['/medical'],
+    tabs: [settings(['medical'])],
+  },
+  {
     key: 'incubator', ar: 'حاضنة الأعمال', en: 'Business incubator', hintAr: 'المشاريع والطلبات ونصوص الصفحة', hintEn: 'Projects, requests and page texts', icon: '❖', color: '#c7878d', nav: ['/incubator'],
     tabs: [{ key: 'projects', ar: 'المشاريع', en: 'Projects', perms: ['incubator.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['incubator.applications.read', 'forms.submissions.read'] }, settings(['incubator'])],
   },

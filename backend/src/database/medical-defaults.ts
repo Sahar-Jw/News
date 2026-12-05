@@ -56,12 +56,21 @@ export const MEDICAL_ENTRIES: MedicalEntry[] = ROWS.map(([specialtyAr, specialty
 export const MEDICAL_PHONES = ['0939941093', '0113738112', '0113734822', '0113734821'];
 export const MEDICAL_FACEBOOK = 'https://www.facebook.com/profile.php?id=100072459349737';
 
+/** The services listed on the home card and the Medical page: one per line (the distinct specialties of the doctors list, editable in Settings -> Medical center). */
+const uniq = (list: string[]) => [...new Set(list.map((x) => x.trim()).filter(Boolean))];
+export const MEDICAL_SERVICES_AR = uniq(MEDICAL_ENTRIES.map((e) => e.specialtyAr)).join('\n');
+export const MEDICAL_SERVICES_EN = uniq(MEDICAL_ENTRIES.map((e) => e.specialtyEn)).join('\n');
+export const MEDICAL_ABOUT_AR = 'مركز طبي متكامل يقدّم خدمات الرعاية الصحية عبر نخبة من الأطباء والعيادات التخصصية والمخبر والأشعة.';
+export const MEDICAL_ABOUT_EN = 'An integrated medical center offering healthcare through a team of doctors, specialist clinics, a laboratory and radiology.';
+
 /** [key, type, value] rows of the `medical` settings category. `doctors` holds MEDICAL_ENTRIES as JSON; the logo is uploaded from Settings. */
 export const MEDICAL_SETTINGS: [string, 'text' | 'number' | 'boolean' | 'url' | 'file' | 'json', string | null][] = [
   ['name_ar', 'text', 'المركز الطبي'],
   ['name_en', 'text', 'Medical Center'],
-  ['about_ar', 'text', null],
-  ['about_en', 'text', null],
+  ['about_ar', 'text', MEDICAL_ABOUT_AR],
+  ['services_ar', 'text', MEDICAL_SERVICES_AR],
+  ['services_en', 'text', MEDICAL_SERVICES_EN],
+  ['about_en', 'text', MEDICAL_ABOUT_EN],
   ['logo', 'file', null],
   ['hours_winter_ar', 'text', 'من الساعة 8 صباحاً إلى 6 مساءً'],
   ['hours_winter_en', 'text', 'From 8 AM to 6 PM'],

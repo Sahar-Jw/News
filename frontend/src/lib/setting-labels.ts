@@ -20,7 +20,7 @@ const CATEGORY_AR: Record<string, string> = {
   women: 'لجنة سيدات الأعمال',
   incubator: 'حاضنة الأعمال',
   footer: 'التذييل (Footer)',
-  medical: 'المركز الطبي (سلايدر الصفحة الرئيسية)',
+  medical: 'المركز الطبي',
 };
 
 const BASE_AR: Record<string, string> = {
@@ -151,7 +151,7 @@ const INCUBATOR_AR: Record<string, string> = {
 
 /** labels of the "medical" settings category (the home slider of the medical center) */
 const MEDICAL_AR: Record<string, string> = {
-  name: 'اسم المركز', about: 'نبذة قصيرة تحت الاسم (اختياري)', logo: 'شعار المركز',
+  name: 'اسم المركز', about: 'وصف المركز (يظهر في بطاقة الصفحة الرئيسية وصفحة المركز)', services: 'خدمات المركز (خدمة في كل سطر)', logo: 'شعار المركز',
   hours_winter: 'دوام الشتاء', hours_summer: 'دوام الصيف',
   phones: 'أرقام التواصل (رقم في كل سطر)', facebook_url: 'رابط صفحة فيسبوك (اتركه فارغاً لإخفاء الزر)',
   autoplay: 'تقليب الشرائح تلقائياً', interval_seconds: 'مدة بقاء الشريحة (ثوانٍ، من 3 إلى 60)',

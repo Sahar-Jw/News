@@ -13,18 +13,23 @@ import { useMemberRoles } from '@/lib/member-roles';
 
 interface Member { id: number; position: string; name: string; termLabel: string; photoUrl: string | null }
 
-function Card({ m, big, tools, posLabel }: { m: Member; big?: boolean; tools?: React.ReactNode; posLabel: string }) {
-  const { t, href } = useI18n();
+/** One member card. Every card has exactly the same size (photo, name up to two lines, position badge), whatever the position or the name. */
+function Card({ m, tools, posLabel }: { m: Member; tools?: React.ReactNode; posLabel: string }) {
+  const { href } = useI18n();
   return (
-    <div className="flex flex-col items-center gap-2">
-    <Link href={href(`/board/${m.id}`)} className={`group flex flex-col items-center rounded-2xl bg-white p-5 text-center shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent ${big ? 'w-64' : 'w-52'}`}>
-      {m.photoUrl
-        ? <img src={fileUrl(m.photoUrl)} alt="" loading="lazy" className={`rounded-full object-cover ring-2 ring-accent/60 ${big ? 'h-32 w-32' : 'h-24 w-24'}`} />
-        : <span className={`flex items-center justify-center rounded-full bg-primary/10 text-3xl text-primary ${big ? 'h-32 w-32' : 'h-24 w-24'}`} aria-hidden="true">👤</span>}
-      <h3 className="mt-3 font-bold text-secondary group-hover:text-primary">{m.name}</h3>
-      <span className="mt-1 rounded-full bg-primary/10 px-3 py-0.5 text-xs font-semibold text-primary">{posLabel}</span>
-    </Link>
-    {tools}
+    <div className="flex w-56 flex-col items-center gap-2">
+      <Link href={href(`/board/${m.id}`)} className="group relative flex h-72 w-full flex-col items-center overflow-hidden rounded-3xl bg-white px-4 pb-5 pt-8 text-center shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1.5 hover:shadow-lift hover:ring-accent/70">
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/10 to-transparent" aria-hidden="true" />
+        <span className="relative flex h-32 w-32 shrink-0 items-center justify-center rounded-full bg-white p-1 ring-2 ring-accent/70 transition duration-300 group-hover:ring-4">
+          {m.photoUrl
+            ? <img src={fileUrl(m.photoUrl)} alt="" loading="lazy" className="h-full w-full rounded-full object-cover" />
+            : <span className="flex h-full w-full items-center justify-center rounded-full bg-primary/10 text-4xl text-primary" aria-hidden="true">👤</span>}
+        </span>
+        <h3 className="mt-4 line-clamp-2 min-h-[3rem] text-base font-extrabold leading-6 text-secondary transition group-hover:text-primary">{m.name}</h3>
+        <span className="mt-auto max-w-full truncate rounded-full bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary">{posLabel}</span>
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-center scale-x-0 bg-gradient-to-r from-primary via-accent to-primary transition-transform duration-500 group-hover:scale-x-100" aria-hidden="true" />
+      </Link>
+      {tools}
     </div>
   );
 }
@@ -76,7 +81,7 @@ export default function BoardPage() {
   const countOf = (p: string) => (items ?? []).filter((m) => !p || m.position === p).length;
   const term = termSel || items?.find((m) => m.termLabel)?.termLabel;
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <header className="mb-8 text-center">
         <h1 className="text-2xl font-extrabold text-secondary">{t('board.title')}</h1>
         {term && <p className="mt-1 text-sm text-gray-500">{t('board.term')}: <bdi dir="ltr">{term}</bdi></p>}
@@ -114,13 +119,22 @@ export default function BoardPage() {
       {dialog && <BoardMemberDialog key={dialog.id ?? 'new'} id={dialog.id} onClose={() => setDialog(null)} onSaved={() => load(true)} />}
       {ask && <ConfirmDelete busy={busy} onConfirm={remove} onClose={() => setAsk(null)} />}
       {!items ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{t('board.empty')}</Center> : filtered && shown.length === 0 ? <Center>{t('board.noMatch')}</Center> : (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {POSITIONS.map((pos) => {
             const group = shown.filter((m) => m.position === pos);
             if (!group.length) return null;
             return (
               <section key={pos} aria-label={roleOf('board', pos)}>
-                <div className="flex flex-wrap justify-center gap-4">{group.map((m) => <Card key={m.id} m={m} big={pos === POSITIONS[0]} posLabel={roleOf('board', m.position)} tools={<ItemActions onEdit={mayEdit ? () => setDialog({ id: m.id }) : undefined} onDelete={mayDelete ? () => setAsk(m) : undefined} />} />)}</div>
+                {/* each position (status in the board) has its own heading, in the order of the positions list */}
+                <div className="mb-5 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-gradient-to-r from-transparent to-accent/60 rtl:bg-gradient-to-l" aria-hidden="true" />
+                  <h2 className="flex items-center gap-2 text-lg font-extrabold text-secondary">
+                    <span className="h-2.5 w-2.5 rotate-45 border border-accent bg-accent/30" aria-hidden="true" />{roleOf('board', pos)}
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{group.length}</span>
+                  </h2>
+                  <span className="h-px flex-1 bg-gradient-to-l from-transparent to-accent/60 rtl:bg-gradient-to-r" aria-hidden="true" />
+                </div>
+                <div className="flex flex-wrap justify-center gap-5">{group.map((m) => <Card key={m.id} m={m} posLabel={roleOf('board', m.position)} tools={<ItemActions onEdit={mayEdit ? () => setDialog({ id: m.id }) : undefined} onDelete={mayDelete ? () => setAsk(m) : undefined} />} />)}</div>
               </section>
             );
           })}
