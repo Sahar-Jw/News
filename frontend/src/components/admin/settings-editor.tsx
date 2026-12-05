@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/toast';
 import { ShortcutsEditor } from '@/components/admin/shortcuts-editor';
 import { HeroButtonsEditor } from '@/components/admin/hero-buttons-editor';
 import { MedicalDoctorsEditor } from '@/components/admin/medical-doctors-editor';
+import { HomeOrderEditor } from '@/components/admin/home-order-editor';
 
 interface Row { id: number; category: string; key: string; valueType: 'text' | 'number' | 'boolean' | 'url' | 'color' | 'file' | 'json'; value: any; fileUrl?: string }
 const SETTINGS_PAGE_SIZE = 20;
@@ -20,6 +21,33 @@ const show = (r: Row) => {
   if (r.valueType === 'json') return JSON.stringify(r.value).slice(0, 60);
   return String(r.value).slice(0, 80);
 };
+
+/** Ids of the editor panels of the home page; they sit in the same filter list as the settings categories. */
+const HOME_PARTS = [
+  { id: 'part:order', ar: 'ترتيب وظهور أقسام الصفحة الرئيسية', en: 'Order & visibility of home sections', hintAr: 'ما يظهر في الصفحة الرئيسية وبأي ترتيب', hintEn: 'What shows on the home page and in which order' },
+  { id: 'part:hero_buttons', ar: 'أزرار الشريط الرئيسي', en: 'Hero slider buttons', hintAr: 'زر كل شريحة', hintEn: 'The button of each slide' },
+  { id: 'part:shortcuts', ar: 'الاختصارات السريعة', en: 'Quick links', hintAr: 'روابط تحت الشريط الرئيسي', hintEn: 'Links under the hero slider' },
+  { id: 'part:medical', ar: 'أطباء المركز الطبي', en: 'Medical centre doctors', hintAr: 'الأطباء والأقسام في شريط المركز الطبي', hintEn: 'Doctors and departments of the medical slider' },
+] as const;
+
+/** One collapsible block: click the header to hide or open it. The state is remembered per browser (the page works without it). */
+function Part({ id, title, hint, count, children, forceOpen }: { id: string; title: string; hint?: string; count?: number; children: React.ReactNode; forceOpen?: boolean }) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem('settings-parts') || '{}'); if (typeof v[id] === 'boolean') setOpen(v[id]); } catch { /* ignore */ } }, [id]);
+  const flip = () => { const n = !open; setOpen(n); try { const v = JSON.parse(localStorage.getItem('settings-parts') || '{}'); localStorage.setItem('settings-parts', JSON.stringify({ ...v, [id]: n })); } catch { /* ignore */ } };
+  const shown = forceOpen || open;
+  return (
+    <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+      <button type="button" onClick={flip} aria-expanded={shown} className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-gray-50">
+        <span className="h-5 w-1 shrink-0 rounded-full bg-accent" />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-secondary">{title}</span>{hint && <span className="block text-xs text-gray-500">{hint}</span>}</span>
+        {count !== undefined && <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">{count}</span>}
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-gray-500 transition-transform ${shown ? 'rotate-180' : ''}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {shown && <div className="border-t border-line p-4">{children}</div>}
+    </section>
+  );
+}
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const ICON_TYPES = ['image/x-icon', 'image/vnd.microsoft.icon'];
@@ -123,24 +151,34 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   const isFilled = (r: Row) => !(r.value === null || r.value === '' || r.value === undefined);
   const matchRow = (r: Row) => {
     const textMatch = !needle || [labelOf(r), r.key, categoryLabel(r.category, lang), typeof r.value === 'string' ? r.value : ''].some((x) => String(x).toLowerCase().includes(needle));
-    const categoryMatch = !categoryFilter || r.category === categoryFilter;
+    const categoryMatch = !categoryFilter || r.category === categoryFilter; // a part filter ("part:...") matches no plain row
     return textMatch && categoryMatch;
   };
+  const isOrderRow = (r: Row) => r.category === 'sections_home' && /_(order|visible)$/.test(r.key);
   const eligibleRows = (rows ?? []).filter((r) =>
-    r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages'),
+    !isOrderRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages'),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
+  const homeParts = (!only || only.includes('home')) && can('settings.read') ? HOME_PARTS : [];
+  const partLabel = (p: (typeof HOME_PARTS)[number]) => (ar ? p.ar : p.en);
+  // a part (editor panel) is shown when nothing is filtered, or the chosen filter is this part, or the search words match its name
+  const partShown = (p: (typeof HOME_PARTS)[number]) => (categoryFilter ? categoryFilter === p.id : !needle || partLabel(p).toLowerCase().includes(needle));
+  const shownParts = homeParts.filter(partShown);
+  const filterCount = categories.length + homeParts.length;
   const filteredRows = eligibleRows.filter(matchRow);
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / SETTINGS_PAGE_SIZE));
-  const visibleRows = filteredRows.slice((page - 1) * SETTINGS_PAGE_SIZE, page * SETTINGS_PAGE_SIZE);
+  // inside a page's tab every part is its own collapsible block, so the list is not split into pages; only the full dashboard pages
+  const pageSize = only ? Math.max(1, filteredRows.length) : SETTINGS_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const visibleRows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
   const visibleIds = new Set(visibleRows.map((r) => r.id));
   const hasFilters = !!needle || !!categoryFilter;
-  const totalMatches = filteredRows.length;
+  const totalMatches = filteredRows.length + shownParts.length;
   useEffect(() => { setPage((current) => Math.min(current, totalPages)); }, [totalPages]);
 
   const groups = useMemo(() => {
     const m = new Map<GroupId, Map<string, Row[]>>();
     for (const r of rows ?? []) {
+      if (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) continue;
       if (r.key === 'page_links' || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
@@ -156,7 +194,7 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   // the page counter and the previous / next buttons: shown at the end of the filter row, and again under the list
   const pageControls = (
     <>
-      <span>{totalMatches} {T.matches}{totalMatches > 0 ? ` · ${T.page} ${page} ${T.of} ${totalPages}` : ''}</span>
+      <span>{totalMatches} {T.matches}{totalMatches > 0 && totalPages > 1 ? ` · ${T.page} ${page} ${T.of} ${totalPages}` : ''}</span>
       {totalPages > 1 && <div className="flex gap-2">
         <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>{T.previous}</Button>
         <Button type="button" size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>{T.next}</Button>
@@ -169,9 +207,10 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   const filterBar = (
     <div className="mb-4 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
       <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder={T.search} className={`${inputCls} w-full sm:min-w-48 sm:max-w-xs sm:flex-1`} aria-label={T.search} />
-      {categories.length > 1 && (
+      {filterCount > 1 && (
         <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className={`${inputCls} w-full sm:w-auto sm:min-w-40`} aria-label={T.category}>
           <option value="">{T.category}</option>
+          {homeParts.length > 0 && <optgroup label={ar ? 'أجزاء الصفحة الرئيسية' : 'Home page parts'}>{homeParts.map((p) => <option key={p.id} value={p.id}>{partLabel(p)}</option>)}</optgroup>}
           {categories.map((category) => <option key={category} value={category}>{categoryLabel(category, lang)}</option>)}
         </select>
       )}
@@ -188,19 +227,23 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   };
 
   const catBlock = (c: { category: string; list: Row[] }) => (
-    <div key={c.category}>
-                          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary"><span className="h-4 w-1 rounded-full bg-accent" />{categoryLabel(c.category, lang)}<span className="text-xs font-normal text-gray-400">({c.list.length})</span></h3>
-                          <ul className="divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
-                            {c.list.map((r) => (
-                              <li key={r.id} className="grid grid-cols-1 items-center gap-2 bg-white px-3 py-2 text-sm hover:bg-gray-50 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
-                                <span className="min-w-0 font-medium text-gray-700">{labelOf(r)}{ar && <span dir="ltr" className="ms-2 font-mono text-[10px] text-gray-400">{r.key}</span>}</span>
-                                <span className="min-w-0">{valueCell(r)}</span>
-                                <span className="justify-self-end">{can('settings.update') && <Button size="sm" variant="outline" onClick={() => open(r)}>{t('app.edit')}</Button>}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+    <Part key={c.category} id={`cat:${c.category}`} title={categoryLabel(c.category, lang)} count={c.list.length} forceOpen={!!needle}>
+      <ul className="divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
+        {c.list.map((r) => (
+          <li key={r.id} className="grid grid-cols-1 items-center gap-2 bg-white px-3 py-2 text-sm hover:bg-gray-50 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
+            <span className="min-w-0 font-medium text-gray-700">{labelOf(r)}{ar && <span dir="ltr" className="ms-2 font-mono text-[10px] text-gray-400">{r.key}</span>}</span>
+            <span className="min-w-0">{valueCell(r)}</span>
+            <span className="justify-self-end">{can('settings.update') && <Button size="sm" variant="outline" onClick={() => open(r)}>{t('app.edit')}</Button>}</span>
+          </li>
+        ))}
+      </ul>
+    </Part>
   );
+
+  /** The editor panels of the home page (order, hero buttons, quick links, doctors), each collapsible and each a filter choice. */
+  const partBody = (id: string) => id === 'part:order' ? <HomeOrderEditor rows={rows ?? []} onChanged={() => setKey((k) => k + 1)} />
+    : id === 'part:hero_buttons' ? <HeroButtonsEditor /> : id === 'part:shortcuts' ? <ShortcutsEditor /> : <MedicalDoctorsEditor />;
+  const partBlocks = shownParts.map((p) => <Part key={p.id} id={p.id} title={partLabel(p)} hint={ar ? p.hintAr : p.hintEn} forceOpen={false}>{partBody(p.id)}</Part>);
 
   return (
     <>
@@ -210,8 +253,8 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
       {rows && only && (
         <>
         {filterBar}
-        {only.includes('home') && can('settings.read') && !hasFilters && <><HeroButtonsEditor /><ShortcutsEditor /><MedicalDoctorsEditor /></>}
-        <div className="space-y-6">
+        <div className="space-y-3">
+          {partBlocks}
           {groups.flatMap((g) => g.cats).map((cat) => ({ ...cat, list: cat.list.filter((r) => visibleIds.has(r.id)) })).filter((cat) => cat.list.length > 0).map(catBlock)}
           {totalMatches === 0 && <p className="py-8 text-center text-gray-500">{T.noMatch}</p>}
         </div>
@@ -242,8 +285,7 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
           </div>
 
           {filterBar}
-          {can('settings.read') && !hasFilters && <><HeroButtonsEditor /><ShortcutsEditor /><MedicalDoctorsEditor /></>}
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+                    <div className="mb-4 flex flex-wrap items-center gap-2">
             <span className="flex-1" />
             <Button type="button" size="sm" variant="outline" onClick={() => setOpen(groups.map((g) => g.id))}>{T.all}</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setOpen([])}>{T.none}</Button>
@@ -252,9 +294,10 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
           <div className="space-y-3">
             {groups.map((g) => {
               const cats = g.cats.map((c) => ({ ...c, list: c.list.filter((r) => visibleIds.has(r.id)) })).filter((c) => c.list.length);
-              if (hasFilters && !cats.length) return null;
+              const extra = g.id === 'home' ? partBlocks : [];
+              if (hasFilters && !cats.length && !extra.length) return null;
               const isOpen = hasFilters ? true : openIds.includes(g.id);
-              const count = cats.reduce((n, c) => n + c.list.length, 0);
+              const count = cats.reduce((n, c) => n + c.list.length, 0) + extra.length;
               return (
                 <section key={g.id} id={`set-${g.id}`} className="scroll-mt-4 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line">
                   <button type="button" onClick={() => toggleGroup(g.id)} aria-expanded={isOpen} className="flex w-full items-center gap-3 p-4 text-start hover:bg-gray-50">
@@ -267,7 +310,8 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                   </button>
                   {isOpen && (
-                    <div className="space-y-5 border-t border-line p-4">
+                    <div className="space-y-3 border-t border-line p-4">
+                      {extra}
                       {cats.map(catBlock)}
                     </div>
                   )}

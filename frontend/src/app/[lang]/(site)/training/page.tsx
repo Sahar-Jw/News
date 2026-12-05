@@ -19,6 +19,7 @@ import { useNewsSaved } from '@/lib/news-events';
 import { ManageBtn, ManageLink, PageManageBar } from '@/components/site/page-manage-bar';
 import { CoursesAdmin } from '@/components/admin/courses-admin';
 import { TrainersAdmin } from '@/components/admin/trainers-admin';
+import { MoreLink } from '@/components/site/more-link';
 
 type Tab = 'current' | 'archive' | 'news';
 interface Paged<T> { data: T[]; meta: { totalPages: number; total: number } }
@@ -149,7 +150,7 @@ export default function TrainingPage() {
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{news.data.slice((page - 1) * NEWS_PER_PAGE, page * NEWS_PER_PAGE).map((n) => <NewsCard key={n.id} n={n} />)}</div>
             <Pager page={page} totalPages={news.meta.totalPages} onPage={setPage} className="mt-2" />
-            <div className="text-center"><Link href={href(`/media?topics=${encodeURIComponent(newsTopic)}`)} className="text-sm font-semibold text-primary hover:underline">{t('tr.moreNews')}</Link></div>
+            <div className="text-center"><MoreLink href={href(`/media?topics=${encodeURIComponent(newsTopic)}`)}>{t('tr.moreNews')}</MoreLink></div>
           </>
         )
       ) : !data ? <Center><Spinner /></Center> : data.data.length === 0 ? <Center>{t(tab === 'current' ? 'tr.noCurrent' : 'tr.noArchive')}</Center> : (

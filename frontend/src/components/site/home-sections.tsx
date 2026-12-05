@@ -10,6 +10,7 @@ import { ContactIcon, SocialIcon } from './icons';
 import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
+import { MoreLink } from './more-link';
 
 export { BreakingTicker } from './breaking-ticker';
 export { SubscribeSection } from './subscribe-section';
@@ -125,7 +126,7 @@ export function AgendaSection({ code, title }: { code: string; title: string }) 
                 ))}
               </ul>
             ) : <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-500 shadow-card ring-1 ring-line">{t('pub.noOccasions')}</p>}
-            <div className="mt-5 text-center"><Link href={href('/agenda')} className="text-sm font-semibold text-primary">{t('home.allEvents')} →</Link></div>
+            <div className="mt-5 text-center"><MoreLink href={href('/agenda')}>{t('home.allEvents')}</MoreLink></div>
           </div>
           <div>
             <ColumnTitle title={hasPromo ? t('home.promoHeading') : expoName} />
@@ -243,7 +244,7 @@ export function GallerySection({ code, title }: { code: string; title: string })
   }, [lang]);
   if (!items || items.length === 0) return null;
   return (
-    <SectionWrap code={code} title={title} action={<Link href={href('/gallery')} className="text-sm font-semibold text-primary">{t('home.allPhotos')} →</Link>}>
+    <SectionWrap code={code} title={title} action={<MoreLink href={href('/gallery')}>{t('home.allPhotos')}</MoreLink>}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {items.map((g) => (
           <Link key={g.id} href={href(`/gallery/${g.id}`)} className="group relative block overflow-hidden rounded-2xl ring-1 ring-line transition hover:ring-accent">
@@ -569,9 +570,10 @@ export function StatsRow({ items }: { items: { id: number; title: string; excerp
     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary via-secondary to-primary p-4 shadow-card md:p-4">
       <div className="grid-lines pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="sheen" aria-hidden="true" />
-      <Stagger className="relative grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* flex + grow (not a fixed 5-column grid): 5 cards share the band equally, 4 (or 3, 2, 1) stretch to fill it, and a short last row stretches too, so there is never an empty slot */}
+      <Stagger className="relative flex flex-wrap justify-center gap-3">
         {items.map((x) => (
-          <div key={x.id} className="flex flex-col items-center justify-center rounded-2xl bg-white/[0.07] px-4 py-4 text-center text-white ring-1 ring-accent/40 backdrop-blur-sm">
+          <div key={x.id} className="flex min-w-0 grow basis-[calc(50%-0.375rem)] flex-col items-center justify-center rounded-2xl sm:basis-[calc(33.333%-0.5rem)] lg:basis-[calc(20%-0.6rem)] bg-white/[0.07] px-4 py-4 text-center text-white ring-1 ring-accent/40 backdrop-blur-sm">
             <CountUp value={x.excerpt || x.subject || ''} className="break-words font-display text-lg font-extrabold leading-tight text-[#ecdcb8] md:text-xl" />
             <div className="mt-3 text-xs text-white/80 md:text-sm">{x.title}</div>
           </div>

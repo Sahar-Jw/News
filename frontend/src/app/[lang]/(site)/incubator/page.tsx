@@ -14,6 +14,7 @@ import { useSite } from '@/components/site/site-context';
 import { newsCategoryLabel } from '@/lib/news-categories';
 import { EMAIL_RE, PHONE_RE, THREE_PART_NAME_RE } from '@/components/site/training-shared';
 import { ProIcon, IconTile, InlineIcon } from '@/components/site/pro-icon';
+import { MoreLink } from '@/components/site/more-link';
 
 interface Project { id: number; status: string; name: string; sector: string; founder: string; summary: string; story: string; joinedYear: number | null; website: string | null; imageUrl: string | null }
 interface Data { incubated: Project[]; graduated: Project[] }
@@ -188,7 +189,7 @@ export default function IncubatorPage() {
         <section>
           <h2 className="mb-4 text-xl font-extrabold text-secondary">{t('inc.news')}</h2>
           <div className="grid gap-4 md:grid-cols-3">{news.map((n) => <NewsCard key={n.id} n={n} />)}</div>
-          <div className="mt-3 text-center"><Link href={href(`/media?topics=${encodeURIComponent(topic)}`)} className="text-sm font-bold text-primary hover:underline">{t('tr.moreNews')} →</Link></div>
+          <div className="mt-3 text-center"><MoreLink href={href(`/media?topics=${encodeURIComponent(topic)}`)}>{t('tr.moreNews')}</MoreLink></div>
         </section>
       )}
 

@@ -8,6 +8,7 @@ import { Button, Center, Spinner } from '@/components/ui/ui';
 import { Card, NewsCard, Thumb } from '@/components/site/cards';
 import { Pager } from '@/components/site/pager';
 import { useGet2Trade } from './context';
+import { MoreLink } from '@/components/site/more-link';
 
 const PER_PAGE = 6;
 
@@ -159,7 +160,7 @@ export function NewsTab() {
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{res.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
           <Pager page={page} totalPages={pages} onPage={go} />
-          <div className="mt-4 text-center"><Link href={href(`/media?topics=${encodeURIComponent(topic)}`)} className="text-sm font-semibold text-primary hover:underline">{t('gt.allNews')}</Link></div>
+          <div className="mt-4 text-center"><MoreLink href={href(`/media?topics=${encodeURIComponent(topic)}`)}>{t('gt.allNews')}</MoreLink></div>
         </>
       )}
     </Section>

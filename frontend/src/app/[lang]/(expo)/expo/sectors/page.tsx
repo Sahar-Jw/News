@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useI18n } from '@/lib/i18n';
 import { Center, Spinner } from '@/components/ui/ui';
 import { Heading, useExpoData, useExpoInfo } from '@/components/site/expo-shared';
+import { MoreLink } from '@/components/site/more-link';
 
 /** Participating sectors: the sectors and specialities the expo targets (one per line: "name | description"), plus the sectors of the registered exhibitors. */
 export default function SectorsPage() {
@@ -30,7 +31,7 @@ export default function SectorsPage() {
         <section className="mt-10">
           <h3 className="mb-3 text-center text-lg font-extrabold text-primary">{ar ? 'قطاعات العارضين المسجلين' : 'Sectors of registered exhibitors'}</h3>
           <div className="flex flex-wrap justify-center gap-2">{[...counts.entries()].map(([name, n]) => <span key={name} className="rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">{name} <span className="text-xs text-primary/70">({n})</span></span>)}</div>
-          <div className="mt-4 text-center"><Link href={href('/expo/exhibitors')} className="font-bold text-primary hover:underline">{ar ? 'تصفح العارضين' : 'Browse exhibitors'} →</Link></div>
+          <div className="mt-4 text-center"><MoreLink href={href('/expo/exhibitors')}>{ar ? 'تصفح العارضين' : 'Browse exhibitors'}</MoreLink></div>
         </section>
       )}
       {data && planned.length === 0 && counts.size === 0 && <Center>{ar ? 'سيتم الإعلان عن القطاعات قريباً' : 'Sectors will be announced soon'}</Center>}

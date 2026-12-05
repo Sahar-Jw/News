@@ -10,6 +10,7 @@ import { AgendaSection, WomenCommitteeSection, BreakingTicker, Company, Experts,
 import { AdMiddle } from '@/components/site/ad-slot';
 import { SECTION_ORDER_KEYS } from '@/components/site/sections-meta';
 import { useSite } from '@/components/site/site-context';
+import { MoreLink } from '@/components/site/more-link';
 
 interface Home {
   breaking: Card[]; featured: Card[]; news: Card[]; team: Card[]; services: Card[]; testimonials: Card[];
@@ -63,7 +64,7 @@ export default function HomePage() {
       case 'shortcuts': return <SectionWrap key={k} code={k} title={title(k)} compact><ShortcutsGrid /></SectionWrap>;
       case 'medical': return <SectionWrap key={k} code={k} title={title(k)}><MedicalSlider /></SectionWrap>;
       case 'featured': return home.featured.length ? <SectionWrap key={k} code={k} title={title(k)}><FeaturedCarousel items={home.featured} /></SectionWrap> : null;
-      case 'news': return <SectionWrap key={k} code={k} title={title(k)} action={<Link href={href('/media')} className="text-sm font-semibold text-primary">{t('site.allNews')} →</Link>}><RegularNews items={home.news} /></SectionWrap>;
+      case 'news': return <SectionWrap key={k} code={k} title={title(k)} action={<MoreLink href={href('/media')}>{t('site.allNews')}</MoreLink>}><RegularNews items={home.news} /></SectionWrap>;
       case 'agenda': return <AgendaSection key={k} code={k} title={title(k)} />;
       case 'women': return <WomenCommitteeSection key={k} code={k} title={title(k)} />;
       case 'gallery': return <GallerySection key={k} code={k} title={title(k)} />;

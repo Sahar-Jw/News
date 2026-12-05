@@ -7,6 +7,7 @@ import { fmtDate, fmtDay, fmtNum } from '@/lib/utils';
 import { Card, NewsCard } from '@/components/site/cards';
 import { EXPO_CATEGORY, FloorPlanMap, Heading, SESSION_TYPES, SponsorTiers, sessionTypeLabel, useExpoData, useExpoInfo } from '@/components/site/expo-shared';
 import { ProIcon, IconTile, InlineIcon } from '@/components/site/pro-icon';
+import { MoreLink } from '@/components/site/more-link';
 
 /** DCC EXPO home (wireframe page 14): hero, stat tiles, about / why, programme, exhibitors, sponsors, news. */
 export default function ExpoHome() {
@@ -69,7 +70,7 @@ export default function ExpoHome() {
               </div>
             )}
           </div>
-          <div className="mt-4 text-center"><Link href={href('/expo/about')} className="font-bold text-primary hover:underline">{lang === 'ar' ? 'اقرأ المزيد عن المعرض' : 'Read more about the expo'} →</Link></div>
+          <div className="mt-4 text-center"><MoreLink href={href('/expo/about')}>{lang === 'ar' ? 'اقرأ المزيد عن المعرض' : 'Read more about the expo'}</MoreLink></div>
         </section>
       )}
 
@@ -93,7 +94,7 @@ export default function ExpoHome() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 text-center"><Link href={href('/expo/programme')} className="font-bold text-primary hover:underline">{t('ex.fullProgramme')} →</Link></div>
+          <div className="mt-4 text-center"><MoreLink href={href('/expo/programme')}>{t('ex.fullProgramme')}</MoreLink></div>
         </section>
       )}
 
@@ -114,7 +115,7 @@ export default function ExpoHome() {
               </div>
             ))}
           </div>
-          <div className="mt-4 text-center"><Link href={href('/expo/exhibitors')} className="font-bold text-primary hover:underline">{t('ex.allExhibitors')} →</Link></div>
+          <div className="mt-4 text-center"><MoreLink href={href('/expo/exhibitors')}>{t('ex.allExhibitors')}</MoreLink></div>
         </section>
       )}
 
@@ -129,7 +130,7 @@ export default function ExpoHome() {
         <section className="mx-auto max-w-5xl px-4 pt-14">
           <Heading>{t('ex.news')}</Heading>
           <div className="grid gap-4 md:grid-cols-3">{news.map((n) => <NewsCard key={n.id} n={n} />)}</div>
-          <div className="mt-4 text-center"><Link href={href('/expo/news')} className="font-bold text-primary hover:underline">{t('tr.moreNews')} →</Link></div>
+          <div className="mt-4 text-center"><MoreLink href={href('/expo/news')}>{t('tr.moreNews')}</MoreLink></div>
         </section>
       )}
     </>
