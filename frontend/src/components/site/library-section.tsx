@@ -28,7 +28,7 @@ const TYPES: Type[] = [
   { key: 'historical', icon: 'landmark', label: 'doc.kind.historical', kinds: ['historical'] },
 ];
 const dateOk = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
-const chip = (on: boolean) => `rounded-full border px-3 py-1.5 text-sm font-semibold transition ${on ? 'border-primary bg-primary text-white' : 'bg-white text-gray-700 hover:border-primary'}`;
+const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold transition ${on ? 'border-primary bg-primary text-white' : 'bg-white text-gray-700 hover:border-primary'}`;
 
 function Library() {
   const { lang, t, href } = useI18n();
@@ -78,6 +78,8 @@ function Library() {
   const countOf = (x: Type) => x.kinds.reduce((n, k) => n + (counts[k] ?? 0), 0);
   const total = TYPES.reduce((n, x) => n + countOf(x), 0);
   const filtered = !!(q || issuer || year || sp.get('from') || sp.get('to'));
+  const activeCount = [issuer, year, !year && sp.get('from'), !year && sp.get('to'), sort === 'oldest'].filter(Boolean).length;
+  const [showFilters, setShowFilters] = useState(false);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -100,31 +102,44 @@ function Library() {
         ))}
       </div>
 
-      {/* browse by date */}
-      {years.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-center gap-2" aria-label={t('doc.byYear')}>
-          <span className="text-xs text-gray-500">{t('doc.byYear')}:</span>
-          <button type="button" aria-pressed={!year} className={`${chip(!year)} !px-3 !py-1 !text-xs`} onClick={() => go({ year: '', page: 1 })}>{t('md.allYears')}</button>
-          {years.map((y) => <button key={y} type="button" aria-pressed={year === String(y)} className={`${chip(year === String(y))} !px-3 !py-1 !text-xs`} onClick={() => go({ year: String(y), from: '', to: '', page: 1 })}>{y}</button>)}
-        </div>
-      )}
-
-      <form className="mb-6 grid gap-2 md:grid-cols-[1fr_auto_auto_auto_auto_auto]" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim(), page: 1 }); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder={t('doc.search')} aria-label={t('doc.search')} className="min-w-0 rounded-xl border border-line bg-white px-4 py-2 text-sm outline-none focus:border-primary" />
-        <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('doc.from')}<input type="date" value={year ? '' : from} max={to || undefined} onChange={(e) => go({ from: e.target.value, year: '', page: 1 })} className="rounded-xl border border-line bg-white px-2 py-2 text-sm text-ink outline-none focus:border-primary" /></label>
-        <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('doc.to')}<input type="date" value={year ? '' : to} min={from || undefined} onChange={(e) => go({ to: e.target.value, year: '', page: 1 })} className="rounded-xl border border-line bg-white px-2 py-2 text-sm text-ink outline-none focus:border-primary" /></label>
-        <select value={issuer} onChange={(e) => go({ issuer: e.target.value, page: 1 })} aria-label={t('doc.issuer')} className="rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary">
-          <option value="">{t('doc.allIssuers')}</option>
-          {issuers.map((x) => <option key={x} value={x}>{x}</option>)}
-        </select>
-        <select value={sort} onChange={(e) => go({ sort: e.target.value, page: 1 })} aria-label={t('lib.sort')} className="rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary">
-          <option value="newest">{t('lib.newest')}</option>
-          <option value="oldest">{t('lib.oldest')}</option>
-        </select>
-        <div className="flex gap-2">
+      {/* one slim card like the Documents page: search + the filters button + search on one row; years, dates, issuer and sort open under it */}
+      <form className="mb-6 rounded-xl border border-line bg-white p-2.5 shadow-sm" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim(), page: 1 }); }} aria-label={t('doc.filters')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder={t('doc.search')} aria-label={t('doc.search')} className="min-w-[12rem] flex-1 rounded-xl border border-line bg-white px-4 py-2 text-sm outline-none focus:border-primary" />
+          <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="lib-filters"
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold transition ${showFilters || activeCount ? 'border-primary bg-primary/10 text-primary' : 'border-line bg-white text-secondary hover:border-primary'}`}>
+            <ProIcon name="filter" size={16} />
+            {t('doc.filters')}
+            {activeCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">{activeCount}</span>}
+            <ProIcon name="chevron" size={14} className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+          </button>
           <button className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:brightness-110">{t('doc.searchBtn')}</button>
-          {filtered && <button type="button" onClick={() => go({ q: '', issuer: '', year: '', from: '', to: '', page: 1 })} className="rounded-xl border border-line px-3 py-2 text-sm text-gray-600 hover:border-primary">{t('os.clear')}</button>}
+          {(filtered || sort === 'oldest') && <button type="button" onClick={() => go({ q: '', issuer: '', year: '', from: '', to: '', sort: 'newest', page: 1 })} className="rounded-xl px-3 py-2 text-sm font-semibold text-gray-600 hover:text-primary">{t('os.clear')}</button>}
         </div>
+        {showFilters && (
+          <div id="lib-filters" className="mt-3 space-y-4 border-t border-line pt-3">
+            {years.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2" aria-label={t('doc.byYear')}>
+                <span className="text-xs text-gray-500">{t('doc.byYear')}:</span>
+                <button type="button" aria-pressed={!year} className={`${chip(!year)} !px-3 !py-1 !text-xs`} onClick={() => go({ year: '', page: 1 })}>{t('md.allYears')}</button>
+                {years.map((y) => <button key={y} type="button" aria-pressed={year === String(y)} className={`${chip(year === String(y))} !px-3 !py-1 !text-xs`} onClick={() => go({ year: String(y), from: '', to: '', page: 1 })}>{y}</button>)}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('lib.sort')}>
+              <span className="text-xs text-gray-500">{t('lib.sort')}:</span>
+              <button type="button" aria-pressed={sort === 'newest'} className={`${chip(sort === 'newest')} !px-3 !py-1 !text-xs`} onClick={() => go({ sort: 'newest', page: 1 })}>{t('lib.newest')}</button>
+              <button type="button" aria-pressed={sort === 'oldest'} className={`${chip(sort === 'oldest')} !px-3 !py-1 !text-xs`} onClick={() => go({ sort: 'oldest', page: 1 })}>{t('lib.oldest')}</button>
+            </div>
+            <div className="grid gap-2 md:grid-cols-3">
+              <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('doc.from')}<input type="date" value={year ? '' : from} max={to || undefined} onChange={(e) => go({ from: e.target.value, year: '', page: 1 })} className="min-w-0 flex-1 rounded-xl border border-line bg-white px-2 py-2 text-sm text-ink outline-none focus:border-primary" /></label>
+              <label className="flex items-center gap-1.5 text-xs text-gray-500">{t('doc.to')}<input type="date" value={year ? '' : to} min={from || undefined} onChange={(e) => go({ to: e.target.value, year: '', page: 1 })} className="min-w-0 flex-1 rounded-xl border border-line bg-white px-2 py-2 text-sm text-ink outline-none focus:border-primary" /></label>
+              <select value={issuer} onChange={(e) => go({ issuer: e.target.value, page: 1 })} aria-label={t('doc.issuer')} className="rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary">
+                <option value="">{t('doc.allIssuers')}</option>
+                {issuers.map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
+            </div>
+          </div>
+        )}
       </form>
       {res && res.meta.total > 0 && <p className="mb-3 text-center text-xs text-gray-500">{res.meta.total} {t('doc.items')}</p>}
       <DocResults res={res} onPage={(n) => go({ page: n })} actions={manage.actions} />

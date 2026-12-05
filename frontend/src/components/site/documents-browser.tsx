@@ -74,7 +74,6 @@ export function DocResults({ res, onPage, actions: rowTools, official = false }:
   }
   return (
         <>
-          <Pager page={res.meta.page} totalPages={res.meta.totalPages} onPage={change} className="mb-4" />
           {/* cards: cover picture (or a document tile), kind, title, summary, number / date / issuer */}
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {res.data.map((d) => (

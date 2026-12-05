@@ -118,7 +118,6 @@ function MedicalView() {
 
   const chip = (on: boolean) => `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${on ? 'border-primary bg-primary text-white' : 'border-line bg-white text-secondary hover:border-primary'}`;
   const small = 'inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-semibold shadow-sm transition hover:border-primary hover:text-primary disabled:opacity-30';
-  const sel = 'rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-primary';
   const card = 'rounded-2xl bg-white p-5 shadow-card ring-1 ring-line';
   const from = pg.total ? (pg.page - 1) * PAGE_SIZE + 1 : 0;
   const to = Math.min(pg.page * PAGE_SIZE, pg.total);
@@ -194,23 +193,19 @@ function MedicalView() {
                           ))}
                         </div>
                       )}
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="flex items-center gap-2 text-xs text-gray-500">{t('med.sort')}
-                          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${sel} min-w-0 flex-1`}>
-                            <option value="default">{t('med.sortDefault')}</option>
-                            <option value="name">{t('med.sortName')}</option>
-                          </select>
-                        </label>
-                        {mayUpdate && (
-                          <label className="flex items-center gap-2 text-xs text-gray-500">{t('med.status')}
-                            <select value={status} onChange={(e) => setStatus(e.target.value as Status)} className={`${sel} min-w-0 flex-1`}>
-                              <option value="all">{t('med.statusAll')}</option>
-                              <option value="visible">{t('med.statusVisible')}</option>
-                              <option value="hidden">{t('med.statusHidden')}</option>
-                            </select>
-                          </label>
-                        )}
+                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('med.sort')}>
+                        <span className="text-xs text-gray-500">{t('med.sort')}:</span>
+                        <button type="button" aria-pressed={sort === 'default'} className={chip(sort === 'default')} onClick={() => setSort('default')}>{t('med.sortDefault')}</button>
+                        <button type="button" aria-pressed={sort === 'name'} className={chip(sort === 'name')} onClick={() => setSort('name')}>{t('med.sortName')}</button>
                       </div>
+                      {mayUpdate && (
+                        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('med.status')}>
+                          <span className="text-xs text-gray-500">{t('med.status')}:</span>
+                          {(['all', 'visible', 'hidden'] as Status[]).map((k) => (
+                            <button key={k} type="button" aria-pressed={status === k} className={chip(status === k)} onClick={() => setStatus(k)}>{t(k === 'all' ? 'med.statusAll' : k === 'visible' ? 'med.statusVisible' : 'med.statusHidden')}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </form>
