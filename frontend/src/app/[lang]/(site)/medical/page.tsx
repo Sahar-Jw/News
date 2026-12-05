@@ -18,12 +18,10 @@ import { Doctor, DoctorDialog, INFO_KEYS, InfoDialog, InfoKey, normDoctors, useM
 const lines = (v: unknown) => String(v ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
 const PAGE_SIZE = 9;
 type Tab = 'doctors' | 'services' | 'contact';
-type Sort = 'default' | 'name';
-type Status = 'all' | 'visible' | 'hidden';
 
 /**
  * Medical center page (Services menu): header with logo / name / description, then three tabs:
- *  - Doctors: search + collapsible filters (specialty, sort, visibility for managers), paginated cards
+ *  - Doctors: search + collapsible specialty filter, paginated cards
  *  - Services: the center's services; picking one opens the doctors tab filtered by it
  *  - Hours & contact: working hours, phone numbers, Facebook
  * People with the settings permission also get a management bar and edit / hide / delete / move buttons on every doctor card.
@@ -60,8 +58,6 @@ function MedicalView() {
 
   const [q, setQ] = useState('');
   const [spec, setSpec] = useState('');
-  const [sort, setSort] = useState<Sort>('default');
-  const [status, setStatus] = useState<Status>('all');
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [dialog, setDialog] = useState<{ doctor: Doctor | null } | null>(null);
@@ -79,22 +75,20 @@ function MedicalView() {
   const needle = q.trim().toLowerCase();
   const filtered = list.filter((d) => {
     if (spec && specOf(d) !== spec) return false;
-    if (status === 'visible' && d.active === false) return false;
-    if (status === 'hidden' && d.active !== false) return false;
     if (!needle) return true;
     return [d.nameAr, d.nameEn, d.specialtyAr, d.specialtyEn, d.notesAr, d.notesEn].some((x) => (x || '').toLowerCase().includes(needle));
   });
-  const shown = sort === 'name' ? [...filtered].sort((a, b) => (pick(a.nameAr, a.nameEn) || specOf(a)).localeCompare(pick(b.nameAr, b.nameEn) || specOf(b), lang)) : filtered;
+  const shown = filtered;
   const pg = paginate(shown, page, PAGE_SIZE);
-  const activeCount = [spec, sort !== 'default', status !== 'all'].filter(Boolean).length;
+  const activeCount = spec ? 1 : 0;
   const narrowed = !!needle || activeCount > 0;
   const canReorder = !narrowed;
 
   // a filter changed: back to the first page
-  useEffect(() => { setPage(1); }, [q, spec, sort, status]);
-  const clearAll = () => { setQ(''); setSpec(''); setSort('default'); setStatus('all'); };
+  useEffect(() => { setPage(1); }, [q, spec]);
+  const clearAll = () => { setQ(''); setSpec(''); };
   const goPage = (n: number) => { setPage(n); top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const pickService = (x: string) => { setQ(''); setStatus('all'); setSort('default'); setSpec(specs.some(([k]) => k === x) ? x : ''); if (!specs.some(([k]) => k === x)) setQ(x); openTab('doctors'); };
+  const pickService = (x: string) => { setQ(''); setSpec(specs.some(([k]) => k === x) ? x : ''); if (!specs.some(([k]) => k === x)) setQ(x); openTab('doctors'); };
 
   const run = async (fn: () => Promise<void>, ok: string) => {
     try { await fn(); toast(ok); } catch (e: any) { toast(e.message, 'err'); throw e; }
@@ -172,15 +166,15 @@ function MedicalView() {
                       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder={t('med.searchPh')} aria-label={t('med.searchPh')}
                         className="w-full rounded-xl border border-line bg-white py-2 pe-4 ps-9 text-sm outline-none focus:border-primary" />
                     </div>
-                    <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="med-filters"
+                    {specs.length > 1 && <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="med-filters"
                       className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold transition ${showFilters || activeCount ? 'border-primary bg-primary/10 text-primary' : 'border-line bg-white text-secondary hover:border-primary'}`}>
                       <ProIcon name="filter" size={16} />{t('doc.filters')}
                       {activeCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">{fmtNum(lang, activeCount)}</span>}
                       <ProIcon name="chevron" size={14} className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />
-                    </button>
+                    </button>}
                     {narrowed && <button type="button" onClick={clearAll} className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-gray-600 hover:text-primary"><ProIcon name="x" size={14} />{t('os.clear')}</button>}
                   </div>
-                  {showFilters && (
+                  {showFilters && specs.length > 1 && (
                     <div id="med-filters" className="mt-3 space-y-4 border-t border-line pt-3">
                       {specs.length > 1 && (
                         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('med.specialty')}>
@@ -190,19 +184,6 @@ function MedicalView() {
                             <button key={x} type="button" aria-pressed={spec === x} className={chip(spec === x)} onClick={() => setSpec(spec === x ? '' : x)}>
                               {x}<span className={`rounded-full px-1.5 text-[10px] ${spec === x ? 'bg-white/25' : 'bg-primary/10 text-primary'}`}>{fmtNum(lang, n)}</span>
                             </button>
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('med.sort')}>
-                        <span className="text-xs text-gray-500">{t('med.sort')}:</span>
-                        <button type="button" aria-pressed={sort === 'default'} className={chip(sort === 'default')} onClick={() => setSort('default')}>{t('med.sortDefault')}</button>
-                        <button type="button" aria-pressed={sort === 'name'} className={chip(sort === 'name')} onClick={() => setSort('name')}>{t('med.sortName')}</button>
-                      </div>
-                      {mayUpdate && (
-                        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('med.status')}>
-                          <span className="text-xs text-gray-500">{t('med.status')}:</span>
-                          {(['all', 'visible', 'hidden'] as Status[]).map((k) => (
-                            <button key={k} type="button" aria-pressed={status === k} className={chip(status === k)} onClick={() => setStatus(k)}>{t(k === 'all' ? 'med.statusAll' : k === 'visible' ? 'med.statusVisible' : 'med.statusHidden')}</button>
                           ))}
                         </div>
                       )}
@@ -255,7 +236,7 @@ function MedicalView() {
                           <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-line bg-gray-50 p-2" data-manage>
                             <button type="button" className={small} onClick={() => setDialog({ doctor: d })}><ProIcon name="edit" size={13} />{t('mg.editItem')}</button>
                             <button type="button" className={small} onClick={() => toggle(d)}><ProIcon name={d.active ? 'eyeoff' : 'eye'} size={13} />{d.active ? t('med.hide') : t('med.show')}</button>
-                            {canReorder && sort === 'default' && <>
+                            {canReorder && <>
                               <button type="button" className={small} disabled={n <= 0} onClick={() => move(d, -1)} aria-label={t('med.earlier')}><ProIcon name="arrowup" size={13} /></button>
                               <button type="button" className={small} disabled={n < 0 || n >= all.length - 1} onClick={() => move(d, 1)} aria-label={t('med.later')}><ProIcon name="arrowdown" size={13} /></button>
                             </>}
