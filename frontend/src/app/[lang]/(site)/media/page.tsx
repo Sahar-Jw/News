@@ -47,6 +47,41 @@ function DocsTab({ kind }: { kind: 'press' | 'mediakit' }) {
   );
 }
 
+interface OccasionCard { id: number; title: string; date: string }
+
+/** The «بيانات ومناسبات» tab: the official statements (documents of kind \"press\") and the latest occasions of the Chamber. */
+function StatementsAndOccasions() {
+  const { lang, t, href } = useI18n();
+  const [occ, setOcc] = useState<OccasionCard[]>([]);
+  useEffect(() => {
+    api<Paged<OccasionCard>>('/public/occasions', { params: { lang, scope: 'all', type: 'occasion', limit: 6 }, cache: 'no-store' }).then((r) => setOcc(r.data)).catch(() => setOcc([]));
+  }, [lang]);
+  return (
+    <div className="space-y-10">
+      <section>
+        <h2 className="mb-4 border-s-4 border-accent ps-3 text-lg font-extrabold text-secondary">{t('md.pressStatements')}</h2>
+        <DocsTab kind="press" />
+      </section>
+      {occ.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="border-s-4 border-accent ps-3 text-lg font-extrabold text-secondary">{t('md.pressOccasions')}</h2>
+            <Link href={href('/occasions')} className="text-sm font-semibold text-primary hover:underline">{t('md.allOccasions')}</Link>
+          </div>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {occ.map((o) => (
+              <li key={o.id} className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-line">
+                <Link href={href(`/occasions/${o.id}`)} className="font-bold text-secondary hover:text-primary">{o.title}</Link>
+                {o.date && <p className="mt-0.5 text-xs text-gray-500">{fmtDate(lang, o.date)}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function Download({ href: h, children }: { href: string; children: React.ReactNode }) {
   return <a href={withDownload(h)} download target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110">⬇ {children}</a>;
 }
@@ -186,7 +221,7 @@ function MediaCenter() {
             className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === k ? 'border-primary bg-primary text-white' : 'bg-white text-gray-700 hover:border-primary'}`}>{t(`md.tab.${k}`)}</button>
         ))}
       </div>
-      {tab === 'press' ? <DocsTab kind="press" /> : tab === 'kit' ? <KitTab /> : <AllNews />}
+      {tab === 'press' ? <StatementsAndOccasions /> : tab === 'kit' ? <KitTab /> : <AllNews />}
     </div>
   );
 }

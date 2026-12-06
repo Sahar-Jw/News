@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, onSiteChange } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { fmtNum } from '@/lib/utils';
+import { fmtDate, fmtNum } from '@/lib/utils';
 import { Center, Spinner } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { GalleryDialog } from '@/components/admin/gallery-admin';
@@ -14,7 +14,7 @@ import { Pager } from '@/components/site/pager';
 import { PlayBadge } from '@/components/site/play-badge';
 
 /** an item can hold pictures and/or a video */
-interface PublicGallery { id: number; title: string; category: string | null; youtubeId: string | null; hasVideo: boolean; hasImages: boolean; thumb: string | null; images: string[] }
+interface PublicGallery { id: number; title: string; category: string | null; newsId?: number | null; date?: string; youtubeId: string | null; hasVideo: boolean; hasImages: boolean; thumb: string | null; images: string[] }
 interface CategoryCount { category: string; count: number }
 type TypeFilter = '' | 'photos' | 'video';
 const PAGE_SIZE = 12;
@@ -113,7 +113,7 @@ export default function GalleryPage() {
                 </div>
                 <div className="p-4">
                   <h2 className="line-clamp-2 font-bold group-hover:text-primary">{g.title}</h2>
-                  <p className="mt-1 text-xs text-gray-500">{[g.hasImages && `${fmtNum(lang, g.images.length)} ${t('pub.photos')}`, g.hasVideo && t('gl.video')].filter(Boolean).join(' • ')}</p>
+                  <p className="mt-1 text-xs text-gray-500">{[g.date && fmtDate(lang, g.date), g.hasImages && `${fmtNum(lang, g.images.length)} ${t('pub.photos')}`, g.hasVideo && t('gl.video')].filter(Boolean).join(' • ')}</p>
                 </div>
               </Link>
               <ItemActions onEdit={mayEdit ? () => setDialog({ id: g.id }) : undefined} onDelete={mayDelete ? () => setAsk(g) : undefined} />

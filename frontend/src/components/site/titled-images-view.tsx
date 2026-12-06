@@ -10,7 +10,7 @@ import { ImageSlider } from './image-slider';
 import { YoutubeEmbed } from './youtube-embed';
 import { NotFoundContent } from './not-found-content';
 
-interface Item { id: number; title: string; images: string[]; date?: string; youtubeId?: string | null }
+interface Item { id: number; title: string; images: string[]; date?: string; youtubeId?: string | null; newsId?: number | null }
 
 function View({ endpoint, back, backLabel }: { endpoint: string; back: string; backLabel: string }) {
   const { lang, t, href } = useI18n();
@@ -33,7 +33,10 @@ function View({ endpoint, back, backLabel }: { endpoint: string; back: string; b
         <h1 className="mt-2 text-2xl font-extrabold leading-snug md:text-3xl">{item.title}</h1>
         {item.youtubeId && <YoutubeEmbed id={item.youtubeId} title={item.title} />}
         {item.images.length > 0 && <ImageSlider images={item.images} title={item.title} />}
-        <div className="mt-6"><Link href={href(back)} className="text-sm text-primary">← {t(backLabel)}</Link></div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <Link href={href(back)} className="text-sm text-primary">← {t(backLabel)}</Link>
+          {item.newsId && <Link href={href(`/news/${item.newsId}`)} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110">{t('gl.openNews')}</Link>}
+        </div>
       </article>
     </div>
   );

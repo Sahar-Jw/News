@@ -37,7 +37,7 @@ export const CONTENT_TYPES: ContentType[] = [
   T('G2T_INFO', 'تعريف غيت تو تريد', 'Get2Trade info', 'get2trade', 'content', ['get2trade.read'], 'g2t'),
   DOC('CIRCULAR', 'التعاميم', 'Circulars'), DOC('DECISION', 'القرارات', 'Decisions'), DOC('LAW', 'القوانين والأنظمة', 'Laws & regulations'),
   DOC('GUIDE', 'الأدلة', 'Guides'), DOC('STUDY', 'الدراسات', 'Studies'), DOC('REPORT', 'التقارير', 'Reports'), DOC('BULLETIN', 'النشرات', 'Bulletins'),
-  DOC('FORM', 'النماذج', 'Forms'), DOC('HISTORICAL', 'الوثائق التاريخية', 'Historical documents'), DOC('PRESS', 'المواد الصحفية', 'Press materials'),
+  DOC('FORM', 'النماذج', 'Forms'), DOC('HISTORICAL', 'الوثائق التاريخية', 'Historical documents'), DOC('PRESS', 'بيانات ومناسبات', 'Statements & occasions'),
   DOC('MEDIAKIT', 'الحقيبة الإعلامية', 'Media kit'), { ...DOC('LIBRARY', 'المكتبة', 'Library'), tab: 'library' },
 ];
 

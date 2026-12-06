@@ -1,5 +1,6 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { TimestampedEntity } from '../../common/entities/base.entity';
+import { News } from '../news/news.entity';
 import { User } from '../users/user.entity';
 
 export const GALLERY_KINDS = ['photos', 'video'] as const;
@@ -12,6 +13,7 @@ export const GALLERY_CATEGORIES = [...PHOTO_CATEGORIES, ...VIDEO_CATEGORIES] as 
 export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
 
 @Entity('galleries')
+@Index('uq_galleries_news_id', ['newsId'], { unique: true, where: '"news_id" IS NOT NULL' })
 export class Gallery extends TimestampedEntity {
   @PrimaryGeneratedColumn({ type: 'bigint' })
   id: number;
@@ -48,6 +50,22 @@ export class Gallery extends TimestampedEntity {
   /** optional: the album belongs to a committee and appears in its "photos" tab (FK committees.id, ON DELETE SET NULL) */
   @Column({ name: 'committee_id', type: 'bigint', nullable: true })
   committeeId: number | null;
+
+  /** set when the album belongs to a news item (created / kept in step automatically when the news is saved); one album per news */
+  @Column({ name: 'news_id', type: 'bigint', nullable: true })
+  newsId: number | null;
+
+  @ManyToOne(() => News, { nullable: true, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'news_id', foreignKeyConstraintName: 'fk_galleries_news' })
+  news: News | null;
+
+  /** pictures added to a news album on its own (not coming from the news). `images` of such an album = the news pictures + these. */
+  @Column({ name: 'extra_images', type: 'jsonb', nullable: true })
+  extraImages: string[] | null;
+
+  /** the date shown for the album: the news publish date for a news album; empty = created_at */
+  @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
+  publishedAt: Date | null;
 
   @Column({ name: 'created_by', type: 'bigint', nullable: true })
   createdById: number | null;

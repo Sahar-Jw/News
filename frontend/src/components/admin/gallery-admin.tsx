@@ -13,9 +13,9 @@ import { ImageSet, ImageSetField, appendImages, coverField, emptyImageSet, image
 
 /** an item can hold pictures and a video, so there is one list of categories */
 const CATEGORIES = ['meeting', 'event', 'exhibition', 'conference', 'visit', 'committee', 'course', 'expo', 'activity', 'coverage', 'encounter'];
-interface Row { id: number; titleAr: string; titleEn: string; youtubeUrl: string; category: string; images: string[]; imageUrls: string[]; imageCount: number; thumbnail: string | null; committeeId: number | null; createdAt: string }
+interface Row { id: number; titleAr: string; titleEn: string; youtubeUrl: string; category: string; images: string[]; imageUrls: string[]; imageCount: number; thumbnail: string | null; committeeId: number | null; createdAt: string; newsId: number | null; extraImages: string[]; extraImageUrls: string[] }
 /** `cover`: the picture chosen as the cover (saved path, or the object URL of a new file); null = the first picture */
-interface Draft { id?: number; titleAr: string; titleEn: string; youtubeUrl: string; category: string; committeeId: string; imgs: ImageSet; cover: string | null }
+interface Draft { id?: number; newsId?: number | null; ownImages?: string[]; titleAr: string; titleEn: string; youtubeUrl: string; category: string; committeeId: string; imgs: ImageSet; cover: string | null }
 interface CommitteeOpt { id: number; name: string }
 
 /**
@@ -34,7 +34,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
   useEffect(() => {
     if (!id) return;
     api<Row>(`/admin/gallery/${id}`)
-      .then((r) => setDraft({ id: r.id, titleAr: r.titleAr, titleEn: r.titleEn, youtubeUrl: r.youtubeUrl, category: r.category, committeeId: r.committeeId ? String(r.committeeId) : '', imgs: imageSetOf(r.images, r.imageUrls), cover: r.thumbnail }))
+      .then((r) => setDraft({ id: r.id, newsId: r.newsId, ownImages: r.newsId ? r.imageUrls.filter((_, i) => !r.extraImages.includes(r.images[i])) : [], titleAr: r.titleAr, titleEn: r.titleEn, youtubeUrl: r.youtubeUrl, category: r.category, committeeId: r.committeeId ? String(r.committeeId) : '', imgs: r.newsId ? imageSetOf(r.extraImages, r.extraImageUrls) : imageSetOf(r.images, r.imageUrls), cover: r.thumbnail }))
       .catch((e) => { toast(e.message, 'err'); onClose(); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -44,16 +44,18 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
     e.preventDefault();
     if (!draft) return;
     const video = draft.youtubeUrl.trim();
-    // pictures and the video are both optional, but one of them is needed
+    // pictures and the video are both optional, but one of them is needed (a news album always has the news pictures)
     if (video && !parseYoutubeId(video)) return toast(t('gl.youtubeInvalid'), 'err');
-    if (imageTotal(draft.imgs) < 1 && !video) return toast(t('gl.needOne'), 'err');
+    if (!draft.newsId && imageTotal(draft.imgs) < 1 && !video) return toast(t('gl.needOne'), 'err');
     const fd = new FormData();
-    fd.append('titleAr', draft.titleAr.trim());
-    fd.append('titleEn', draft.titleEn.trim());
-    fd.append('youtubeUrl', video);
+    if (!draft.newsId) {
+      fd.append('titleAr', draft.titleAr.trim());
+      fd.append('titleEn', draft.titleEn.trim());
+      fd.append('youtubeUrl', video);
+      fd.append('thumbnail', coverField(draft.imgs, draft.cover));
+    }
     fd.append('category', draft.category);
     fd.append('committeeId', draft.committeeId);
-    fd.append('thumbnail', coverField(draft.imgs, draft.cover));
     appendImages(fd, draft.imgs, !!draft.id);
     setBusy(true);
     try {
@@ -69,9 +71,10 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
     <Modal open onClose={close} title={draft?.id || id ? t('gl.edit') : t('gl.add')} wide>
       {!draft ? <div className="flex justify-center py-10"><Spinner /></div> : (
           <form onSubmit={save} className="space-y-3">
+            {draft.newsId && <p className="rounded-xl bg-primary/5 px-3 py-2 text-xs leading-6 text-primary ring-1 ring-primary/20">{t('gl.newsAlbumHint')}</p>}
             <div className="grid gap-3 md:grid-cols-2">
-              <Field label={t('oc.titleAr')}><input required maxLength={255} dir="rtl" className={inputCls} value={draft.titleAr} onChange={(e) => setDraft({ ...draft, titleAr: e.target.value })} /></Field>
-              <Field label={t('gl.titleEnOpt')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.titleEn} onChange={(e) => setDraft({ ...draft, titleEn: e.target.value })} /></Field>
+              <Field label={t('oc.titleAr')}><input required readOnly={!!draft.newsId} maxLength={255} dir="rtl" className={`${inputCls} ${draft.newsId ? 'bg-gray-50 text-gray-500' : ''}`} value={draft.titleAr} onChange={(e) => setDraft({ ...draft, titleAr: e.target.value })} /></Field>
+              <Field label={t('gl.titleEnOpt')}><input readOnly={!!draft.newsId} maxLength={255} dir="ltr" className={`${inputCls} ${draft.newsId ? 'bg-gray-50 text-gray-500' : ''}`} value={draft.titleEn} onChange={(e) => setDraft({ ...draft, titleEn: e.target.value })} /></Field>
               <Field label={t('gl.category')}>
                 <select className={inputCls} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
                   <option value="">{t('gl.noCategory')}</option>
@@ -86,17 +89,22 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
                   </select>
                 </Field>
               )}
-              <div className="md:col-span-2">
+              {!draft.newsId && <div className="md:col-span-2">
                 <Field label={t('gl.youtubeUrlOpt')} hint={t('gl.youtubeHint')}>
                   <input dir="ltr" maxLength={255} placeholder="https://www.youtube.com/watch?v=..." className={inputCls} value={draft.youtubeUrl} onChange={(e) => setDraft({ ...draft, youtubeUrl: e.target.value })} />
                 </Field>
                 {draft.youtubeUrl.trim() && (parseYoutubeId(draft.youtubeUrl)
                   ? <img src={`https://i.ytimg.com/vi/${parseYoutubeId(draft.youtubeUrl)}/mqdefault.jpg`} alt="" className="mt-2 h-24 rounded-lg object-cover ring-1 ring-line" />
                   : <p className="mt-1 text-xs text-red-600">{t('gl.youtubeInvalid')}</p>)}
-              </div>
+              </div>}
             </div>
-            <Field label={t('gl.imagesOpt')} hint={t('gl.coverHint')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} cover={draft.cover} onCover={(cover) => setDraft({ ...draft, cover })} /></Field>
-            <p className="text-xs text-gray-500">{t('gl.needOneHint')}</p>
+            {draft.newsId && (draft.ownImages?.length ?? 0) > 0 && (
+              <Field label={t('gl.newsPictures')}>
+                <div className="flex flex-wrap gap-2">{draft.ownImages!.map((u) => <img key={u} src={fileUrl(u)} alt="" className="h-16 w-12 rounded object-cover ring-1 ring-line" />)}</div>
+              </Field>
+            )}
+            <Field label={draft.newsId ? t('gl.extraPictures') : t('gl.imagesOpt')} hint={draft.newsId ? undefined : t('gl.coverHint')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} cover={draft.newsId ? undefined : draft.cover} onCover={draft.newsId ? undefined : (cover) => setDraft({ ...draft, cover })} /></Field>
+            {!draft.newsId && <p className="text-xs text-gray-500">{t('gl.needOneHint')}</p>}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
       )}

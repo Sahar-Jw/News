@@ -2,6 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { uploadLimits } from '../../common/upload-limits';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, Repository, SelectQueryBuilder } from 'typeorm';
+import { NewsStatus, Visibility } from '../../common/constants';
+import { toStringArray } from '../../common/utils/lists';
+import { News } from '../news/news.entity';
 import { } from '../../common/constants';
 import { AuthUser } from '../../common/types';
 import { adminPage, paged, publicPage } from '../../common/utils/pagination';
@@ -18,13 +21,19 @@ import { removedChanges } from '../audit/audit-snapshot';
 export class GalleryService {
   constructor(
     @InjectRepository(Gallery) private readonly repo: Repository<Gallery>,
+    @InjectRepository(News) private readonly news: Repository<News>,
     private readonly storage: FileStorageService,
     private readonly audit: AuditService,
   ) {}
 
   present(g: Gallery) {
     const images = g.images ?? [];
-    return { id: g.id, titleAr: g.titleAr, titleEn: g.titleEn ?? '', kind: g.kind, youtubeUrl: g.youtubeUrl ?? '', category: g.category ?? '', images, imageUrls: images.map((p) => this.storage.url(p)), imageCount: images.length, thumbnail: galleryCoverPath(g), committeeId: g.committeeId ? Number(g.committeeId) : null, createdAt: g.createdAt, updatedAt: g.updatedAt };
+    const extra = toStringArray(g.extraImages);
+    return {
+      id: g.id, titleAr: g.titleAr, titleEn: g.titleEn ?? '', kind: g.kind, youtubeUrl: g.youtubeUrl ?? '', category: g.category ?? '', images, imageUrls: images.map((p) => this.storage.url(p)), imageCount: images.length, thumbnail: galleryCoverPath(g), committeeId: g.committeeId ? Number(g.committeeId) : null,
+      // news albums: title, date, cover and the news pictures follow the news; only `extraImages` are edited on the album itself
+      newsId: g.newsId ? Number(g.newsId) : null, extraImages: extra, extraImageUrls: extra.map((p) => this.storage.url(p)), publishedAt: g.publishedAt, createdAt: g.createdAt, updatedAt: g.updatedAt,
+    };
   }
 
   async list(q: GalleryAdminQueryDto) {
@@ -96,24 +105,34 @@ export class GalleryService {
   async update(id: number, dto: UpdateGalleryDto, files: Express.Multer.File[], actor: AuthUser) {
     const g = await this.repo.findOne({ where: { id } });
     if (!g) throw new NotFoundException('المعرض غير موجود');
-    const existing = g.images ?? [];
+    // an album of a news item: the news owns the title, the video, the date and its own pictures; here only the extra pictures change
+    const linked = !!g.newsId;
+    const newsImages = linked ? toStringArray((await this.news.findOne({ where: { id: g.newsId! }, select: { id: true, images: true } }))?.images) : [];
+    const existing = linked ? toStringArray(g.extraImages) : g.images ?? [];
     const keep = dto.keepImages ?? existing;
     if (keep.some((p) => !existing.includes(p))) throw new BadRequestException('مسار صورة غير موجود في السجل');
-    const youtubeUrl = this.youtubeOf(dto.youtubeUrl !== undefined ? dto.youtubeUrl : g.youtubeUrl);
-    if (keep.length + (files?.length ?? 0) < 1 && !youtubeUrl) throw new BadRequestException('يجب أن يحتوي العنصر على صورة أو فيديو واحد على الأقل');
-    if (keep.length + (files?.length ?? 0) > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
+    const youtubeUrl = linked ? g.youtubeUrl : this.youtubeOf(dto.youtubeUrl !== undefined ? dto.youtubeUrl : g.youtubeUrl);
+    if (!linked && keep.length + (files?.length ?? 0) < 1 && !youtubeUrl) throw new BadRequestException('يجب أن يحتوي العنصر على صورة أو فيديو واحد على الأقل');
+    if (newsImages.length + keep.length + (files?.length ?? 0) > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
     const removed = existing.filter((p) => !keep.includes(p));
     const added = await this.storage.saveImages(files ?? [], 'gallery');
     try {
-      g.titleAr = dto.titleAr?.trim() ?? g.titleAr;
-      g.titleEn = dto.titleEn !== undefined ? dto.titleEn.trim() : g.titleEn ?? '';
+      if (!linked) {
+        g.titleAr = dto.titleAr?.trim() ?? g.titleAr;
+        g.titleEn = dto.titleEn !== undefined ? dto.titleEn.trim() : g.titleEn ?? '';
+        g.youtubeUrl = youtubeUrl;
+      }
       if (dto.committeeId !== undefined) g.committeeId = dto.committeeId;
-      g.youtubeUrl = youtubeUrl;
       if (dto.category !== undefined) g.category = (dto.category ?? null) as GalleryCategory | null;
-      g.images = [...keep, ...added];
-      g.kind = this.kindOf(youtubeUrl, g.images.length);
-      // cover: what the form sent; when it sent nothing the old one stays while its picture is still there
-      g.thumbnail = dto.thumbnail !== undefined ? this.thumbOf(dto.thumbnail, keep, added) : g.thumbnail && keep.includes(g.thumbnail) ? g.thumbnail : null;
+      if (linked) {
+        g.extraImages = [...keep, ...added];
+        g.images = [...newsImages, ...g.extraImages]; // the news pictures first, the cover stays the news main picture
+      } else {
+        g.images = [...keep, ...added];
+        g.kind = this.kindOf(youtubeUrl, g.images.length);
+        // cover: what the form sent; when it sent nothing the old one stays while its picture is still there
+        g.thumbnail = dto.thumbnail !== undefined ? this.thumbOf(dto.thumbnail, keep, added) : g.thumbnail && keep.includes(g.thumbnail) ? g.thumbnail : null;
+      }
       const saved = await this.repo.save(g);
       await this.storage.removeMany(removed);
       await this.audit.log({ category: 'gallery', action: 'update', description: `تعديل معرض صور: ${saved.titleAr}`, actorId: actor.id, entityType: 'galleries', entityId: id });
@@ -129,7 +148,8 @@ export class GalleryService {
     const rows = await this.repo.find({ where: { id: In(unique) } });
     if (rows.length !== unique.length) throw new NotFoundException('بعض المعارض غير موجودة');
     await this.repo.delete({ id: In(unique) });
-    await this.storage.removeMany(rows.flatMap((r) => r.images ?? []));
+    // the pictures of a news album that come from the news belong to the news: only the ones added to the album itself are deleted
+    await this.storage.removeMany(rows.flatMap((r) => (r.newsId ? toStringArray(r.extraImages) : r.images ?? [])));
     await this.audit.log({ category: 'gallery', action: 'delete', description: `حذف ${rows.length} معرض صور`, actorId: actor.id, entityType: 'galleries', details: { ids: unique }, changes: removedChanges('galleries', rows) });
     return { deleted: rows.length };
   }
@@ -141,12 +161,25 @@ export class GalleryService {
     return rel ? this.storage.url(rel) : id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
   }
 
+  /** Albums of a news item are public only while the news itself is (published or its time has come, and public). Other albums are always public. */
+  private visibleOnly(qb: SelectQueryBuilder<Gallery>) {
+    qb.leftJoin(News, 'gn', 'gn.id = g.newsId').andWhere(
+      new Brackets((b) =>
+        b.where('g.newsId IS NULL').orWhere(
+          `(gn.visibility = :gvPub AND ((gn.status = :gsPub AND (gn.publishAt IS NULL OR gn.publishAt <= :gNow)) OR (gn.status = :gsSch AND gn.publishAt <= :gNow)))`,
+          { gvPub: Visibility.PUBLIC, gsPub: NewsStatus.PUBLISHED, gsSch: NewsStatus.SCHEDULED, gNow: new Date() },
+        ),
+      ),
+    );
+    return qb;
+  }
+
   private card(g: Gallery, lang: string) {
     const youtubeId = parseYoutubeId(g.youtubeUrl);
     const images = (g.images ?? []).map((p) => this.storage.url(p));
     return {
-      id: g.id, title: (lang === 'en' && g.titleEn) || g.titleAr, kind: g.kind, category: g.category, youtubeId, hasVideo: !!youtubeId, hasImages: images.length > 0,
-      thumb: this.cover(g, youtubeId), images, createdAt: g.createdAt,
+      id: g.id, title: (lang === 'en' && g.titleEn) || g.titleAr, kind: g.kind, category: g.category, newsId: g.newsId ? Number(g.newsId) : null, youtubeId, hasVideo: !!youtubeId, hasImages: images.length > 0,
+      thumb: this.cover(g, youtubeId), images, createdAt: g.createdAt, date: g.publishedAt ?? g.createdAt,
     };
   }
 
@@ -158,18 +191,18 @@ export class GalleryService {
 
   async publicList(q: PublicGalleryQueryDto) {
     const p = publicPage(q);
-    const qb = this.repo.createQueryBuilder('g').orderBy('g.id', 'DESC').skip(p.skip).take(p.limit);
+    const qb = this.visibleOnly(this.repo.createQueryBuilder('g')).addSelect('COALESCE(g.publishedAt, g.createdAt)', 'g_shown_at').orderBy('g_shown_at', 'DESC').addOrderBy('g.id', 'DESC').skip(p.skip).take(p.limit);
     if (q.committeeId) qb.andWhere('g.committeeId = :cid', { cid: q.committeeId });
     this.applyType(qb, q.type);
     if (q.category) qb.andWhere('g.category = :cat', { cat: q.category });
-    if (q.year) qb.andWhere('EXTRACT(YEAR FROM g.createdAt) = :year', { year: q.year });
+    if (q.year) qb.andWhere('EXTRACT(YEAR FROM COALESCE(g.publishedAt, g.createdAt)) = :year', { year: q.year });
     const [rows, total] = await qb.getManyAndCount();
     return paged(rows.map((r) => this.card(r, q.lang ?? 'ar')), total, p);
   }
 
   /** Categories that have at least one item, with their counts (the filter chips of the public page). */
   async publicCategories(type?: string) {
-    const qb = this.repo.createQueryBuilder('g').select('g.category', 'category').addSelect('COUNT(*)', 'n').where('g.category IS NOT NULL').groupBy('g.category');
+    const qb = this.visibleOnly(this.repo.createQueryBuilder('g')).select('g.category', 'category').addSelect('COUNT(*)', 'n').andWhere('g.category IS NOT NULL').groupBy('g.category');
     this.applyType(qb, type);
     const rows = await qb.getRawMany();
     return GALLERY_CATEGORIES.filter((c) => rows.some((r) => r.category === c)).map((c) => ({ category: c, count: Number(rows.find((r) => r.category === c)!.n) }));
@@ -177,14 +210,14 @@ export class GalleryService {
 
   /** Years that have at least one item (the archive filter of the media center), newest first. */
   async publicYears(type?: string) {
-    const qb = this.repo.createQueryBuilder('g').select('EXTRACT(YEAR FROM g.createdAt)', 'y').groupBy('y').orderBy('y', 'DESC');
+    const qb = this.visibleOnly(this.repo.createQueryBuilder('g')).select('EXTRACT(YEAR FROM COALESCE(g.publishedAt, g.createdAt))', 'y').groupBy('y').orderBy('y', 'DESC');
     this.applyType(qb, type);
     const rows = await qb.getRawMany();
     return rows.map((r) => Number(r.y)).filter((y) => Number.isFinite(y));
   }
 
   async publicOne(id: number, lang = 'ar') {
-    const g = await this.repo.findOne({ where: { id } });
+    const g = await this.visibleOnly(this.repo.createQueryBuilder('g')).andWhere('g.id = :id', { id }).getOne();
     if (!g) throw new NotFoundException('المعرض غير موجود');
     return this.card(g, lang);
   }

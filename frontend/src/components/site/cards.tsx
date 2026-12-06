@@ -154,11 +154,11 @@ export function NewsCard({ n }: { n: Card }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift sm:flex-row">
       <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-      {/* one side: the picture, whole (never cut at the sides); the other side: the information */}
-      <div className="relative flex min-h-[11rem] shrink-0 items-center justify-center bg-gray-50 sm:w-[42%]">
+      {/* one side: a portrait picture that fills its frame (no empty bands at the sides); the other side: the information */}
+      <div className="relative aspect-[3/4] max-h-96 w-full shrink-0 overflow-hidden bg-gray-50 sm:aspect-auto sm:max-h-none sm:min-h-[16rem] sm:w-[42%]">
         {n.images[0]
-          ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="block h-auto max-h-80 w-full object-contain" />
-          : <div className="flex h-full min-h-[11rem] w-full items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
+          ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
         {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label="video">▶</span>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4 sm:p-5">

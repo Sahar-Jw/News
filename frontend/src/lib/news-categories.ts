@@ -11,6 +11,7 @@ export const NEWS_MAIN_CATEGORIES = [
   { key: 'events', ar: 'المعارض والفعاليات', en: 'Exhibitions & Events' },
   { key: 'expo', ar: 'DCC EXPO', en: 'DCC EXPO' },
   { key: 'visits', ar: 'الزيارات واللقاءات', en: 'Visits & Meetings' },
+  { key: 'video', ar: 'أخبار مصورة', en: 'Video News' },
 ] as const;
 
 export type NewsMainCategoryKey = (typeof NEWS_MAIN_CATEGORIES)[number]['key'];

@@ -29,6 +29,7 @@ import { FileStorageService } from '../files/file-storage.service';
 import { CreateNewsDto, NewsAdminQueryDto, UpdateNewsDto } from './news.dto';
 import { onlyRegular } from './news.eligibility';
 import { removedChanges } from '../audit/audit-snapshot';
+import { GalleryNewsSyncService } from '../gallery/gallery-news-sync.service';
 import { parseYoutubeId, youtubeWatchUrl } from '../../common/utils/youtube';
 
 type Action = 'read' | 'update' | 'delete';
@@ -61,6 +62,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     @InjectRepository(News) private readonly repo: Repository<News>,
     private readonly storage: FileStorageService,
     private readonly audit: AuditService,
+    private readonly albums: GalleryNewsSyncService,
   ) {}
 
   async onModuleInit() {
@@ -202,7 +204,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     }
     // a brand new site (or a language with no news yet) is offered the fixed categories so the form can still be used
     const none = !usedKeys.size && !others.size;
-    const keys = none ? NEWS_MAIN_CATEGORIES.map((c) => c.key) : NEWS_MAIN_CATEGORIES.filter((c) => usedKeys.has(c.key) || c.key === 'expo').map((c) => c.key); // DCC EXPO is always offered (its "Add news" button and the content menus need it before the first expo news exists)
+    const keys = none ? NEWS_MAIN_CATEGORIES.map((c) => c.key) : NEWS_MAIN_CATEGORIES.filter((c) => usedKeys.has(c.key) || c.key === 'expo' || c.key === 'video').map((c) => c.key); // DCC EXPO is always offered (its "Add news" button and the content menus need it before the first expo news exists)
     const fixed = NEWS_MAIN_CATEGORIES.filter((c) => keys.includes(c.key)).flatMap((c) => (lang ? [lang === 'en' ? c.en : c.ar] : [c.ar, c.en]));
     const subs = new Map<string, string>();
     for (const r of sub) { const label = normalizeLabel(String(r.v ?? '')); if (label && !subs.has(label.toLowerCase())) subs.set(label.toLowerCase(), label); }
@@ -362,6 +364,11 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     return youtubeWatchUrl(id);
   }
 
+  /** «أخبار مصورة» (the video news section) needs its video: every news of that category carries a YouTube link. */
+  private assertVideoNews(main: string, youtubeUrl: string | null | undefined) {
+    if (fixedNewsCategoryKey(main) === 'video' && !youtubeUrl) throw new BadRequestException('الأخبار المصورة تتطلب رابط فيديو يوتيوب');
+  }
+
   // ---------------------------------------------------------------- create / update / delete
   async create(dto: CreateNewsDto, files: Express.Multer.File[], actor: AuthUser, pdfFiles: Express.Multer.File[] = []) {
     const perms = actor.permissions;
@@ -375,6 +382,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     if (dto.isFeatured && !perms.has(PERM.NEWS_FEATURE)) throw new ForbiddenException('ليست لديك صلاحية تمييز الأخبار');
     const rating = this.resolveRating(main, dto.rating);
     const youtubeUrl = this.resolveYoutube(dto.youtubeUrl, main) ?? null;
+    this.assertVideoNews(main, youtubeUrl);
 
     if (pdfFiles.length && SPECIAL_CATEGORY_CODES.includes(main)) throw new BadRequestException('ملف PDF متاح للأخبار العادية فقط');
 
@@ -410,6 +418,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
         }),
       );
       await this.audit.log({ category: 'news', action: 'create', description: `إنشاء سجل: ${saved.title}`, actorId: actor.id, entityType: 'news', entityId: saved.id, details: { mainCategory: main, status: pub.status } });
+      await this.albums.syncSafely(saved.id); // the news pictures go to the gallery as this news' album
       return this.present(await this.load(saved.id));
     } catch (e) {
       await this.storage.removeMany([...imagePaths, ...pdfPaths]);
@@ -432,6 +441,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     if (dto.isFeatured !== undefined && dto.isFeatured !== n.isFeatured && !perms.has(PERM.NEWS_FEATURE)) throw new ForbiddenException('ليست لديك صلاحية تمييز الأخبار');
     const rating = this.resolveRating(main, dto.rating, n);
     const youtube = this.resolveYoutube(dto.youtubeUrl, main);
+    this.assertVideoNews(main, youtube !== undefined ? youtube : n.youtubeUrl);
 
     // image reconciliation: keep ∖ existing is rejected, existing ∖ keep is removed AFTER the save succeeds
     const existingImgs = toStringArray(n.images);
@@ -484,6 +494,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
       await this.storage.removeMany([...added, ...newPdfs]); // change cancelled completely
       throw e;
     }
+    await this.albums.syncSafely(id); // before the removed pictures are deleted: the album must stop using them first
     await this.removeFilesIfUnreferenced(removed);
     await this.storage.removeMany(removedPdfs);
     await this.audit.log({ category: 'news', action: 'update', description: `تعديل سجل: ${n.title}`, actorId: actor.id, entityType: 'news', entityId: id, details: { status: n.status, removedImages: removed.length, addedImages: added.length } });
@@ -497,7 +508,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
         .createQueryBuilder('n')
         .where('CAST(n.images AS TEXT) ILIKE :p', { p: `%${escapeLike(JSON.stringify(p))}%` })
         .getCount();
-      if (refs === 0) await this.storage.remove(p);
+      if (refs === 0 && !(await this.albums.isReferenced(p))) await this.storage.remove(p);
     }
   }
 
@@ -507,6 +518,7 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     if (rows.length !== unique.length || rows.some((r) => CONTENT_CATEGORY_CODES.includes(r.mainCategory))) throw new NotFoundException('بعض السجلات غير موجودة');
     // every record must be of a kind the user may delete; otherwise nothing is deleted
     for (const r of rows) this.assertMay('delete', r.mainCategory, actor.permissions);
+    await this.albums.removeForNews(unique);
     await this.repo.delete(unique);
     await this.removeFilesIfUnreferenced(rows.flatMap((r) => toStringArray(r.images)));
     await this.storage.removeMany(rows.flatMap((r) => pdfList(r))); // a PDF belongs to exactly one record

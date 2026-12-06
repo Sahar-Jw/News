@@ -83,7 +83,7 @@ export const CONTENT_CATEGORY_LABELS: Record<string, { ar: string; en: string }>
   DOC_BULLETIN: { ar: 'النشرات', en: 'Bulletins' },
   DOC_FORM: { ar: 'النماذج', en: 'Forms' },
   DOC_HISTORICAL: { ar: 'الوثائق التاريخية', en: 'Historical documents' },
-  DOC_PRESS: { ar: 'المواد الصحفية', en: 'Press materials' },
+  DOC_PRESS: { ar: 'بيانات ومناسبات', en: 'Statements & occasions' },
   DOC_MEDIAKIT: { ar: 'الحقيبة الإعلامية', en: 'Media kit' },
   DOC_LIBRARY: { ar: 'المكتبة', en: 'Library' },
 };
