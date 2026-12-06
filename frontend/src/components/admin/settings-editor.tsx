@@ -4,8 +4,9 @@ import { UL } from '@/lib/upload-limits';
 import { api, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { categoryLabel, keyLabel } from '@/lib/setting-labels';
-import { SETTING_GROUPS, groupOf, type GroupId } from '@/lib/setting-groups';
+import { categoryLabel, homeSectionLabel, keyLabel } from '@/lib/setting-labels';
+import { SETTING_GROUPS, groupOf, homeTabOf, sectionCodeOf, type GroupId, type HomeTabId } from '@/lib/setting-groups';
+import { SECTION_ORDER_KEYS } from '@/components/site/sections-meta';
 import { Button, Center, Field, FilePicker, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { ShortcutsEditor } from '@/components/admin/shortcuts-editor';
@@ -26,15 +27,15 @@ const show = (r: Row) => {
 const HOME_PARTS = [
   // `group` = the settings page the panel belongs to
 
-  { group: 'home', id: 'part:order', ar: 'ترتيب وظهور أقسام الصفحة الرئيسية', en: 'Order & visibility of home sections', hintAr: 'ما يظهر في الصفحة الرئيسية وبأي ترتيب', hintEn: 'What shows on the home page and in which order' },
-  { group: 'home', id: 'part:hero_buttons', ar: 'أزرار الشريط الرئيسي', en: 'Hero slider buttons', hintAr: 'زر كل شريحة', hintEn: 'The button of each slide' },
-  { group: 'home', id: 'part:shortcuts', ar: 'الاختصارات السريعة', en: 'Quick links', hintAr: 'روابط تحت الشريط الرئيسي', hintEn: 'Links under the hero slider' },
-  { group: 'medical', id: 'part:medical', ar: 'الأطباء والأقسام ودوامهم', en: 'Doctors, departments & hours', hintAr: 'يظهرون في صفحة المركز الطبي', hintEn: 'Shown on the medical center page' },
-] as const;
+  { group: 'home', tab: 'sections', id: 'part:order', ar: 'ترتيب وظهور أقسام الصفحة الرئيسية', en: 'Order & visibility of home sections', hintAr: 'ما يظهر في الصفحة الرئيسية وبأي ترتيب', hintEn: 'What shows on the home page and in which order' },
+  { group: 'home', tab: 'hero', id: 'part:hero_buttons', ar: 'أزرار الشريط الرئيسي', en: 'Hero slider buttons', hintAr: 'زر كل شريحة', hintEn: 'The button of each slide' },
+  { group: 'home', tab: 'shortcuts', id: 'part:shortcuts', ar: 'الاختصارات السريعة', en: 'Quick links', hintAr: 'روابط تحت الشريط الرئيسي', hintEn: 'Links under the hero slider' },
+  { group: 'medical', tab: undefined, id: 'part:medical', ar: 'الأطباء والأقسام ودوامهم', en: 'Doctors, departments & hours', hintAr: 'يظهرون في صفحة المركز الطبي', hintEn: 'Shown on the medical center page' },
+] as const satisfies readonly { group: GroupId; tab: HomeTabId | undefined; id: string; ar: string; en: string; hintAr: string; hintEn: string }[];
 
 /** One collapsible block: click the header to hide or open it. The state is remembered per browser (the page works without it). */
-function Part({ id, title, hint, count, children, forceOpen }: { id: string; title: string; hint?: string; count?: number; children: React.ReactNode; forceOpen?: boolean }) {
-  const [open, setOpen] = useState(true);
+function Part({ id, title, hint, count, children, forceOpen, defaultOpen = true }: { id: string; title: string; hint?: string; count?: number; children: React.ReactNode; forceOpen?: boolean; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem('settings-parts') || '{}'); if (typeof v[id] === 'boolean') setOpen(v[id]); } catch { /* ignore */ } }, [id]);
   const flip = () => { const n = !open; setOpen(n); try { const v = JSON.parse(localStorage.getItem('settings-parts') || '{}'); localStorage.setItem('settings-parts', JSON.stringify({ ...v, [id]: n })); } catch { /* ignore */ } };
   const shown = forceOpen || open;
@@ -58,7 +59,7 @@ const ICON_TYPES = ['image/x-icon', 'image/vnd.microsoft.icon'];
  * The site-settings editor. Without `groups` it is the full dashboard (tiles, search, one accordion per group); with `groups` it shows
  * only the settings of those groups as plain lists (the "Settings" tab of one page in the Settings hub). Needs settings.read; editing needs settings.update.
  */
-export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
+export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
   const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
@@ -158,15 +159,15 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
   };
   const isOrderRow = (r: Row) => r.category === 'sections_home' && /_(order|visible)$/.test(r.key);
   const eligibleRows = (rows ?? []).filter((r) =>
-    !isOrderRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages'),
+    !isOrderRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
-  const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => !only || only.includes(p.group)) : [];
+  const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => (homeTab ? p.tab === homeTab : !only || only.includes(p.group))) : [];
   const partLabel = (p: (typeof HOME_PARTS)[number]) => (ar ? p.ar : p.en);
   // a part (editor panel) is shown when nothing is filtered, or the chosen filter is this part, or the search words match its name
   const partShown = (p: (typeof HOME_PARTS)[number]) => (categoryFilter ? categoryFilter === p.id : !needle || partLabel(p).toLowerCase().includes(needle));
   const shownParts = homeParts.filter(partShown);
-  const filterCount = categories.length + homeParts.length;
+  const filterCount = homeTab ? 0 : categories.length + homeParts.length; // a home tab is already one part of the page: no category filter
   const filteredRows = eligibleRows.filter(matchRow);
   // inside a page's tab every part is its own collapsible block, so the list is not split into pages; only the full dashboard pages
   const pageSize = only ? Math.max(1, filteredRows.length) : SETTINGS_PAGE_SIZE;
@@ -184,13 +185,14 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
       if (r.key === 'page_links' || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
+      if (homeTab && homeTabOf(r.category, r.key) !== homeTab) continue;
       if (!m.has(g)) m.set(g, new Map());
       const cm = m.get(g)!;
       if (!cm.has(r.category)) cm.set(r.category, []);
       cm.get(r.category)!.push(r);
     }
     return SETTING_GROUPS.filter((g) => m.has(g.id)).map((g) => ({ ...g, cats: [...m.get(g.id)!.entries()].map(([category, list]) => ({ category, list })) }));
-  }, [rows, only]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, only, homeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleGroup = (id: GroupId) => setOpen(openIds.includes(id) ? openIds.filter((x) => x !== id) : [...openIds, id]);
   // the page counter and the previous / next buttons: shown at the end of the filter row, and again under the list
@@ -228,23 +230,63 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
     return <span className={`line-clamp-2 break-words ${isFilled(r) ? 'text-gray-800' : 'text-gray-400'}`} dir="auto">{show(r)}</span>;
   };
 
+  const rowList = (list: Row[]) => (
+    <ul className="divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
+      {list.map((r) => (
+        <li key={r.id} className="grid grid-cols-1 items-center gap-2 bg-white px-3 py-2 text-sm hover:bg-gray-50 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
+          <span className="min-w-0 font-medium text-gray-700">{labelOf(r)}{ar && <span dir="ltr" className="ms-2 font-mono text-[10px] text-gray-400">{r.key}</span>}</span>
+          <span className="min-w-0">{valueCell(r)}</span>
+          <span className="justify-self-end">{can('settings.update') && <Button size="sm" variant="outline" onClick={() => open(r)}>{t('app.edit')}</Button>}</span>
+        </li>
+      ))}
+    </ul>
+  );
   const catBlock = (c: { category: string; list: Row[] }) => (
     <Part key={c.category} id={`cat:${c.category}`} title={categoryLabel(c.category, lang)} count={c.list.length} forceOpen={!!needle}>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl ring-1 ring-line">
-        {c.list.map((r) => (
-          <li key={r.id} className="grid grid-cols-1 items-center gap-2 bg-white px-3 py-2 text-sm hover:bg-gray-50 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
-            <span className="min-w-0 font-medium text-gray-700">{labelOf(r)}{ar && <span dir="ltr" className="ms-2 font-mono text-[10px] text-gray-400">{r.key}</span>}</span>
-            <span className="min-w-0">{valueCell(r)}</span>
-            <span className="justify-self-end">{can('settings.update') && <Button size="sm" variant="outline" onClick={() => open(r)}>{t('app.edit')}</Button>}</span>
-          </li>
-        ))}
-      </ul>
+      {rowList(c.list)}
     </Part>
   );
 
   /** The editor panels of the home page (order, hero buttons, quick links, doctors), each collapsible and each a filter choice. */
   const partBody = (id: string) => id === 'part:order' ? <HomeOrderEditor rows={rows ?? []} onChanged={() => setKey((k) => k + 1)} />
     : id === 'part:hero_buttons' ? <HeroButtonsEditor /> : id === 'part:shortcuts' ? <ShortcutsEditor /> : <MedicalDoctorsEditor />;
+  /**
+   * The blocks of a Home tab, in the order they sit on the page: the hero tab = the slides, then the slide buttons, then the title of the slider;
+   * the sections tab = the order editor, then one block per section (title, small text, sub-title). Each block is collapsible; the search opens them.
+   */
+  const homeTabBlocks = (() => {
+    if (!homeTab) return [];
+    type Block = { id: string; title: string; hint?: string; count?: number; defaultOpen?: boolean; body: React.ReactNode };
+    const out: Block[] = [];
+    const slides = new Map<number, Row[]>();
+    const bySection = new Map<string, Row[]>();
+    const rest: Row[] = [];
+    for (const r of visibleRows) {
+      const sl = r.category === 'hero' ? /^slide(\d+)_/.exec(r.key) : null;
+      if (sl) slides.set(Number(sl[1]), [...(slides.get(Number(sl[1])) ?? []), r]);
+      else if (r.category === 'sections_home') { const c = sectionCodeOf(r.key); bySection.set(c, [...(bySection.get(c) ?? []), r]); }
+      else rest.push(r);
+    }
+    const panel = (id: string) => shownParts.find((p) => p.id === id);
+    const panelBlock = (id: string): Block[] => { const p = panel(id); return p ? [{ id: p.id, title: partLabel(p), hint: ar ? p.hintAr : p.hintEn, body: partBody(p.id) }] : []; };
+    const rowsBlock = (id: string, title: string, list: Row[], defaultOpen = true, hint?: string): Block[] => (list.length ? [{ id, title, hint, count: list.length, defaultOpen, body: rowList(list) }] : []);
+    const first = Math.min(...slides.keys());
+    if (homeTab === 'hero') {
+      [...slides.entries()].sort((a, b) => a[0] - b[0]).forEach(([n, list]) => out.push(...rowsBlock(`home:hero:slide${n}`, ar ? `الشريحة ${n}` : `Slide ${n}`, list, n === first, ar ? 'الصورة والعنوان والوصف بالعربية والإنجليزية' : 'Picture, title and description in Arabic and English')));
+      out.push(...panelBlock('part:hero_buttons'));
+      out.push(...rowsBlock('home:hero:title', ar ? 'عنوان قسم الشريط الرئيسي' : 'Hero section title', bySection.get('hero') ?? []));
+    } else if (homeTab === 'shortcuts') {
+      out.push(...panelBlock('part:shortcuts'));
+      out.push(...rowsBlock('home:shortcuts:texts', ar ? 'عنوان القسم ونصوصه' : 'Section title & texts', bySection.get('shortcuts') ?? []));
+    } else if (homeTab === 'banner') {
+      out.push(...rowsBlock('home:banner', ar ? 'البانر الترويجي' : 'Promo banner', rest, true, ar ? 'يظهر بجانب أجندة الغرفة؛ العنوان الفارغ = بلا بانر' : 'Shown next to the agenda; an empty title = no banner'));
+    } else {
+      out.push(...panelBlock('part:order'));
+      const order = [...SECTION_ORDER_KEYS] as string[];
+      [...bySection.keys()].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).forEach((code) => out.push(...rowsBlock(`home:section:${code}`, homeSectionLabel(code, lang), bySection.get(code)!, false, ar ? 'العنوان والنص الصغير والعنوان الفرعي' : 'Title, small text and sub-title')));
+    }
+    return out.map((b) => <Part key={b.id} id={b.id} title={b.title} hint={b.hint} count={b.count} defaultOpen={b.defaultOpen ?? true} forceOpen={!!needle && b.count !== undefined}>{b.body}</Part>);
+  })();
   const partBlocks = shownParts.map((p) => <Part key={p.id} id={p.id} title={partLabel(p)} hint={ar ? p.hintAr : p.hintEn} forceOpen={false}>{partBody(p.id)}</Part>);
 
   return (
@@ -256,8 +298,10 @@ export function SettingsEditor({ groups: only }: { groups?: GroupId[] }) {
         <>
         {filterBar}
         <div className="space-y-3">
-          {partBlocks}
-          {groups.flatMap((g) => g.cats).map((cat) => ({ ...cat, list: cat.list.filter((r) => visibleIds.has(r.id)) })).filter((cat) => cat.list.length > 0).map(catBlock)}
+          {homeTab ? homeTabBlocks : <>
+            {partBlocks}
+            {groups.flatMap((g) => g.cats).map((cat) => ({ ...cat, list: cat.list.filter((r) => visibleIds.has(r.id)) })).filter((cat) => cat.list.length > 0).map(catBlock)}
+          </>}
           {totalMatches === 0 && <p className="py-8 text-center text-gray-500">{T.noMatch}</p>}
         </div>
         {pagination}

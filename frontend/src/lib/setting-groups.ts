@@ -19,3 +19,25 @@ export const SETTING_GROUPS: SettingGroup[] = [
 ];
 
 export const groupOf = (category: string): GroupId => SETTING_GROUPS.find((g) => g.categories.includes(category))?.id ?? 'other';
+
+/**
+ * The Home page has many settings, so its Settings entry is split into tabs - one per part of the page - and everything that belongs to a
+ * part sits in ONE tab (the hero slider's slides, its title and its buttons are all in "hero"; the sections' titles and their order are in "sections").
+ */
+export type HomeTabId = 'hero' | 'shortcuts' | 'banner' | 'sections';
+
+/** the tab of the Home settings a setting belongs to (null = not a home-page setting) */
+export const homeTabOf = (category: string, key: string): HomeTabId | null => {
+  if (category === 'hero') return 'hero';
+  if (category === 'promo') return 'banner';
+  if (category === 'shortcuts') return 'shortcuts';
+  if (category === 'sections_home') {
+    if (key.startsWith('hero_')) return 'hero'; // the title of the hero section belongs with the slider
+    if (key.startsWith('shortcuts_')) return 'shortcuts'; // and the texts of the quick-links section with the quick links
+    return 'sections';
+  }
+  return null;
+};
+
+/** "news_title_ar" -> "news" (the home section a sections_home key belongs to) */
+export const sectionCodeOf = (key: string) => /^(.+?)_(title|order|visible|eyebrow|subtitle)(?:_(?:ar|en))?$/.exec(key)?.[1] ?? key;

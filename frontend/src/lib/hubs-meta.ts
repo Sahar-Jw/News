@@ -1,4 +1,4 @@
-import type { GroupId } from '@/lib/setting-groups';
+import type { GroupId, HomeTabId } from '@/lib/setting-groups';
 
 /**
  * Settings hub: every public page of the site is managed from Settings, as one entry with tabs (like the Training page's
@@ -14,6 +14,8 @@ export interface HubTabMeta {
   perms: string[];
   /** a settings tab: lists the site settings of these groups (see lib/setting-groups.ts) */
   settingsGroups?: GroupId[];
+  /** a tab of the Home page settings: lists only the settings of that part of the home page (see homeTabOf in lib/setting-groups.ts) */
+  homeTab?: HomeTabId;
 }
 export interface HubMeta {
   key: string; ar: string; en: string; hintAr: string; hintEn: string; icon: string; color: string; tabs: HubTabMeta[];
@@ -24,8 +26,11 @@ export interface HubMeta {
 const S = ['settings.read'];
 const settings = (groups: GroupId[], ar = 'الإعدادات', en = 'Settings', key = 'settings'): HubTabMeta => ({ key, ar, en, perms: S, settingsGroups: groups });
 
+const homeTab = (id: HomeTabId, ar: string, en: string): HubTabMeta => ({ key: id, ar, en, perms: S, settingsGroups: ['home'], homeTab: id });
+
 export const HUBS: HubMeta[] = [
-  { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، ترتيب الأقسام، الاختصارات والبانر', hintEn: 'Hero slider, section order, shortcuts and banner', icon: '⌂', color: '#0f6b4a', nav: ['/'], tabs: [settings(['home'])] },
+  { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، ترتيب الأقسام، الاختصارات والبانر', hintEn: 'Hero slider, section order, shortcuts and banner', icon: '⌂', color: '#0f6b4a', nav: ['/'],
+    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), homeTab('banner', 'البانر الترويجي', 'Promo banner'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
   {
     key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & menu', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية', hintEn: 'Logo, colours, contact details, footer and main menu', icon: '✦', color: '#b8892b',
     tabs: [settings(['identity', 'other']), settings(['uploads'], 'حدود الرفع', 'Upload limits', 'uploads'), { key: 'footer', ar: 'التذييل', en: 'Footer', perms: ['footer.read'] }, { key: 'menu', ar: 'القائمة الرئيسية', en: 'Main menu', perms: ['nav.read'] }],

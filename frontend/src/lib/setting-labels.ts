@@ -159,6 +159,14 @@ const MEDICAL_AR: Record<string, string> = {
   doctors: 'الأطباء والأقسام',
 };
 
+const HOME_SECTION_EN: Record<string, string> = {
+  hero: 'Hero slider', subscribe: 'Newsletter subscription', medical: 'Medical center', featured: 'Featured news', news: 'Latest news', team: 'Our team',
+  services: 'Our services', testimonials: 'Testimonials', partners: 'Our partners', experts: 'Our experts', statistics: 'Our statistics', company: 'Partner companies',
+  contact: 'Contact us', shortcuts: 'Quick links', agenda: 'Chamber agenda', women: 'Women Business Committee', gallery: 'Photo & video gallery',
+};
+/** the name of a home-page section (for the blocks of the Home settings) */
+export const homeSectionLabel = (code: string, lang: string) => (lang === 'ar' ? HOME_SECTION_AR[code] : HOME_SECTION_EN[code]) ?? code;
+
 const SECTION_PART_AR: Record<string, string> = { title: 'العنوان', order: 'الترتيب', visible: 'الظهور', eyebrow: 'النص الصغير أعلى العنوان', subtitle: 'النص تحت العنوان' };
 const MAIL_PAGE_AR: Record<string, string> = { system: 'رسائل النظام (استعادة كلمة المرور)', newsletter: 'النشرة البريدية', membership: 'الانتساب', get2trade: 'غيت تو تريد', training: 'مركز التدريب', incubator: 'حاضنة الأعمال', expo: 'DCC EXPO' };
 const SLIDE_PART_AR: Record<string, string> = { image: 'صورة', title: 'عنوان', description: 'وصف', link: 'رابط الزر في', button: 'نص الزر في' };

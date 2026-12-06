@@ -18,6 +18,7 @@ import { CitiesModule } from './modules/cities/cities.module';
 import { CountriesModule } from './modules/countries/countries.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { FilesModule } from './modules/files/files.module';
+import { EditorModule } from './modules/editor/editor.module';
 import { MailModule } from './modules/mail/mail.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -96,6 +97,7 @@ import { BackupModule } from './modules/backup/backup.module';
     AuditModule,
     AccessModule,
     FilesModule,
+    EditorModule,
     SettingsModule,
     AuthModule,
     UsersModule,

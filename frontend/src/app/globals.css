@@ -105,6 +105,30 @@ img { image-rendering: auto; }
 .prose-news th, .prose-news td { border: 1px solid var(--line); padding: .55rem .8rem; text-align: start; }
 .prose-news th { background: color-mix(in srgb, var(--primary) 7%, white); font-weight: 700; }
 .prose-news strong { color: var(--ink); }
+/* what the rich editor (CKEditor 5) writes: pictures with their placing and size, captions, tables, text alignment and sizes - the same on the public pages and in the news preview */
+.prose-news { display: flow-root; } /* contains the pictures that float next to the text */
+.prose-news figure.image { display: table; clear: both; text-align: center; margin: 1.5em auto; max-width: 100%; }
+.prose-news figure.image > img, .prose-news figure.image > a > img { display: block; margin: 0 auto; max-width: 100%; min-width: 100%; height: auto; border-radius: 1rem; box-shadow: var(--shadow-card); }
+.prose-news figure.image-style-block-align-left { margin-left: 0; margin-right: auto; }
+.prose-news figure.image-style-block-align-right { margin-left: auto; margin-right: 0; }
+.prose-news figure.image-style-align-left, .prose-news img.image-style-align-left { float: left; clear: none; margin: .4em 1.5em 1em 0; }
+.prose-news figure.image-style-align-right, .prose-news figure.image-style-side, .prose-news img.image-style-align-right { float: right; clear: none; margin: .4em 0 1em 1.5em; }
+.prose-news figure.image-style-side { max-width: 50%; }
+.prose-news figure.image_resized { display: block; box-sizing: border-box; }
+.prose-news figure.image_resized > img, .prose-news figure.image_resized > a > img { width: 100%; }
+.prose-news figure.image > figcaption { display: table-caption; caption-side: bottom; word-break: break-word; color: color-mix(in srgb, var(--ink) 70%, white); padding: .55em .5em 0; font-size: .85em; line-height: 1.6; }
+.prose-news img.image-inline { display: inline-block; margin: 0 .3em; vertical-align: middle; box-shadow: none; }
+.prose-news figure.table { margin: 1.5em 0; max-width: 100%; overflow-x: auto; }
+.prose-news figure.table > table { margin: 0; }
+.prose-news .text-tiny { font-size: .75em; } .prose-news .text-small { font-size: .875em; } .prose-news .text-big { font-size: 1.35em; line-height: 1.5; } .prose-news .text-huge { font-size: 1.8em; line-height: 1.4; }
+@media (max-width: 640px) { /* no room for text beside a picture on a phone: it takes its own line */
+  .prose-news figure.image-style-align-left, .prose-news figure.image-style-align-right, .prose-news figure.image-style-side { float: none; margin: 1.5em auto; max-width: 100%; }
+}
+/* the editor box (CKEditor 5): same border and focus colour as the other fields, a comfortable writing area that scrolls instead of growing forever */
+.news-ck { --ck-color-focus-border: var(--primary); --ck-border-radius: .5rem; font-size: .95rem; }
+.news-ck .ck.ck-editor__editable_inline { min-height: 16rem; max-height: 32rem; overflow-y: auto; padding: .5rem 1rem; line-height: 1.9; }
+.news-ck .ck.ck-editor__editable_inline > :first-child { margin-top: .5em; }
+.news-ck .ck.ck-toolbar { border-radius: .5rem .5rem 0 0; }
 /* browser autofill / saved-value suggestions paint inputs yellow or blue: keep them white */
 input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px #fff inset !important;

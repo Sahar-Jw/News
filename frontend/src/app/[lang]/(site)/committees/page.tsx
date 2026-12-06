@@ -93,13 +93,12 @@ export default function CommitteesPage() {
       </div>
       <div className="mx-auto mb-8 max-w-3xl space-y-3" role="search">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('cm.search')} aria-label={t('cm.search')} className="h-11 w-full rounded-full border border-line bg-white px-5 text-sm outline-none focus:border-primary" />
-        {(tags.length > 0 || chairs.length > 1) && (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {tags.length > 0 && <select aria-label={lang === 'ar' ? 'النشاط' : 'Activity'} className={sel} value={tag} onChange={(e) => setTag(e.target.value)}><option value="">{lang === 'ar' ? 'كل الأنشطة' : 'All activities'}</option>{tags.map((x) => <option key={x} value={x}>{x}</option>)}</select>}
-            {chairs.length > 1 && <select aria-label={t('cm.chair')} className={sel} value={chair} onChange={(e) => setChair(e.target.value)}><option value="">{lang === 'ar' ? 'كل رؤساء اللجان' : 'All chairs'}</option>{chairs.map((x) => <option key={x} value={x}>{x}</option>)}</select>}
-            <select aria-label={lang === 'ar' ? 'الترتيب' : 'Sort'} className={sel} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="order">{lang === 'ar' ? 'الترتيب الافتراضي' : 'Default order'}</option><option value="az">{lang === 'ar' ? 'الاسم (أ → ي)' : 'Name (A → Z)'}</option><option value="za">{lang === 'ar' ? 'الاسم (ي → أ)' : 'Name (Z → A)'}</option></select>
-          </div>
-        )}
+        {/* the same three selects for BOTH tabs (specialized and sectoral): they are always shown, and one with nothing to choose from is disabled instead of disappearing */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <select aria-label={lang === 'ar' ? 'النشاط' : 'Activity'} className={`${sel} disabled:cursor-not-allowed disabled:opacity-50`} value={tag} disabled={tags.length === 0} onChange={(e) => setTag(e.target.value)}><option value="">{lang === 'ar' ? 'كل الأنشطة' : 'All activities'}</option>{tags.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          <select aria-label={t('cm.chair')} className={`${sel} disabled:cursor-not-allowed disabled:opacity-50`} value={chair} disabled={chairs.length === 0} onChange={(e) => setChair(e.target.value)}><option value="">{lang === 'ar' ? 'كل رؤساء اللجان' : 'All chairs'}</option>{chairs.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          <select aria-label={lang === 'ar' ? 'الترتيب' : 'Sort'} className={sel} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="order">{lang === 'ar' ? 'الترتيب الافتراضي' : 'Default order'}</option><option value="az">{lang === 'ar' ? 'الاسم (أ → ي)' : 'Name (A → Z)'}</option><option value="za">{lang === 'ar' ? 'الاسم (ي → أ)' : 'Name (Z → A)'}</option></select>
+        </div>
         {filtered && all && <p className="text-center text-sm text-gray-500">{items.length} {t('cm.count')} <button type="button" onClick={reset} className="ms-2 font-semibold text-primary hover:underline">{t('app.reset')}</button></p>}
       </div>
       {dialog && <CommitteeDialog key={dialog.id ?? 'new'} id={dialog.id} group={group} onClose={() => setDialog(null)} onChanged={() => load(true)} />}
