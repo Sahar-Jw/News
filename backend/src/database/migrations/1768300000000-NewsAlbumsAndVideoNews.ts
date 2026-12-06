@@ -11,7 +11,7 @@ const labels = (key: string) => {
 const video = NEWS_MAIN_CATEGORIES.find((c) => c.key === 'video')!;
 
 /** The schema part: one photo album per news item. Idempotent. */
-export const ALBUM_SCHEMA_SQL = [
+const ALBUM_SCHEMA_SQL = [
   `ALTER TABLE "galleries" ADD COLUMN IF NOT EXISTS "news_id" bigint`,
   `ALTER TABLE "galleries" ADD COLUMN IF NOT EXISTS "extra_images" jsonb`,
   `ALTER TABLE "galleries" ADD COLUMN IF NOT EXISTS "published_at" timestamptz`,
@@ -24,7 +24,7 @@ export const ALBUM_SCHEMA_SQL = [
 ];
 
 /** Albums for the news that already exist: every regular news that has pictures gets its album (title, date, pictures; first picture = cover). */
-export const ALBUM_BACKFILL_SQL = `
+const ALBUM_BACKFILL_SQL = `
   INSERT INTO "galleries" ("title_ar", "title_en", "kind", "youtube_url", "category", "images", "extra_images", "thumbnail", "news_id", "published_at", "created_by", "created_at", "updated_at")
   SELECT n."title",
          CASE WHEN n."language" = 'en' THEN n."title" ELSE '' END,
@@ -54,7 +54,7 @@ export const ALBUM_BACKFILL_SQL = `
 `;
 
 /** A «أخبار مصورة» link next to the gallery link in the main menu and in the footer (once; skipped when the tables or the gallery link do not exist). */
-export const VIDEO_NEWS_LINK_SQL = (table: 'nav_items' | 'footer_links', group: 'nav_groups' | 'footer_groups') => `
+const VIDEO_NEWS_LINK_SQL = (table: 'nav_items' | 'footer_links', group: 'nav_groups' | 'footer_groups') => `
   INSERT INTO "${table}" ("group_id", "title_ar", "title_en", "url", "sort_order")
   SELECT i."group_id", ${q(video.ar)}, ${q(video.en)}, '/video-news', i."sort_order" + 1
   FROM "${table}" i
