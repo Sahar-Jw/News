@@ -15,6 +15,7 @@ const yn = (ar: boolean, v: boolean) => (v ? (ar ? 'نعم' : 'Yes') : ar ? 'ل�
 const cols = (ar: boolean): ExportColumn[] => [
   { key: 'id', label: '#', value: (r) => r.id },
   { key: 'email', label: ar ? 'البريد الإلكتروني' : 'E-mail', value: (r) => r.email },
+  { key: 'phone', label: ar ? 'رقم الواتساب' : 'WhatsApp number', value: (r) => r.phone ?? '' },
   { key: 'isVerified', label: ar ? 'موثّق' : 'Verified', value: (r) => yn(ar, r.isVerified) },
   { key: 'isActive', label: ar ? 'نشط' : 'Active', value: (r) => yn(ar, r.isActive) },
   { key: 'topics', label: ar ? 'المواضيع' : 'Topics', value: (r) => (r.topics?.length ? r.topics.join(', ') : ar ? 'الكل' : 'All') },
@@ -37,7 +38,7 @@ export class SubscribersController {
   @Post('public/subscribe')
   @HttpCode(200)
   subscribe(@Body() dto: SubscribeDto) {
-    return this.service.subscribe(dto.email, dto.lang === 'en' ? 'en' : 'ar', dto.topics);
+    return this.service.subscribe(dto.email, dto.lang === 'en' ? 'en' : 'ar', dto.topics, dto.phone);
   }
 
   @Public()
@@ -78,7 +79,7 @@ export class SubscribersController {
   @Post('public/subscribe/preferences/save')
   @HttpCode(200)
   savePreferences(@Body() dto: PreferencesDto) {
-    return this.service.setPreferences(dto.token, dto.topics);
+    return this.service.setPreferences(dto.token, dto.topics, dto.phone);
   }
 
   @Get('admin/subscribers')

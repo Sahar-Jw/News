@@ -28,6 +28,10 @@ export class Subscriber extends TimestampedEntity {
   @Column({ type: 'jsonb', nullable: true })
   topics: string[] | null;
 
+  /** WhatsApp number in international format (+9639xxxxxxxx), optional. Set = the subscriber also gets the news on WhatsApp. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  phone: string | null;
+
   /** Language of the e-mails this subscriber gets (the language of the form they used). */
   @Column({ type: 'varchar', length: 2, default: 'ar' })
   language: string;

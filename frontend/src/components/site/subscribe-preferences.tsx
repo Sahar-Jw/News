@@ -7,8 +7,9 @@ import { useI18n } from '@/lib/i18n';
 import { Center, Spinner } from '@/components/ui/ui';
 import { NewsletterTopics } from './newsletter-topics';
 import { saveSubscription } from './subscription-device';
+import { PhoneField, buildPhone, phoneOk, splitPhone } from './whatsapp-field';
 
-interface Prefs { email: string; isActive: boolean; topics: string[] }
+interface Prefs { email: string; isActive: boolean; topics: string[]; phone?: string }
 
 /**
  * The subscriber's own panel: the topics (save), unsubscribe, and subscribe again. Used by the e-mail link page and by /subscribe.
@@ -21,20 +22,27 @@ export function SubscriptionManager({ token, onForget, onBad }: { token: string;
   const [topics, setTopics] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pCode, setPCode] = useState('+963');
+  const [pLocal, setPLocal] = useState('');
+  const [phoneBad, setPhoneBad] = useState(false);
+  const fillPhone = (full?: string) => { const p = splitPhone(full ?? ''); setPCode(full ? p.code : '+963'); setPLocal(full ? p.local : ''); setPhoneBad(false); };
 
   useEffect(() => {
     if (!/^[a-f0-9]{48}$/.test(token)) { setState('bad'); onBad?.(); return; }
     api<Prefs>('/public/subscribe/preferences', { method: 'POST', body: { token } })
-      .then((r) => { setPrefs(r); setTopics(r.topics); setState('ready'); saveSubscription(token); })
+      .then((r) => { setPrefs(r); setTopics(r.topics); fillPhone(r.phone); setState('ready'); saveSubscription(token); })
       .catch(() => { setState('bad'); onBad?.(); });
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
     if (topics.length === 0) { setMsg({ ok: false, text: t('sub.noneChosen') }); return; }
+    const phone = buildPhone(pCode, pLocal);
+    if (!phoneOk(phone)) { setPhoneBad(true); setMsg({ ok: false, text: t('sub.phoneInvalid') }); return; }
     setSaving(true); setMsg(null);
     try {
-      const r = await api<Prefs>('/public/subscribe/preferences/save', { method: 'POST', body: { token, topics } });
-      setPrefs(r); setTopics(r.topics); setMsg({ ok: true, text: t('sub.saved') });
+      // an empty number removes the stored one
+      const r = await api<Prefs>('/public/subscribe/preferences/save', { method: 'POST', body: { token, topics, phone } });
+      setPrefs(r); setTopics(r.topics); fillPhone(r.phone); setMsg({ ok: true, text: t('sub.saved') });
     } catch (e: any) { setMsg({ ok: false, text: e.message }); } finally { setSaving(false); }
   };
 
@@ -62,6 +70,8 @@ export function SubscriptionManager({ token, onForget, onBad }: { token: string;
       {!prefs.isActive && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{t('sub.off')}</p>}
       <h2 className="mb-3 mt-6 text-sm font-semibold">{t('sub.topics')}</h2>
       <NewsletterTopics value={topics} onChange={(v) => { setTopics(v); setMsg(null); }} />
+      <h2 className="mb-1 mt-6 text-sm font-semibold">{t('sub.whatsapp')}</h2>
+      <PhoneField compact code={pCode} local={pLocal} invalid={phoneBad} disabled={saving} onChange={(c, l) => { setPCode(c); setPLocal(l); setPhoneBad(false); setMsg(null); }} />
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" disabled={saving} onClick={save} className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60">{t('sub.save')}</button>
         {prefs.isActive && <button type="button" disabled={saving} onClick={unsubscribe} className="h-11 rounded-xl border border-red-300 px-6 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60">{t('sub.unsubscribe')}</button>}

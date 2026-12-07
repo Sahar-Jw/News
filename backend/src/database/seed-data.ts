@@ -210,6 +210,8 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('expo', 'floor_plan_en', 'text'),
   s('expo', 'footer_text_ar', 'text'),
   s('expo', 'footer_text_en', 'text'),
+  s('expo', 'footer_website_label_ar', 'text'), s('expo', 'footer_website_label_en', 'text'),
+  s('expo', 'footer_back_label_ar', 'text'), s('expo', 'footer_back_label_en', 'text'),
   s('expo', 'page_links', 'json', JSON.stringify({
     navigation: [
       { labelAr: 'الرئيسية', labelEn: 'Home', href: '/expo' },
@@ -249,6 +251,8 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('women', 'text_color', 'color', '#34232c'),
   s('women', 'footer_text_ar', 'text'),
   s('women', 'footer_text_en', 'text'),
+  s('women', 'footer_website_label_ar', 'text'), s('women', 'footer_website_label_en', 'text'),
+  s('women', 'footer_back_label_ar', 'text'), s('women', 'footer_back_label_en', 'text'),
   s('women', 'rights_ar', 'text', '© جميع الحقوق محفوظة للجنة سيدات الأعمال'),
   s('women', 'rights_en', 'text', '© All rights reserved to the Women Business Committee'),
   s('women', 'vision_ar', 'text'),
@@ -345,6 +349,10 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('promo', 'text_ar', 'text'), s('promo', 'text_en', 'text'),
   s('promo', 'button_ar', 'text'), s('promo', 'button_en', 'text'),
   s('promo', 'link', 'text'), s('promo', 'image', 'file'),
+  // chairman's word card next to the hero slider (it takes a quarter of the slider's row and opens the list of the news that contain "كلمة رئيس الغرفة")
+  s('chairman', 'visible', 'boolean', 'true'), s('chairman', 'image', 'file'),
+  s('chairman', 'title_ar', 'text', 'كلمة رئيس الغرفة'), s('chairman', 'title_en', 'text', "Chairman's word"),
+  s('chairman', 'description_ar', 'text'), s('chairman', 'description_en', 'text'),
   // medical-center slider of the home page (section order / visibility are in sections_home -> medical_*)
   ...MEDICAL_SETTINGS.map(([k, type, v]) => s('medical', k, type, v)),
   // Media Kit (shown on the media center only when "kit_enabled" is on)

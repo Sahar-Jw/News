@@ -9,7 +9,7 @@ type Label = [ar: string, en: string];
 /** Name of each page, by its path inside the site (without the language). `link` sends the crumb to another page; `null` = a path that is not a page itself. */
 const SITE: Record<string, Label | null> = {
   agenda: ['الأجندة', 'Agenda'], board: ['مجلس الإدارة', 'Board'], committees: ['اللجان والقطاعات', 'Committees & sectors'],
-  contact: ['اتصل بنا', 'Contact us'], documents: ['القرارات والتعاميم', 'Decisions & circulars'], faq: ['الأسئلة الشائعة', 'FAQ'],
+  'chairman-word': ['كلمة رئيس الغرفة', 'Chairman’s word'], contact: ['اتصل بنا', 'Contact us'], documents: ['القرارات والتعاميم', 'Decisions & circulars'], faq: ['الأسئلة الشائعة', 'FAQ'],
   'forgot-password': ['نسيت كلمة المرور', 'Forgot password'], gallery: ['معرض الصور', 'Image gallery'], 'video-news': ['أخبار مصورة', 'Video news'], incubator: ['حاضنة الأعمال', 'Business incubator'], medical: ['المركز الطبي', 'Medical center'],
   library: ['المكتبة والأرشيف الرقمي', 'Library & digital archive'], login: ['تسجيل الدخول', 'Sign in'], media: ['المركز الإعلامي', 'Media center'],
   membership: ['الخدمات', 'Services'], news: ['الأخبار', 'News'], occasions: ['الفعاليات', 'Events'],

@@ -7,6 +7,7 @@ import { esc } from '../training/training-mail';
 import { MailService } from '../mail/mail.service';
 import { News } from '../news/news.entity';
 import { Subscriber } from './subscriber.entity';
+import { WhatsappService } from './whatsapp.service';
 
 /** Only rows published in the last 2 days are mailed: an old row that gets (re)published by an import or a restore never floods the list. */
 const FRESH_MS = 2 * 24 * 3600 * 1000;
@@ -28,6 +29,7 @@ export class NewsletterService implements OnModuleInit, OnModuleDestroy {
     @InjectRepository(News) private readonly news: Repository<News>,
     @InjectRepository(Subscriber) private readonly subs: Repository<Subscriber>,
     private readonly mail: MailService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   onModuleInit() {
@@ -85,6 +87,18 @@ export class NewsletterService implements OnModuleInit, OnModuleDestroy {
     }
     await this.news.query(`UPDATE newsletter_dispatches SET recipients = $2, sent_at = now() WHERE news_id = $1`, [id, sent]);
     this.logger.log(`Newsletter for news #${id} (${topic}, ${lang}): ${sent}/${people.length} sent`);
+
+    // the same people who left a WhatsApp number also get it there (same topic / language rules; an e-mail failure does not matter here)
+    const phones = people.filter((s) => s.phone);
+    if (phones.length && this.whatsapp.enabled) {
+      const link = `${this.front()}/${lang}${pathOfCategory(n.mainCategory, n.id)}`;
+      let wa = 0;
+      for (const s of phones) {
+        if (await this.whatsapp.sendNews(s.phone as string, lang, n.title, link)) wa++;
+        await new Promise((r) => setTimeout(r, GAP_MS));
+      }
+      this.logger.log(`WhatsApp for news #${id}: ${wa}/${phones.length} sent`);
+    }
   }
 
   private compose(n: News, topic: NewsletterTopic, lang: 'ar' | 'en', s: Subscriber) {

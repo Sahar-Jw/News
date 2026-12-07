@@ -429,10 +429,11 @@ export function Navbar() {
 }
 
 const FOOT_LINK = 'transition hover:text-white';
-const SPAN: Record<number, string> = { 1: 'lg:col-span-1', 2: 'sm:col-span-2 lg:col-span-2' };
+/** a two-line column takes the whole row on the 2-column layout (small screens); on large screens every column is one grid track (see Footer) */
+const SPAN: Record<number, string> = { 1: '', 2: 'sm:col-span-2' };
 
 function FootTitle({ children }: { children: React.ReactNode }) {
-  return <h4 className="mb-4 flex items-center gap-2 text-base font-bold text-white"><span className="h-4 w-1 rounded-full bg-accent" />{children}</h4>;
+  return <h4 className="mb-4 flex items-center gap-2 whitespace-nowrap text-base font-bold text-white"><span className="h-4 w-1 shrink-0 rounded-full bg-accent" />{children}</h4>;
 }
 
 /** One link of the footer: a site path stays in the site (language prefix added), a full address opens as given. */
@@ -471,8 +472,12 @@ export function Footer() {
       <div className="grid-lines pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
       <div className="corner-light pointer-events-none absolute inset-0 opacity-60 rtl:-scale-x-100" aria-hidden="true" />
       <div className="sheen" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-7xl gap-x-8 gap-y-9 px-4 py-10 sm:grid-cols-2 lg:grid-cols-8">
-        <FooterBrand className="sm:col-span-2 lg:col-span-2" logo={img('branding', 'logo')} name={siteName} summary={summary} />
+      {/* large screens: one grid track per column, never narrower than its (one-line) title; the logo and the contact column take two shares, a "two lines" column two shares, the others one */}
+      <div
+        className="relative mx-auto grid max-w-7xl gap-x-8 gap-y-9 px-4 py-10 sm:grid-cols-2 lg:[grid-template-columns:var(--foot-cols)]"
+        style={{ ['--foot-cols' as string]: `minmax(min-content,2fr) ${columns.map((g) => `minmax(min-content,${g.columns === 2 ? 2 : 1}fr)`).join(' ')} minmax(min-content,2fr)` }}
+      >
+        <FooterBrand className="sm:col-span-2" logo={img('branding', 'logo')} name={siteName} summary={summary} />
         {columns.map((g) => (
           <div key={g.id} className={SPAN[g.columns] ?? SPAN[1]}>
             <FootTitle>{g.title}</FootTitle>
@@ -482,7 +487,7 @@ export function Footer() {
           </div>
         ))}
 
-        <div className="sm:col-span-2 lg:col-span-2">
+        <div className="sm:col-span-2">
           <FootTitle>{loc('footer', 'contact_title') || t('site.contact')}</FootTitle>
           <ul className="space-y-2.5 text-sm text-stone-300">
             {address && <li className="flex items-start gap-2"><ContactIcon name="address" /><span>{address}</span></li>}
@@ -493,13 +498,13 @@ export function Footer() {
           </ul>
           {hasSocial && (
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold text-white">{loc('footer', 'social_title')}</span>
+              <span className="whitespace-nowrap text-xs font-bold text-white">{loc('footer', 'social_title')}</span>
               <SocialLinks />
             </div>
           )}
           {official && (
             <div className="mt-4">
-              <div className="mb-1.5 text-xs font-bold text-white">{official.title}</div>
+              <div className="mb-1.5 whitespace-nowrap text-xs font-bold text-white">{official.title}</div>
               <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-stone-300">{official.items.map((i) => <li key={i.id}><FootLink item={i} href={href} /></li>)}</ul>
             </div>
           )}

@@ -65,17 +65,18 @@ export class SubscribersService {
   }
 
   /** Always answers the same way, so nobody can use the form to find out who is subscribed. */
-  async subscribe(email: string, lang: 'ar' | 'en' = 'ar', topics?: string[]) {
+  async subscribe(email: string, lang: 'ar' | 'en' = 'ar', topics?: string[], phone?: string) {
     let s = await this.repo.findOne({ where: { email } });
     const chosen = normalizeTopics(topics);
     let action: string;
     if (!s) {
-      s = await this.repo.save(this.repo.create({ email, isVerified: false, isActive: false, verifiedAt: null, rememberToken: randomBytes(24).toString('hex'), topics: chosen, language: lang }));
+      s = await this.repo.save(this.repo.create({ email, isVerified: false, isActive: false, verifiedAt: null, rememberToken: randomBytes(24).toString('hex'), topics: chosen, language: lang, phone: phone ?? null }));
       await this.sendConfirmation(s, lang);
       action = 'subscribe';
     } else if (!s.isVerified || !s.isActive) {
       // not confirmed yet, or unsubscribed and coming back: the link in the e-mail is what (re)activates, so nobody can sign another person up again
       if (topics !== undefined) s.topics = chosen;
+      if (phone) s.phone = phone;
       s.language = lang;
       await this.repo.save(s);
       await this.sendConfirmation(s, lang);
@@ -117,11 +118,12 @@ export class SubscribersService {
   /** What the "manage my subscription" page shows. `topics` is always the full list the person receives. */
   async preferences(token: string) {
     const s = await this.byToken(token);
-    return { email: s.email, isActive: s.isActive && s.isVerified, topics: s.topics?.length ? s.topics : [...NEWSLETTER_TOPICS] };
+    return { email: s.email, isActive: s.isActive && s.isVerified, topics: s.topics?.length ? s.topics : [...NEWSLETTER_TOPICS], phone: s.phone ?? '' };
   }
 
-  async setPreferences(token: string, topics: string[]) {
+  async setPreferences(token: string, topics: string[], phone?: string | null) {
     const s = await this.byToken(token);
+    if (phone !== undefined) s.phone = phone; // null = remove the WhatsApp number
     s.topics = normalizeTopics(topics);
     if (!s.topics && !topics.length) s.isActive = false; // nothing chosen = no e-mails
     else if (s.isVerified) s.isActive = true; // the person holds the private link: choosing topics again also brings an unsubscribed address back
@@ -139,9 +141,9 @@ export class SubscribersService {
     if (q.to) qb.andWhere('s.createdAt <= :to', { to: new Date(q.to.length === 10 ? `${q.to}T23:59:59.999Z` : q.to) });
     if (q.q) {
       const like = `%${escapeLike(q.q)}%`;
-      qb.andWhere(new Brackets((b) => b.where('s.email ILIKE :like', { like })));
+      qb.andWhere(new Brackets((b) => b.where('s.email ILIKE :like', { like }).orWhere('s.phone ILIKE :like', { like })));
     }
-    applyColumnFilters(qb, q.cf, { email: 's.email', topics: 'CAST(s.topics AS TEXT)', language: 's.language', rememberToken: 's.rememberToken', verifiedAt: 'CAST(s.verifiedAt AS TEXT)', createdAt: 'CAST(s.createdAt AS TEXT)' });
+    applyColumnFilters(qb, q.cf, { email: 's.email', phone: 's.phone', topics: 'CAST(s.topics AS TEXT)', language: 's.language', rememberToken: 's.rememberToken', verifiedAt: 'CAST(s.verifiedAt AS TEXT)', createdAt: 'CAST(s.createdAt AS TEXT)' });
     qb.orderBy('s.createdAt', q.sortDir?.toUpperCase() === 'ASC' ? 'ASC' : 'DESC').addOrderBy('s.id', 'DESC');
     return qb;
   }

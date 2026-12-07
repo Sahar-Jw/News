@@ -7,6 +7,7 @@ import { Button, Field, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { readWomenMenu, type WomenMenu, type WomenMenuEntry, type WomenMenuPage } from '@/lib/women-menu';
 import { readExpoMenu } from '@/lib/expo-menu';
+import { EXPO_FOOTER_FIELDS, FooterTextsEditor, WOMEN_FOOTER_FIELDS } from '@/components/admin/footer-texts-editor';
 import { EXPO_PREVIEW, FooterPreview, NavPreview, WOMEN_PREVIEW, type PreviewEntry } from '@/components/admin/nav-preview';
 
 interface Row { id: number; key: string; value: unknown }
@@ -288,12 +289,15 @@ export function WomenMenuAdmin({ site = 'women' }: { site?: 'women' | 'expo' }) 
       {loadErr ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{loadErr}</p> : !menu ? (
         <p role="status" className="py-8 text-center text-sm text-gray-500">{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>
       ) : (
+        <>
+        <FooterTextsEditor category={site} fields={expo ? EXPO_FOOTER_FIELDS : WOMEN_FOOTER_FIELDS} noteAr={expo ? 'رقم الهاتف والبريد والموقع ووسائل التواصل في تبويب «التواصل والفريق»، وروابط التذييل في الأسفل.' : 'رقم الهاتف والبريد والموقع ووسائل التواصل في تبويب «الإعدادات»، وروابط التذييل في الأسفل.'} noteEn={expo ? 'Phone, e-mail, website and social links are in the “Contact & team” tab; the footer links are below.' : 'Phone, e-mail, website and social links are in the “Settings” tab; the footer links are below.'} />
         <form onSubmit={save} className="space-y-4">
           {renderPart('navigation', ar ? 'القائمة العلوية' : 'Header navigation')}
           {renderPart('footer', ar ? 'التذييل' : 'Footer')}
           {editable && <div className="flex justify-end"><Button disabled={busy}>{ar ? 'حفظ القائمة والتذييل' : 'Save navigation & footer'}</Button></div>}
           {!editable && <p className="text-sm text-gray-500">{ar ? 'تحتاج إلى صلاحية تعديل الإعدادات لتغيير هذه القائمة.' : 'Settings update permission is required to edit this menu.'}</p>}
         </form>
+        </>
       )}
     </div>
   );

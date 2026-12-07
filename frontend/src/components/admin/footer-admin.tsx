@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { Button, Center, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { RequirePerm } from '@/components/admin/guard';
+import { CHAMBER_FOOTER_FIELDS, FooterTextsEditor } from '@/components/admin/footer-texts-editor';
 
 interface ItemD { uid: string; titleAr: string; titleEn: string; url: string; isActive: boolean; newTab: boolean }
 interface GroupD { uid: string; titleAr: string; titleEn: string; kind: 'links' | 'official' | 'legal'; columns: 1 | 2; isActive: boolean; items: ItemD[] }
@@ -180,6 +181,9 @@ export function FooterAdmin() {
         </div>
         {edit && groups && <Button onClick={addGroup}>＋ {t('nv.addGroup')}</Button>}
       </div>
+
+      {/* every text of this footer in one place: summary under the logo, titles, tagline, rights line and the background colour (the logo and the site name are in the identity settings, the phone / e-mail / address in the contact settings) */}
+      <FooterTextsEditor category="footer" fields={CHAMBER_FOOTER_FIELDS} noteAr="الشعار واسم الموقع من إعدادات الهوية، وأرقام الهاتف والبريد والعنوان من إعدادات التواصل، وأعمدة الروابط من الأسفل." noteEn="The logo and site name are in the identity settings, the phone, e-mail and address in the contact settings, and the link columns below." />
 
       {!groups ? <Center><Spinner /></Center> : (
         <>

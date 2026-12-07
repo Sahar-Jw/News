@@ -144,16 +144,16 @@ function Chrome({ children }: { children: React.ReactNode }) {
             {footerEntries.map((e, i) => e.type === 'page'
               ? <div key={`f-${e.slug}`}>{link(e, footerClass)}</div>
               : <div key={`fg-${i}`} className="min-w-36">
-                <div className="px-2 py-1 text-sm font-bold text-white">{ar ? e.titleAr : e.titleEn}</div>
+                <div className="whitespace-nowrap px-2 py-1 text-sm font-bold text-white">{ar ? e.titleAr : e.titleEn}</div>
                 <div className="flex flex-col">{e.items.filter((it) => it.isActive !== false).map((it) => link(it, footerClass))}</div>
               </div>)}
           </div>
           <div className="space-y-2">
             {x.phone && <div><InlineIcon name="phone" /><a href={`tel:${x.phone.replace(/[^\d+]/g, '')}`} dir="ltr" className="hover:text-accent">{x.phone}</a></div>}
             {x.email && <div><InlineIcon name="mail" /><a href={`mailto:${x.email}`} dir="ltr" className="hover:text-accent">{x.email}</a></div>}
-            {x.website && <div><InlineIcon name="globe" /><a href={x.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{ar ? 'الموقع الإلكتروني' : 'Website'}</a></div>}
+            {x.website && <div><InlineIcon name="globe" /><a href={x.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{x.L('footer_website_label') || (ar ? 'الموقع الإلكتروني' : 'Website')}</a></div>}
             {socials.length > 0 && <div className="flex flex-wrap gap-2 pt-1">{socials.map((k) => <a key={k} href={String(s('expo', `social_${k}`))} target="_blank" rel="noopener noreferrer" aria-label={k.replace('_url', '')} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 hover:border-accent hover:text-accent"><SocialIcon name={k} size={15} /></a>)}</div>}
-            <Link href={href('/')} className="block pt-1 text-accent hover:underline">← {t('ex.backToChamber')}</Link>
+            <Link href={href('/')} className="block pt-1 text-accent hover:underline">← {x.L('footer_back_label') || t('ex.backToChamber')}</Link>
           </div>
         </div>
         {rights && <div className="border-t border-white/15"><div className="mx-auto max-w-7xl px-4 py-4 text-xs text-white/70">{rights}</div></div>}

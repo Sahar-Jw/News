@@ -5,6 +5,7 @@ const CATEGORY_AR: Record<string, string> = {
   contact: 'التواصل',
   social: 'وسائل التواصل الاجتماعي',
   hero: 'الشريط الرئيسي',
+  chairman: 'بطاقة كلمة رئيس الغرفة (بجانب الشريط الرئيسي)',
   sections_home: 'أقسام الصفحة الرئيسية',
   appearance: 'المظهر',
   labels: 'النصوص',
@@ -198,6 +199,12 @@ export function keyLabel(category: string, key: string, lang: string): string {
   if (category === 'expo' && EXPO_AR[base]) return `${EXPO_AR[base]}${suffix}`;
   if (category === 'one_stop' && ONE_STOP_AR[base]) return `${ONE_STOP_AR[base]}${suffix}`;
   if (category === 'women' && WOMEN_AR[base]) return `${WOMEN_AR[base]}${suffix}`;
+  if (category === 'chairman') {
+    const p = /^(title|description)_(ar|en)$/.exec(key);
+    if (p) return `كلمة رئيس الغرفة — ${p[1] === 'title' ? 'العنوان' : 'الوصف'}${p[2] === 'ar' ? ' (عربي)' : ' (إنجليزي)'}`;
+    if (key === 'image') return 'كلمة رئيس الغرفة — الصورة';
+    if (key === 'visible') return 'كلمة رئيس الغرفة — إظهار البطاقة بجانب الشريط الرئيسي';
+  }
   if (category === 'promo') {
     const p = /^(title|text|button)_(ar|en)$/.exec(base);
     if (p) return `البانر — ${{ title: 'العنوان', text: 'النص', button: 'نص الزر' }[p[1] as 'title' | 'text' | 'button']}${suffix}`;

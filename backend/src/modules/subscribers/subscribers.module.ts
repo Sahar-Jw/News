@@ -5,6 +5,7 @@ import { Subscriber } from './subscriber.entity';
 import { NewsletterService } from './newsletter.service';
 import { SubscribersController } from './subscribers.controller';
 import { SubscribersService } from './subscribers.service';
+import { WhatsappService } from './whatsapp.service';
 
-@Module({ imports: [TypeOrmModule.forFeature([Subscriber, News])], controllers: [SubscribersController], providers: [SubscribersService, NewsletterService] })
+@Module({ imports: [TypeOrmModule.forFeature([Subscriber, News])], controllers: [SubscribersController], providers: [SubscribersService, NewsletterService, WhatsappService] })
 export class SubscribersModule {}

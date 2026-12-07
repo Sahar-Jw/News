@@ -204,15 +204,15 @@ function WomenChrome({ children }: { children: React.ReactNode }) {
             {footerEntries.map((entry, index) => entry.type === 'page'
               ? pageLink(entry, footerClass)
               : <details key={`footer-group-${index}`} className="min-w-36">
-                <summary className="cursor-pointer rounded-lg px-2 py-1 text-sm font-semibold text-white hover:text-accent">{lang === 'ar' ? entry.titleAr : entry.titleEn}</summary>
+                <summary className="cursor-pointer whitespace-nowrap rounded-lg px-2 py-1 text-sm font-semibold text-white hover:text-accent">{lang === 'ar' ? entry.titleAr : entry.titleEn}</summary>
                 <div className="mt-1 flex flex-col ps-2">{entry.items.filter((item) => item.isActive !== false).map((item) => pageLink(item, footerClass))}</div>
               </details>)}
-            <Link href={href('/')} className="text-accent hover:underline">{lang === 'ar' ? 'موقع الغرفة' : 'Chamber website'}</Link>
+            <Link href={href('/')} className="whitespace-nowrap text-accent hover:underline">{loc('women', 'footer_back_label') || (lang === 'ar' ? 'موقع الغرفة' : 'Chamber website')}</Link>
           </div>
           {(s('women', 'contact_phone') || s('women', 'contact_email') || s('women', 'contact_website') || socialKeys.some((key) => s('women', `social_${key}`))) && <div className="flex flex-wrap items-center gap-3 text-xs">
             {s('women', 'contact_phone') && <a href={`tel:${String(s('women', 'contact_phone')).replace(/[^\d+]/g, '')}`} dir="ltr" className="hover:text-accent">{s('women', 'contact_phone')}</a>}
             {s('women', 'contact_email') && <a href={`mailto:${s('women', 'contact_email')}`} dir="ltr" className="hover:text-accent">{s('women', 'contact_email')}</a>}
-            {s('women', 'contact_website') && <a href={s('women', 'contact_website')} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{lang === 'ar' ? 'الموقع الإلكتروني' : 'Website'}</a>}
+            {s('women', 'contact_website') && <a href={s('women', 'contact_website')} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{loc('women', 'footer_website_label') || (lang === 'ar' ? 'الموقع الإلكتروني' : 'Website')}</a>}
             {socialKeys.map((key) => {
               const url = s('women', `social_${key}`);
               return url ? <a key={key} href={url} target="_blank" rel="noopener noreferrer" aria-label={key.replace('_url', '')} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 hover:border-accent hover:text-accent"><SocialIcon name={key} size={15} /></a> : null;

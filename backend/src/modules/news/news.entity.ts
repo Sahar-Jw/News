@@ -1,7 +1,7 @@
 import { BeforeInsert, BeforeUpdate, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { Language, NewsStatus, Visibility } from '../../common/constants';
 import { TimestampedEntity } from '../../common/entities/base.entity';
-import { excerpt as makeExcerpt, mentionsChamberHead } from '../../common/utils/text';
+import { excerpt as makeExcerpt, mentionsChairmanWord, mentionsChamberHead } from '../../common/utils/text';
 import { User } from '../users/user.entity';
 
 /** The single unified content table (SRS 13 / 17.5). */
@@ -65,6 +65,10 @@ export class News extends TimestampedEntity {
   @Column({ name: 'mentions_chamber_head', type: 'boolean', default: false })
   mentionsChamberHead: boolean;
 
+  /** Maintained automatically on every save: true when title/subject/body contain "كلمة رئيس الغرفة". Such news are listed behind the chairman's word card on the home page. */
+  @Column({ name: 'mentions_chairman_word', type: 'boolean', default: false })
+  mentionsChairmanWord: boolean;
+
   @Column({ name: 'publish_at', type: 'timestamptz', nullable: true })
   publishAt: Date | null;
 
@@ -101,6 +105,7 @@ export class News extends TimestampedEntity {
     if (this.body !== undefined) {
       this.excerpt = makeExcerpt(this.body, 300) || null;
       this.mentionsChamberHead = mentionsChamberHead(this.title, this.subject, this.body);
+      this.mentionsChairmanWord = mentionsChairmanWord(this.title, this.subject, this.body);
     }
   }
 }

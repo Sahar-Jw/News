@@ -12,6 +12,7 @@ import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
 import { MedicalHomeCard, useMedicalInfo } from './medical-home-card';
 import { MoreLink } from './more-link';
+import { ChairmanCard, useChairmanCard } from './chairman-card';
 
 export { BreakingTicker } from './breaking-ticker';
 export { SubscribeSection } from './subscribe-section';
@@ -323,6 +324,7 @@ export function HeroSlider() {
       has: !!(s('hero', `slide${n}_image`) || s('hero', `slide${n}_title_ar`) || s('hero', `slide${n}_title_en`)),
     }))
     .filter((x) => x.has);
+  const chairman = useChairmanCard();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const many = slides.length > 1;
@@ -345,8 +347,10 @@ export function HeroSlider() {
     else { const [path, hash] = cur.link.split('#'); button = <Link href={`${href(path || '/')}${hash ? `#${hash}` : ''}`} className={btnCls}>{label}{arrow}</Link>; }
   }
   return (
-    <section id="sec-hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="mx-auto max-w-7xl px-4 pt-4" aria-roledescription="carousel">
-      <div className="relative h-[240px] overflow-hidden rounded-3xl bg-secondary/5 shadow-card ring-1 ring-line sm:h-[340px] md:h-[460px]">
+    <section id="sec-hero" className="mx-auto max-w-7xl px-4 pt-4" aria-roledescription="carousel">
+      {/* with the chairman's word card the slider takes three quarters of the row and the card one quarter (stacked on smaller screens) */}
+      <div className={chairman ? 'grid gap-4 lg:grid-cols-4' : ''}>
+      <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className={`relative h-[240px] overflow-hidden rounded-3xl bg-secondary/5 shadow-card ring-1 ring-line sm:h-[340px] md:h-[460px] ${chairman ? 'lg:col-span-3' : ''}`}>
         {slides.map((sl, k) => (
           <div key={k} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
             <FitImage src={sl.image} alt={sl.title} />
@@ -377,6 +381,8 @@ export function HeroSlider() {
             ))}
           </div>
         )}
+      </div>
+      {chairman && <div className="lg:h-[460px]"><ChairmanCard data={chairman} /></div>}
       </div>
     </section>
   );

@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Reveal } from './motion';
 import { NEWSLETTER_TOPIC_KEYS, NewsletterTopics } from './newsletter-topics';
+import { PhoneField, buildPhone, phoneOk } from './whatsapp-field';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -18,16 +19,21 @@ export function SubscribeSection({ showTopics = false }: { showTopics?: boolean 
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [msg, setMsg] = useState('');
   const [topics, setTopics] = useState<string[]>([...NEWSLETTER_TOPIC_KEYS]);
+  const [pCode, setPCode] = useState('+963');
+  const [pLocal, setPLocal] = useState('');
+  const [phoneBad, setPhoneBad] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const v = email.trim();
     if (!EMAIL_RE.test(v) || v.length > 190) { setState('error'); setMsg(t('sub.invalid')); return; }
     if (showTopics && topics.length === 0) { setState('error'); setMsg(t('sub.noneChosen')); return; }
+    const phone = buildPhone(pCode, pLocal);
+    if (!phoneOk(phone)) { setPhoneBad(true); setState('error'); setMsg(t('sub.phoneInvalid')); return; }
     setState('busy');
     try {
-      const r = await api<{ message: string }>('/public/subscribe', { method: 'POST', body: { email: v, lang, topics: showTopics ? topics : [...NEWSLETTER_TOPIC_KEYS] } });
-      setState('done'); setMsg(r.message); setEmail('');
+      const r = await api<{ message: string }>('/public/subscribe', { method: 'POST', body: { email: v, lang, topics: showTopics ? topics : [...NEWSLETTER_TOPIC_KEYS], ...(phone ? { phone } : {}) } });
+      setState('done'); setMsg(r.message); setEmail(''); setPLocal(''); setPhoneBad(false);
     } catch (err: any) {
       setState('error'); setMsg(err.message);
     }
@@ -35,7 +41,8 @@ export function SubscribeSection({ showTopics = false }: { showTopics?: boolean 
 
   return (
     <Reveal className="mx-auto max-w-xl">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-2 sm:flex-row">
+      <form onSubmit={submit} noValidate>
+        <div className="flex flex-col gap-2 sm:flex-row">
         <input
           type="email" dir="ltr" autoComplete="email" maxLength={190} required
           value={email} onChange={(e) => { setEmail(e.target.value); if (state !== 'busy') setState('idle'); }}
@@ -45,6 +52,8 @@ export function SubscribeSection({ showTopics = false }: { showTopics?: boolean 
         <button disabled={state === 'busy'} className="h-12 shrink-0 rounded-xl bg-primary px-6 text-sm font-semibold text-white shadow-sm shadow-primary/30 transition hover:brightness-110 active:scale-[0.97] disabled:opacity-60">
           {state === 'busy' ? t('sub.sending') : t('sub.button')}
         </button>
+        </div>
+        <PhoneField code={pCode} local={pLocal} invalid={phoneBad} disabled={state === 'busy'} onChange={(c, l) => { setPCode(c); setPLocal(l); setPhoneBad(false); if (state !== 'busy') setState('idle'); }} />
       </form>
       {showTopics && <details open className="mt-3 rounded-xl border border-line bg-white/70 px-4 py-3 text-start">
         <summary className="cursor-pointer text-sm font-semibold text-secondary">{t('sub.topics')}</summary>

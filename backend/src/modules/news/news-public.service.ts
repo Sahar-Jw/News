@@ -111,6 +111,7 @@ export class NewsPublicService {
       [...new Set(q.topicsAll.split(',').map(normalizeLabel).filter(Boolean))].slice(0, 10).forEach((t, i) => qb.andWhere(`CAST(n.topics AS TEXT) ILIKE :ta${i}`, { [`ta${i}`]: `%${escapeLike(JSON.stringify(t))}%` }));
     }
     if (q.hasVideo === 'true') qb.andWhere("(n.youtubeUrl IS NOT NULL AND n.youtubeUrl <> '')");
+    if (q.chairmanWord === 'true') qb.andWhere('n.mentionsChairmanWord = true');
     if (q.q) this.applyTextSearch(qb, q.q);
     if (q.dateFrom && q.dateTo && q.dateFrom > q.dateTo) throw new BadRequestException('dateFrom must be before dateTo');
     if (q.dateFrom) qb.andWhere('n.publishAt >= :dateFrom', { dateFrom: `${q.dateFrom}T00:00:00.000Z` });
@@ -219,7 +220,7 @@ export class NewsPublicService {
         this.order(this.slim(this.base(L, v))).andWhere('n.mainCategory IN (:...sp)', { sp: SPECIAL_CATEGORY_CODES }).take(500).getMany(),
         // latest 5 featured news: marked as featured by an editor, OR mentioning "رئيس الغرفة" (flag kept up to date on save).
         // Both are independent of status/visibility, but the record must still be eligible.
-        this.order(this.slim(onlyRegular(this.base(L, v), 'n'))).andWhere('(n.isFeatured = true OR n.mentionsChamberHead = true OR n.mainCategory IN (:...presidentCats))', { presidentCats: newsCategoryLabels('president') }).take(5).getMany(),
+        this.order(this.slim(onlyRegular(this.base(L, v), 'n'))).andWhere('(n.isFeatured = true OR n.mainCategory IN (:...presidentCats))', { presidentCats: newsCategoryLabels('president') }).take(5).getMany(),
         this.order(this.slim(onlyRegular(this.base(L, v), 'n'))).take(4).getMany(),
       ]);
       return { settings, specials, featured, regular };

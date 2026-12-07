@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/toast';
 import { Col, DataTable } from '@/components/admin/data-table';
 import { RequirePerm } from '@/components/admin/guard';
 
-interface Row { id: number; email: string; isVerified: boolean; isActive: boolean; verifiedAt: string | null; rememberToken: string; createdAt: string; topics: string[] | null; language: string }
+interface Row { id: number; email: string; isVerified: boolean; isActive: boolean; verifiedAt: string | null; rememberToken: string; createdAt: string; topics: string[] | null; language: string; phone: string | null }
 
 /** Newsletter subscribers: e-mail, verified?, active?, when it became verified, and its remember token. */
 export function SubscribersAdmin() {
@@ -25,6 +25,7 @@ export function SubscribersAdmin() {
 
   const cols: Col<Row>[] = [
     { key: 'email', label: t('sub.email'), render: (r) => <bdi dir="ltr">{r.email}</bdi> },
+    { key: 'phone', label: t('sub.admPhone'), render: (r) => (r.phone ? <bdi dir="ltr">{r.phone}</bdi> : '—'), text: (r) => r.phone ?? '' },
     { key: 'isVerified', searchable: false, label: t('sub.verified'), render: (r) => badge(r.isVerified), text: (r) => t(r.isVerified ? 'sub.yes' : 'sub.no') },
     { key: 'isActive', searchable: false, label: t('sub.active'), render: (r) => badge(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },
     { key: 'topics', label: t('sub.admTopics'), render: (r) => topicsText(r), text: (r) => topicsText(r) },

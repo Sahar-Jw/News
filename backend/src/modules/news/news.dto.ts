@@ -114,6 +114,8 @@ export class PublicNewsQueryDto extends PublicListQueryDto {
   @IsOptional() @IsDateString({ strict: true }, { message: 'dateTo must be a valid date (YYYY-MM-DD)' }) dateTo?: string;
   /** "true" = only news that has a YouTube link (the Media Center video tab) */
   @IsOptional() @IsIn(['true']) hasVideo?: string;
+  /** "true" = only news that contain "كلمة رئيس الغرفة" (the chairman's word card on the home page) */
+  @IsOptional() @IsIn(['true']) chairmanWord?: string;
   /** newest (default) | oldest | views */
   @IsOptional() @IsIn(['newest', 'oldest', 'views']) sort?: 'newest' | 'oldest' | 'views';
 }

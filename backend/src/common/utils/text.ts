@@ -43,6 +43,19 @@ export function mentionsChamberHead(title: string | null | undefined, subject: s
   return CHAMBER_HEAD_RE.test(text);
 }
 
+/** The phrase of the chairman's word card on the home page. */
+const CHAIRMAN_WORD_RE = /كلمة[\s\u00A0]+رئيس[\s\u00A0]+الغرفة/;
+
+/**
+ * True when the news text contains "كلمة رئيس الغرفة" (title, subject or body). Same tolerance as mentionsChamberHead():
+ * diacritics / tatweel ignored, any run of spaces counts, HTML tags of the body are removed first.
+ * Stored in `news.mentions_chairman_word`, so the chairman's word page never scans the bodies.
+ */
+export function mentionsChairmanWord(title: string | null | undefined, subject: string | null | undefined, body: string | null | undefined): boolean {
+  const text = `${title ?? ''} ${subject ?? ''} ${stripHtml(body)}`.normalize('NFC').replace(/[\u0640\u064B-\u0670]/g, '');
+  return CHAIRMAN_WORD_RE.test(text);
+}
+
 /** a CSS colour the rich editor can write: #rgb / #rrggbb(aa), rgb()/rgba()/hsl()/hsla() with plain numbers, or a colour name */
 const CSS_COLOR = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([\d\s.,%/deg]+\)|[a-z]{3,20})$/i;
 const CSS_LENGTH = /^\d{1,4}(\.\d{1,3})?(px|%|em|rem)$/;
