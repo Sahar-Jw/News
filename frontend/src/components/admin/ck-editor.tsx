@@ -9,25 +9,19 @@ import {
 } from 'ckeditor5';
 import arTranslations from 'ckeditor5/translations/ar.js';
 import 'ckeditor5/ckeditor5.css';
-import { api, fileUrl } from '@/lib/api';
+import { holdEditorImage } from '@/lib/editor-images';
 import { useI18n } from '@/lib/i18n';
 
 /**
- * Uploads a picture the moment it is dropped / pasted / chosen (POST /admin/editor-images, same checks and compression as every other picture)
- * and puts its address in the text. The address is stored whole (https://<api>/files/news/x.jpg) because the public pages may be on another domain than the API.
+ * A picture dropped / pasted / chosen is NOT uploaded at once: it is shown from the browser and only uploaded when the form is submitted
+ * (lib/editor-images.ts + lib/api.ts, POST /admin/editor-images, same checks and compression as every other picture), which also puts the real address in the text.
  */
 function UploadAdapterPlugin(editor: any) {
   editor.plugins.get('FileRepository').createUploadAdapter = (loader: any) => ({
     upload: async () => {
       const file: File = await loader.file;
-      const form = new FormData();
-      form.set('upload', file);
-      try {
-        const r = await api<{ url: string }>('/admin/editor-images', { method: 'POST', form });
-        return { default: fileUrl(r.url) };
-      } catch (e: any) {
-        throw e?.message || 'Upload failed'; // CKEditor shows this text in its own notification
-      }
+      if (!file.type.startsWith('image/')) throw 'Only pictures can be added'; // CKEditor shows this text in its own notification
+      return { default: holdEditorImage(file) };
     },
     abort: () => undefined,
   });

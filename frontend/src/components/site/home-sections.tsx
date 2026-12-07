@@ -58,11 +58,11 @@ export function SectionWrap({ code, title, children, action, compact }: { code: 
 }
 
 /** A setting link: "/path#hash" stays inside the site, "https://…" opens a new tab. */
-function SmartLink({ link, className, children }: { link: string; className: string; children: React.ReactNode }) {
+function SmartLink({ link, className, style, children }: { link: string; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
   const { href } = useI18n();
-  if (/^https?:\/\//i.test(link)) return <a href={link} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
+  if (/^https?:\/\//i.test(link)) return <a href={link} target="_blank" rel="noopener noreferrer" className={className} style={style}>{children}</a>;
   const [path, hash] = link.split('#');
-  return <Link href={`${href(path || '/')}${hash ? `#${hash}` : ''}`} className={className}>{children}</Link>;
+  return <Link href={`${href(path || '/')}${hash ? `#${hash}` : ''}`} className={className} style={style}>{children}</Link>;
 }
 
 interface AgendaItem { id: number; title: string; date: string; images: string[] }
@@ -112,45 +112,27 @@ export function AgendaSection({ code, title }: { code: string; title: string }) 
   );
 }
 
-/** DCC EXPO column: its title and banner (filled from Settings; the "promo" settings, when filled, replace the banner's content). */
+/**
+ * The EXPO slide of the home page. Its content is ONLY what Settings -> Home page -> Banner holds (title, text, button, link, image): an empty title = no slide.
+ * Its colours are the EXPO theme (Settings -> DCC EXPO -> colours), not the site theme.
+ */
 function ExpoColumn() {
-  const { lang, t, href } = useI18n();
+  const { t } = useI18n();
   const { s, loc, img } = useSite();
-  const promoTitle = loc('promo', 'title'), promoText = loc('promo', 'text'), promoButton = loc('promo', 'button');
-  const promoLink = String(s('promo', 'link') ?? '').trim(), promoImage = img('promo', 'image');
-  const hasPromo = !!promoTitle;
-  const expoName = loc('expo', 'name') || 'DCC EXPO';
-  const expoTagline = loc('expo', 'tagline');
-  const expoVenue = loc('expo', 'venue');
-  const expoStart = String(s('expo', 'start_date') ?? ''), expoEnd = String(s('expo', 'end_date') ?? '');
-  const expoDates = expoStart ? (expoEnd && expoEnd !== expoStart ? `${fmtDay(lang, expoStart)} – ${fmtDay(lang, expoEnd)}` : fmtDay(lang, expoStart)) : '';
-  const expoImage = img('expo', 'hero_image');
-  const expoFrom = String(s('expo', 'primary_color') ?? '') || '#4b1d7a', expoAccent = String(s('expo', 'accent_color') ?? '') || '#c9a227';
-  const bannerCls = 'relative flex min-h-[200px] flex-1 flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card';
+  const title = loc('promo', 'title'), text = loc('promo', 'text'), button = loc('promo', 'button');
+  const link = String(s('promo', 'link') ?? '').trim(), image = img('promo', 'image');
+  const from = String(s('expo', 'primary_color') ?? '') || '#4b1d7a', accent = String(s('expo', 'accent_color') ?? '') || '#c9a227';
   return (
     <div className="flex h-full flex-col">
-      <ColumnTitle title={hasPromo ? t('home.promoHeading') : expoName} />
-      {hasPromo ? (
-        <div className={`${bannerCls} bg-gradient-to-br from-secondary to-primary`}>
-          {promoImage && <img src={promoImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
-          <div className="relative">
-            <h3 className="text-2xl font-extrabold leading-tight">{promoTitle}</h3>
-            {promoText && <p className="mt-2 max-w-md text-sm leading-7 text-white/85">{promoText}</p>}
-            {promoLink && promoButton && <SmartLink link={promoLink} className="mt-4 inline-block rounded-full bg-accent px-5 py-2 text-sm font-bold text-secondary transition hover:brightness-110">{promoButton}</SmartLink>}
-          </div>
+      <ColumnTitle title={t('home.promoHeading')} />
+      <div className="relative flex min-h-[200px] flex-1 flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${from}d9)` }}>
+        {image && <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+        <div className="relative">
+          <h3 className="text-2xl font-extrabold leading-tight">{title}</h3>
+          {text && <p className="mt-2 max-w-md text-sm leading-7 text-white/85">{text}</p>}
+          {link && button && <SmartLink link={link} className="mt-4 inline-block rounded-full px-5 py-2 text-sm font-bold transition hover:brightness-110" style={{ backgroundColor: accent, color: from }}>{button}</SmartLink>}
         </div>
-      ) : (
-        <Link href={href('/expo')} className={`${bannerCls} group`} style={{ backgroundImage: `linear-gradient(135deg, ${expoFrom}, ${expoFrom}d9)` }}>
-          {expoImage && <img src={expoImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30 transition duration-500 group-hover:scale-105" />}
-          <div className="relative">
-            <span className="inline-block rounded-full px-3 py-1 text-xs font-bold text-secondary" style={{ backgroundColor: expoAccent }}>{expoDates || t('home.expoSoon')}</span>
-            <h3 className="mt-3 text-3xl font-extrabold leading-tight">{expoName}</h3>
-            {expoTagline && <p className="mt-1 text-base text-white/90">{expoTagline}</p>}
-            {expoVenue && <p className="mt-2 text-sm text-white/75">{expoVenue}</p>}
-            <span className="mt-4 inline-block rounded-full px-5 py-2 text-sm font-bold text-secondary transition group-hover:brightness-110" style={{ backgroundColor: expoAccent }}>{t('home.expoCta')} →</span>
-          </div>
-        </Link>
-      )}
+      </div>
     </div>
   );
 }
@@ -163,8 +145,8 @@ function ExpoColumn() {
 export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
   const { loc, s } = useSite();
   const { hasInfo } = useMedicalInfo();
-  // Settings -> Home page -> Sections: the EXPO / promo banner has its own switch; hidden, the medical card takes the whole row
-  const showExpo = s('promo', 'visible') !== false;
+  // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on; otherwise the medical card takes the whole row
+  const showExpo = !!loc('promo', 'title') && s('promo', 'visible') !== false;
   if (!hasInfo && !showExpo) return null;
   return (
     <section id={`sec-${code}`} className="relative scroll-mt-20">

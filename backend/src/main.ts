@@ -69,7 +69,8 @@ async function bootstrap() {
   const server = app.getHttpServer();
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
-  server.requestTimeout = 120_000;
+  // a big upload may take long on a slow line: the whole request is allowed 30 minutes (Node's default 5 min / the old 2 min cut slow uploads); a request that stops sending is still dropped by the socket timeouts
+  server.requestTimeout = 30 * 60_000;
   new Logger('Bootstrap').log(`API listening on :${port} (prefix /api)`);
 }
 bootstrap();

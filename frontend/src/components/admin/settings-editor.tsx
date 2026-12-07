@@ -163,7 +163,7 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
     const categoryMatch = !categoryFilter || r.category === categoryFilter; // a part filter ("part:...") matches no plain row
     return textMatch && categoryMatch;
   };
-  const isOrderRow = (r: Row) => r.category === 'sections_home' && /_(order|visible)$/.test(r.key);
+  const isOrderRow = (r: Row) => (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) || (r.category === 'promo' && r.key === 'visible'); // the banner's switch is in Sections & order, not in the Banner tab
   const eligibleRows = (rows ?? []).filter((r) =>
     !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab),
   );
@@ -188,7 +188,7 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
     const m = new Map<GroupId, Map<string, Row[]>>();
     for (const r of rows ?? []) {
       if (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) continue;
-      if (isHeroButtonRow(r)) continue;
+      if (isHeroButtonRow(r) || isOrderRow(r)) continue;
       if (r.key === 'page_links' || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;

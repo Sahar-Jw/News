@@ -188,9 +188,16 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     }
     await this.repo.save(s);
     if (s.category === UPLOAD_LIMITS_CATEGORY) await this.loadUploadLimits();
-    if (s.valueType === 'file' && old && old !== s.value) await this.storage.remove(old);
+    if (s.valueType === 'file' && old && old !== s.value) await this.removeFileUnlessShared(old, id);
     await this.audit.log({ category: 'settings', action: 'update', description: `تعديل الإعداد ${s.category}.${s.key}`, actorId: actor.id, entityType: 'site_settings', entityId: id, details: { key: `${s.category}.${s.key}` } });
     return this.present(s);
+  }
+
+  /** Two settings can point at the same picture (e.g. the home EXPO slide image was filled from the EXPO hero image): a file is deleted only when no other setting still uses it. */
+  private async removeFileUnlessShared(path: string | null, exceptId: number) {
+    if (!path) return;
+    const others = await this.repo.createQueryBuilder('s').where('s.valueType = :t AND s.value = :v AND s.id <> :id', { t: 'file', v: path, id: exceptId }).getCount();
+    if (!others) await this.storage.remove(path);
   }
 
   async uploadFile(id: number, file: Express.Multer.File, actor: AuthUser) {
@@ -206,7 +213,7 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
       await this.storage.remove(rel);
       throw e;
     }
-    await this.storage.remove(old);
+    await this.removeFileUnlessShared(old, id);
     await this.audit.log({ category: 'settings', action: 'update.file', description: `تحديث ملف الإعداد ${s.category}.${s.key}`, actorId: actor.id, entityType: 'site_settings', entityId: id });
     return this.present(s);
   }

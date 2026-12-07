@@ -28,6 +28,7 @@ export function fileUrl(p?: string | null): string {
 }
 
 import { endUpload, startUpload, updateUpload } from './upload-progress';
+import { hasEditorImages, resolveEditorImages } from './editor-images';
 
 /** Fired after any successful change made through /admin/*: the site shell (settings, categories) reloads itself. */
 export const SITE_CHANGED = 'site-data-changed';
@@ -183,10 +184,15 @@ function sendWithProgress(url: string, init: { method: string; headers: Record<s
     const xhr = new XMLHttpRequest();
     xhr.open(init.method, url);
     xhr.withCredentials = true;
-    xhr.timeout = 10 * 60 * 1000; // a dead connection must not keep the sender waiting for ever
-    xhr.ontimeout = () => { endUpload(id); reject(new TypeError('timeout')); };
+    // A big file may take as long as it needs: there is NO limit on the whole upload. Only a connection that goes completely silent ends it:
+    // no byte sent for 3 minutes while uploading, no answer for 10 minutes after the last byte (the server is still processing the pictures).
+    let silence: ReturnType<typeof setTimeout> | undefined;
+    const watch = (ms: number) => { clearTimeout(silence); silence = setTimeout(() => xhr.abort(), ms); };
     for (const [k, v] of Object.entries(init.headers)) xhr.setRequestHeader(k, v);
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) updateUpload(id, (e.loaded / e.total) * bytes); };
+    xhr.upload.onprogress = (e) => { watch(3 * 60 * 1000); if (e.lengthComputable) updateUpload(id, (e.loaded / e.total) * bytes); };
+    xhr.upload.onload = () => watch(10 * 60 * 1000);
+    xhr.onloadend = () => clearTimeout(silence);
+    watch(3 * 60 * 1000);
     xhr.onload = () => { endUpload(id); resolve(new Response(xhr.status === 204 || xhr.status === 205 ? null : xhr.responseText, { status: xhr.status || 200, statusText: xhr.statusText })); };
     xhr.onerror = () => { endUpload(id); reject(new TypeError('network')); };
     xhr.onabort = () => { endUpload(id); reject(new TypeError('aborted')); };
@@ -256,10 +262,37 @@ export function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   return p;
 }
 
+/** Pictures that were put into a rich text are uploaded now (at submit), and their temporary browser addresses are replaced by the real ones. */
+async function withEditorImages(opts: ApiOpts): Promise<ApiOpts> {
+  if (!hasEditorImages() || (opts.method ?? 'GET') === 'GET') return opts;
+  const send = async (file: File) => {
+    const form = new FormData();
+    form.set('upload', file);
+    const r = await request<{ url: string }>('/admin/editor-images', { method: 'POST', form });
+    return fileUrl(r.url);
+  };
+  if (opts.form) {
+    let changed = false;
+    const next = new FormData();
+    for (const [k, v] of opts.form.entries()) {
+      if (typeof v === 'string' && v.includes('blob:')) { const r = await resolveEditorImages(v, send); changed ||= r !== v; next.append(k, r); } else next.append(k, v);
+    }
+    return changed ? { ...opts, form: next } : opts;
+  }
+  if (opts.body !== undefined) {
+    const text = JSON.stringify(opts.body);
+    if (!text.includes('blob:')) return opts;
+    const r = await resolveEditorImages(text, send);
+    return r === text ? opts : { ...opts, body: JSON.parse(r) };
+  }
+  return opts;
+}
+
 async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   const headers: Record<string, string> = { 'X-Lang': currentLang() };
   if (opts._key) headers['Idempotency-Key'] = opts._key;
   let body: BodyInit | undefined;
+  if (opts.form || opts.body !== undefined) opts = await withEditorImages(opts); // before the loader / timers: uploading the pictures of a text is part of the save
   if (opts.form) body = opts.form;
   else if (opts.body !== undefined) {
     headers['Content-Type'] = 'application/json';
