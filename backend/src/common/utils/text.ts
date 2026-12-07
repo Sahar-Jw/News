@@ -44,10 +44,10 @@ export function mentionsChamberHead(title: string | null | undefined, subject: s
 }
 
 /** The phrase of the chairman's word card on the home page. */
-const CHAIRMAN_WORD_RE = /كلمة[\s\u00A0]+رئيس[\s\u00A0]+الغرفة/;
+const CHAIRMAN_WORD_RE = /كلمة[\s\u00A0]+رئيس[\s\u00A0]+(?:ال)?غرفة/;
 
 /**
- * True when the news text contains "كلمة رئيس الغرفة" (title, subject or body). Same tolerance as mentionsChamberHead():
+ * True when the news text contains "كلمة رئيس الغرفة" or "كلمة رئيس غرفة" (title, subject or body). Same tolerance as mentionsChamberHead():
  * diacritics / tatweel ignored, any run of spaces counts, HTML tags of the body are removed first.
  * Stored in `news.mentions_chairman_word`, so the chairman's word page never scans the bodies.
  */

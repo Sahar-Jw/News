@@ -430,7 +430,7 @@ export function Navbar() {
 
 const FOOT_LINK = 'transition hover:text-white';
 /** a two-line column takes the whole row on the 2-column layout (small screens); on large screens every column is one grid track (see Footer) */
-const SPAN: Record<number, string> = { 1: '', 2: 'sm:col-span-2' };
+const SPAN: Record<number, string> = { 1: '', 2: 'sm:col-span-2 lg:col-span-1' };
 
 function FootTitle({ children }: { children: React.ReactNode }) {
   return <h4 className="mb-4 flex items-center gap-2 whitespace-nowrap text-base font-bold text-white"><span className="h-4 w-1 shrink-0 rounded-full bg-accent" />{children}</h4>;
@@ -477,7 +477,7 @@ export function Footer() {
         className="relative mx-auto grid max-w-7xl gap-x-8 gap-y-9 px-4 py-10 sm:grid-cols-2 lg:[grid-template-columns:var(--foot-cols)]"
         style={{ ['--foot-cols' as string]: `minmax(min-content,2fr) ${columns.map((g) => `minmax(min-content,${g.columns === 2 ? 2 : 1}fr)`).join(' ')} minmax(min-content,2fr)` }}
       >
-        <FooterBrand className="sm:col-span-2" logo={img('branding', 'logo')} name={siteName} summary={summary} />
+        <FooterBrand className="sm:col-span-2 lg:col-span-1" logo={img('branding', 'logo')} name={siteName} summary={summary} />
         {columns.map((g) => (
           <div key={g.id} className={SPAN[g.columns] ?? SPAN[1]}>
             <FootTitle>{g.title}</FootTitle>
@@ -487,7 +487,7 @@ export function Footer() {
           </div>
         ))}
 
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-1">
           <FootTitle>{loc('footer', 'contact_title') || t('site.contact')}</FootTitle>
           <ul className="space-y-2.5 text-sm text-stone-300">
             {address && <li className="flex items-start gap-2"><ContactIcon name="address" /><span>{address}</span></li>}

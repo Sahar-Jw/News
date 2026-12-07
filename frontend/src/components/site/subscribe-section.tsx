@@ -19,7 +19,7 @@ export function SubscribeSection({ showTopics = false }: { showTopics?: boolean 
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [msg, setMsg] = useState('');
   const [topics, setTopics] = useState<string[]>([...NEWSLETTER_TOPIC_KEYS]);
-  const [pCode, setPCode] = useState('+963');
+  const [pCode, setPCode] = useState('SY');
   const [pLocal, setPLocal] = useState('');
   const [phoneBad, setPhoneBad] = useState(false);
 

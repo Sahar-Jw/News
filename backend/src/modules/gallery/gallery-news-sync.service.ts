@@ -43,7 +43,7 @@ export class GalleryNewsSyncService {
     const album = await this.repo.findOne({ where: { newsId } });
     const extras = toStringArray(album?.extraImages).filter((p) => !own.includes(p));
     const images = [...own, ...extras];
-    if (!album && !own.length) return; // nothing to show yet
+    if (!album && !own.length && !n.youtubeUrl) return; // nothing to show yet (a news with only a YouTube video does get its album: it is listed in the gallery's video tab)
     if (album && !images.length && !n.youtubeUrl) {
       await this.repo.delete({ id: album.id });
       return;

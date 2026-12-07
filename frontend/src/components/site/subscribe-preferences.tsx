@@ -22,10 +22,10 @@ export function SubscriptionManager({ token, onForget, onBad }: { token: string;
   const [topics, setTopics] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [pCode, setPCode] = useState('+963');
+  const [pCode, setPCode] = useState('SY');
   const [pLocal, setPLocal] = useState('');
   const [phoneBad, setPhoneBad] = useState(false);
-  const fillPhone = (full?: string) => { const p = splitPhone(full ?? ''); setPCode(full ? p.code : '+963'); setPLocal(full ? p.local : ''); setPhoneBad(false); };
+  const fillPhone = (full?: string) => { const p = splitPhone(full ?? ''); setPCode(full ? p.code : 'SY'); setPLocal(full ? p.local : ''); setPhoneBad(false); };
 
   useEffect(() => {
     if (!/^[a-f0-9]{48}$/.test(token)) { setState('bad'); onBad?.(); return; }
