@@ -24,11 +24,12 @@ export const groupOf = (category: string): GroupId => SETTING_GROUPS.find((g) =>
  * The Home page has many settings, so its Settings entry is split into tabs - one per part of the page - and everything that belongs to a
  * part sits in ONE tab (the hero slider's slides, its title and its buttons are all in "hero"; the sections' titles and their order are in "sections").
  */
-export type HomeTabId = 'hero' | 'shortcuts' | 'banner' | 'sections';
+export type HomeTabId = 'hero' | 'chairman' | 'shortcuts' | 'banner' | 'sections';
 
 /** the tab of the Home settings a setting belongs to (null = not a home-page setting) */
 export const homeTabOf = (category: string, key: string): HomeTabId | null => {
   if (category === 'hero') return 'hero';
+  if (category === 'chairman') return 'chairman'; // the card next to the hero slider
   if (category === 'promo') return 'banner';
   if (category === 'shortcuts') return 'shortcuts';
   if (category === 'sections_home') {

@@ -30,7 +30,7 @@ const homeTab = (id: HomeTabId, ar: string, en: string): HubTabMeta => ({ key: i
 
 export const HUBS: HubMeta[] = [
   { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، ترتيب الأقسام، الاختصارات والبانر', hintEn: 'Hero slider, section order, shortcuts and banner', icon: '⌂', color: '#0f6b4a', nav: ['/'],
-    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), homeTab('banner', 'البانر الترويجي', 'Promo banner'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
+    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), homeTab('banner', 'البانر الترويجي', 'Promo banner'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
   {
     key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & menu', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية', hintEn: 'Logo, colours, contact details, footer and main menu', icon: '✦', color: '#b8892b',
     tabs: [settings(['identity', 'other']), settings(['uploads'], 'حدود الرفع', 'Upload limits', 'uploads'), { key: 'footer', ar: 'التذييل', en: 'Footer', perms: ['footer.read'] }, { key: 'menu', ar: 'القائمة الرئيسية', en: 'Main menu', perms: ['nav.read'] }],
@@ -85,7 +85,7 @@ export const HUBS: HubMeta[] = [
   { key: 'committees', ar: 'اللجان', en: 'Committees', hintAr: 'اللجان وأعضاؤها ونشاطاتها', hintEn: 'Committees, their members and activities', icon: '☷', color: '#15803d', nav: ['/committees'], tabs: [{ key: 'committees', ar: 'اللجان', en: 'Committees', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }] },
   {
     key: 'media', ar: 'المركز الإعلامي', en: 'Media center', hintAr: 'الأخبار (إضافة وتعديل وحذف حسب الفئة) والألبومات وإعدادات المركز الإعلامي', hintEn: 'News (add, edit, delete by category), albums and media center settings', icon: '✉', color: '#be123c', nav: ['/media'],
-    tabs: [{ key: 'news', ar: 'الأخبار', en: 'News', perms: ['news.read'] }, settings(['media'])],
+    tabs: [{ key: 'news', ar: 'الأخبار', en: 'News', perms: ['news.read'] }, { key: 'video', ar: 'أخبار مصورة', en: 'Video news', perms: ['news.read'] }, settings(['media'])],
   },
   { key: 'gallery', ar: 'معرض الصور', en: 'Image gallery', hintAr: 'الألبومات والصور', hintEn: 'Albums and photos', icon: '▣', color: '#be123c', nav: ['/gallery'], tabs: [{ key: 'gallery', ar: 'الألبومات', en: 'Albums', perms: ['gallery.read'] }] },
   { key: 'occasions', ar: 'المعارض والفعاليات', en: 'Exhibitions & events', hintAr: 'المعارض والفعاليات السابقة', hintEn: 'Previous exhibitions and events', icon: '▦', color: '#be123c', nav: ['/occasions/previous', '/occasions'], tabs: [{ key: 'events', ar: 'المعارض والفعاليات', en: 'Exhibitions & events', perms: ['occasions.read'] }] },

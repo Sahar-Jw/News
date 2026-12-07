@@ -275,6 +275,8 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
       [...slides.entries()].sort((a, b) => a[0] - b[0]).forEach(([n, list]) => out.push(...rowsBlock(`home:hero:slide${n}`, ar ? `الشريحة ${n}` : `Slide ${n}`, list, n === first, ar ? 'الصورة والعنوان والوصف بالعربية والإنجليزية' : 'Picture, title and description in Arabic and English')));
       out.push(...panelBlock('part:hero_buttons'));
       out.push(...rowsBlock('home:hero:title', ar ? 'عنوان قسم الشريط الرئيسي' : 'Hero section title', bySection.get('hero') ?? []));
+    } else if (homeTab === 'chairman') {
+      out.push(...rowsBlock('home:chairman', ar ? 'بطاقة كلمة رئيس الغرفة' : 'Chairman’s word card', rest, true, ar ? 'الصورة والعنوان والوصف، وإظهار البطاقة بجانب الشريط الرئيسي (ربع المساحة). تفتح البطاقة قائمة الأخبار التي تحمل عبارة «كلمة رئيس الغرفة»' : 'Picture, title, description and the switch of the card next to the hero slider (a quarter of the row). It opens the news that contain «كلمة رئيس الغرفة»'));
     } else if (homeTab === 'shortcuts') {
       out.push(...panelBlock('part:shortcuts'));
       out.push(...rowsBlock('home:shortcuts:texts', ar ? 'عنوان القسم ونصوصه' : 'Section title & texts', bySection.get('shortcuts') ?? []));

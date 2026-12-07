@@ -9,10 +9,11 @@ import { fmtDate } from '@/lib/utils';
 import { Center, Spinner } from '@/components/ui/ui';
 import { useSite } from '@/components/site/site-context';
 import { AllNews } from '@/components/site/news-all';
+import { VideoNewsTab } from '@/components/site/video-news-tab';
 import { newsCategoryKeyOf } from '@/lib/news-categories';
 import { NewsFormDialog } from '@/components/admin/news-form';
 
-const TABS = ['news', 'press', 'kit'] as const;
+const TABS = ['news', 'video', 'press', 'kit'] as const;
 type Tab = (typeof TABS)[number];
 interface Paged<T> { data: T[]; meta: { totalPages: number } }
 interface Doc { id: number; title: string; summary: string; docDate: string | null; fileUrl: string | null }
@@ -174,14 +175,16 @@ function ManageBar() {
   const { t, href } = useI18n();
   const { can } = useAuth();
   // a category chip is selected: "add news" is then pinned to that category (it cannot be changed in the form)
-  const cat = useSearchParams().get('category') ?? '';
-  const catKey = newsCategoryKeyOf(cat);
+  const sp = useSearchParams();
+  const onVideo = sp.get('tab') === 'video'; // the video news tab: add / manage pin the category "video"
+  const cat = onVideo ? '' : sp.get('category') ?? '';
+  const catKey = onVideo ? ('video' as const) : newsCategoryKeyOf(cat);
   const [adding, setAdding] = useState(false);
   const chip = 'rounded-full bg-primary px-3 py-1 text-xs font-bold text-white hover:brightness-110';
   const items = [
-    can('news.create') && { key: 'news', onClick: () => setAdding(true), label: `＋ ${t('md.addNews')}` },
-    can('news.read') && { key: 'manage', to: `/admin/settings?page=media&tab=news${cat ? `&cat=${encodeURIComponent(catKey ?? `o:${cat}`)}` : ''}`, label: `✎ ${t('md.manageNews')}` },
-    can('documents.create', 'documents.update') && { key: 'doc', to: '/admin/settings?page=documents&tab=documents', label: `＋ ${t('md.addDoc')}` },
+    can('news.create') && { key: 'news', onClick: () => setAdding(true), label: `＋ ${t(onVideo ? 'vn.add' : 'md.addNews')}` },
+    can('news.read') && { key: 'manage', to: onVideo ? '/admin/settings?page=media&tab=video' : `/admin/settings?page=media&tab=news${cat ? `&cat=${encodeURIComponent(catKey ?? `o:${cat}`)}` : ''}`, label: `✎ ${t(onVideo ? 'vn.manage' : 'md.manageNews')}` },
+    !onVideo && can('documents.create', 'documents.update') && { key: 'doc', to: '/admin/settings?page=documents&tab=documents', label: `＋ ${t('md.addDoc')}` },
     can('settings.update') && { key: 'kit', to: '/admin/settings?page=media&tab=settings', label: `⚙ ${t('md.kitSettings')}` },
   ].filter(Boolean) as { key: string; label: string; to?: string; onClick?: () => void }[];
   if (!items.length) return null;
@@ -221,7 +224,7 @@ function MediaCenter() {
             className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${tab === k ? 'border-primary bg-primary text-white' : 'bg-white text-gray-700 hover:border-primary'}`}>{t(`md.tab.${k}`)}</button>
         ))}
       </div>
-      {tab === 'press' ? <StatementsAndOccasions /> : tab === 'kit' ? <KitTab /> : <AllNews />}
+      {tab === 'press' ? <StatementsAndOccasions /> : tab === 'kit' ? <KitTab /> : tab === 'video' ? <VideoNewsTab /> : <AllNews />}
     </div>
   );
 }
