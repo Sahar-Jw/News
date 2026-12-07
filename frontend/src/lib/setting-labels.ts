@@ -14,7 +14,7 @@ const CATEGORY_AR: Record<string, string> = {
   shortcuts: 'الاختصارات السريعة',
   one_stop: 'النافذة الواحدة',
   training: 'مركز التدريب',
-  promo: 'البانر الترويجي (DCC EXPO)',
+  promo: 'DCC EXPO',
   media: 'المركز الإعلامي',
   uploads: 'حدود رفع الملفات',
   expo: 'DCC EXPO (المعرض)',
@@ -207,10 +207,10 @@ export function keyLabel(category: string, key: string, lang: string): string {
   }
   if (category === 'promo') {
     const p = /^(title|text|button)_(ar|en)$/.exec(base);
-    if (p) return `البانر — ${{ title: 'العنوان', text: 'النص', button: 'نص الزر' }[p[1] as 'title' | 'text' | 'button']}${suffix}`;
-    if (base === 'link') return 'البانر — رابط الزر (مسار داخل الموقع يبدأ بـ / أو رابط كامل)';
-    if (base === 'image') return 'البانر — الصورة (اختياري)';
-    if (key === 'visible') return 'البانر — إظهار بانر DCC EXPO / البانر الترويجي في الصفحة الرئيسية';
+    if (p) return `بانر DCC EXPO — ${{ title: 'العنوان', text: 'النص', button: 'نص الزر' }[p[1] as 'title' | 'text' | 'button']}${suffix}`;
+    if (base === 'link') return 'بانر DCC EXPO — رابط الزر (مسار داخل الموقع يبدأ بـ / أو رابط كامل)';
+    if (base === 'image') return 'بانر DCC EXPO — الصورة (اختياري)';
+    if (key === 'visible') return 'بانر DCC EXPO — إظهار البانر  في الصفحة الرئيسية';
   }
   if (category === 'shortcuts') {
     const s = /^item(\d+)_(title|link)$/.exec(base);

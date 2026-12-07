@@ -197,7 +197,7 @@ function ManageBar({ onChanged }: { onChanged: () => void }) {
   ] : [
     can('news.create') && { key: 'news', onClick: () => setDialog('news'), label: `＋ ${t(onVideo ? 'vn.add' : 'md.addNews')}` },
     can('news.read') && { key: 'manage', to: onVideo ? '/admin/settings?page=media&tab=video' : `/admin/settings?page=media&tab=news${cat ? `&cat=${encodeURIComponent(catKey ?? `o:${cat}`)}` : ''}`, label: `✎ ${t(onVideo ? 'vn.manage' : 'md.manageNews')}` },
-    can('settings.update') && { key: 'kit', to: '/admin/settings?page=media&tab=settings', label: `⚙ ${t('md.kitSettings')}` },
+    can('settings.update') && { key: 'kit', to: '/admin/settings?page=media&tab=kit', label: `⚙ ${t('md.kitSettings')}` },
   ]).filter(Boolean) as { key: string; label: string; to?: string; onClick?: () => void }[];
   if (!items.length) return null;
   const done = () => { setDialog(null); onChanged(); };

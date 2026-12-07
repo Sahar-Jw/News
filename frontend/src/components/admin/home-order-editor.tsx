@@ -17,7 +17,7 @@ interface Item { code: string; orderId?: number; visId?: number; visible: boolea
 const EXTRAS = [
   { code: 'breaking', after: '__top', category: 'sections_home', key: 'breaking_visible', ar: 'شريط الأخبار العاجلة (أعلى الصفحة)', en: 'Breaking news ticker (top of the page)' },
   { code: 'chairman', after: 'hero', category: 'chairman', key: 'visible', ar: 'بطاقة كلمة رئيس الغرفة (بجانب الشريط الرئيسي)', en: 'Chairman’s word card (next to the hero slider)' },
-  { code: 'expo', after: 'medical', category: 'promo', key: 'visible', ar: 'بانر DCC EXPO / البانر الترويجي', en: 'DCC EXPO / promo banner' },
+  { code: 'expo', after: 'medical', category: 'promo', key: 'visible', ar: 'بانر DCC EXPO', en: 'DCC EXPO banner' },
 ] as const;
 
 const asBool = (v: any) => v === true || v === 'true';
