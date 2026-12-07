@@ -14,6 +14,8 @@ import { HeroButtonsEditor } from '@/components/admin/hero-buttons-editor';
 import { MedicalDoctorsEditor } from '@/components/admin/medical-doctors-editor';
 import { HomeOrderEditor } from '@/components/admin/home-order-editor';
 import { PageSelect } from '@/components/admin/page-select';
+import { useChairmanCard } from '@/components/site/chairman-card';
+import { HERO_SIZE, readImageSize } from '@/lib/hero-size';
 
 interface Row { id: number; category: string; key: string; valueType: 'text' | 'number' | 'boolean' | 'url' | 'color' | 'file' | 'json'; value: any; fileUrl?: string }
 const SETTINGS_PAGE_SIZE = 20;
@@ -21,6 +23,8 @@ const SETTINGS_PAGE_SIZE = 20;
 /** a setting that holds a link to a page of the site (promo.link ...): picked from the list of pages, never typed. External accounts (social_*_url, map_url ...) are 'url' settings and stay as they are. */
 const isPageLink = (r: Row) => r.valueType === 'text' && /(^|_)link$/.test(r.key);
 /** the link / text of each hero slide's button: edited in the "Hero slider buttons" panel (a page picker), so the plain rows are not listed */
+/** the picture of a home hero slide: it must have the exact size of the slider (see lib/hero-size.ts) */
+const isHeroImage = (r: { category: string; key: string }) => r.category === 'hero' && /^slide\d+_image$/.test(r.key);
 const isHeroButtonRow = (r: { category: string; key: string }) => r.category === 'hero' && /^slide\d+_(link|button_(ar|en))$/.test(r.key);
 
 const show = (r: Row) => {
@@ -69,6 +73,7 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
   const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
+  const heroShared = useChairmanCard() !== null; // the chairman's word card is shown next to the slider -> the slider has only 3/4 of the row
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const [query, setQuery] = useState('');
@@ -107,11 +112,33 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
   };
 
   /** Checks the chosen file on the spot (type, size) so the reason is shown right here instead of a failed upload. */
-  const chooseFile = (file?: File | null) => {
+  /** The size a hero slide picture must have, and the sentence that says why (depends on whether the chairman's word card shares the row). */
+  const heroRule = (arLang: boolean) => {
+    const need = heroShared ? HERO_SIZE.withCard : HERO_SIZE.full;
+    const size = arLang ? `${need.w}×${need.h} بكسل (العرض × الارتفاع)` : `${need.w}×${need.h} px (width × height)`;
+    const why = heroShared
+      ? (arLang ? 'الشريط الرئيسي يشغل ثلاثة أرباع الصف لأن بطاقة «كلمة رئيس الغرفة» ظاهرة بجانبه' : 'the slider takes three quarters of the row because the “Chairman’s word” card is shown next to it')
+      : (arLang ? 'الشريط الرئيسي يشغل كامل عرض الصف لأن بطاقة «كلمة رئيس الغرفة» مخفية' : 'the slider takes the whole row because the “Chairman’s word” card is hidden');
+    return { need, size, why };
+  };
+
+  /** Checks the chosen file on the spot (type, size, and for a hero slide the exact picture size) so the reason is shown right here instead of a failed upload. */
+  const chooseFile = async (file?: File | null) => {
     if (!file || !edit) return;
     const isIcon = edit.key === 'favicon';
     const okType = IMAGE_TYPES.includes(file.type) || (isIcon && (ICON_TYPES.includes(file.type) || /\.ico$/i.test(file.name)));
-    const problem = !okType ? t(isIcon ? 's.fileTypeIco' : 's.fileType') : file.size === 0 ? t('s.fileEmpty') : file.size > UL.imageBytes ? t('s.fileTooBig') : '';
+    let problem = !okType ? t(isIcon ? 's.fileTypeIco' : 's.fileType') : file.size === 0 ? t('s.fileEmpty') : file.size > UL.imageBytes ? t('s.fileTooBig') : '';
+    if (!problem && isHeroImage(edit)) {
+      const arLang = lang === 'ar';
+      const { need, size, why } = heroRule(arLang);
+      const got = await readImageSize(file);
+      if (!got) problem = arLang ? 'تعذّرت قراءة أبعاد الصورة' : 'The picture size could not be read';
+      else if (got.w !== need.w || got.h !== need.h) {
+        problem = arLang
+          ? `حجم الصورة غير مناسب (${got.w}×${got.h}): ${why}، لذلك يجب أن تكون الصورة ${size} بالضبط.`
+          : `Wrong picture size (${got.w}×${got.h}): ${why}, so the picture must be exactly ${size}.`;
+      }
+    }
     if (problem) { setFileErr(`${file.name}: ${problem}`); setPickerKey((k) => k + 1); return; }
     if (newFileRef.current) URL.revokeObjectURL(newFileRef.current.url);
     setNewFile({ file, url: URL.createObjectURL(file) });
@@ -401,7 +428,8 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
                   </div>
                   {(newFile || (edit.value && !removeSaved)) && <Button type="button" size="sm" variant="danger" disabled={busy} onClick={deleteFile}>{t('app.delete')}</Button>}
                 </div>
-                <FilePicker key={pickerKey} label={t('s.upload')} hint={t('s.imageHint')} accept={edit.key === 'favicon' ? 'image/png,image/jpeg,image/webp,image/gif,.ico' : 'image/png,image/jpeg,image/webp,image/gif'} onChange={(files) => chooseFile(files?.[0])} />
+                {isHeroImage(edit) && (() => { const r = heroRule(lang === 'ar'); return <p className="rounded-lg bg-primary/5 px-3 py-2 text-sm leading-7 text-secondary">{lang === 'ar' ? `الحجم المطلوب لصورة الشريحة: ${r.size} — ${r.why}.` : `Required slide picture size: ${r.size} — ${r.why}.`}</p>; })()}
+                <FilePicker key={pickerKey} label={t('s.upload')} hint={isHeroImage(edit) ? `${t('s.imageHint')} · ${heroRule(lang === 'ar').need.w}×${heroRule(lang === 'ar').need.h}` : t('s.imageHint')} accept={edit.key === 'favicon' ? 'image/png,image/jpeg,image/webp,image/gif,.ico' : 'image/png,image/jpeg,image/webp,image/gif'} onChange={(files) => chooseFile(files?.[0])} />
                 {fileErr && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fileErr}</p>}
               </div>
             ) : isPageLink(edit) ? (

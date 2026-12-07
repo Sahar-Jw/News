@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { cancelUploads, uploadMark } from '@/lib/upload-progress';
 
 export function Spinner({ className }: { className?: string }) {
   const t = useI18n()?.t ?? ((k: string) => k);
@@ -73,6 +74,7 @@ export function Modal({ open, onClose, title, children, wide, brand, closeOnBack
   close.current = onClose;
   useEffect(() => {
     if (!open) return;
+    const uploadsFrom = uploadMark(); // uploads started while this dialog is open belong to it
     const previous = document.activeElement as HTMLElement | null;
     if (!openModals.length) lockedOverflow = document.body.style.overflow;
     openModals.push(titleId);
@@ -91,6 +93,7 @@ export function Modal({ open, onClose, title, children, wide, brand, closeOnBack
     };
     window.addEventListener('keydown', h);
     return () => {
+      cancelUploads(uploadsFrom); // closed (X, Cancel, Esc, outside click) while a file is still being sent: stop sending it
       window.removeEventListener('keydown', h);
       const at = openModals.indexOf(titleId);
       if (at >= 0) openModals.splice(at, 1);

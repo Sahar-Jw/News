@@ -60,7 +60,7 @@ export function DefaultAvatar({ className = '' }: { className?: string }) {
  * so any aspect ratio fills the frame. The parent must be `relative` with a fixed size.
  * With `cover` the picture instead fills the whole frame edge to edge (used by the home hero, which must span the full width).
  */
-export function FitImage({ src, alt = '', cover = false }: { src?: string | null; alt?: string; cover?: boolean }) {
+export function FitImage({ src, alt = '', cover = false, plain = false }: { src?: string | null; alt?: string; cover?: boolean; /** the whole picture on the plain frame colour: no blurred copy at the sides (the home hero) */ plain?: boolean }) {
   if (!src) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/60 to-secondary" aria-hidden>
@@ -70,6 +70,7 @@ export function FitImage({ src, alt = '', cover = false }: { src?: string | null
   }
   const url = fileUrl(src);
   if (cover) return <img src={url} alt={alt} className="absolute inset-0 h-full w-full object-cover object-center" />;
+  if (plain) return <img src={url} alt={alt} className="absolute inset-0 h-full w-full object-contain" />;
   return (
     <>
       <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />

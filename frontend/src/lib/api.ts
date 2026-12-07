@@ -27,7 +27,7 @@ export function fileUrl(p?: string | null): string {
   return API_URL + p.replace(/^\/api/, '');
 }
 
-import { endUpload, startUpload, updateUpload } from './upload-progress';
+import { UploadCancelled, endUpload, startUpload, updateUpload, wasCancelled } from './upload-progress';
 import { hasEditorImages, resolveEditorImages } from './editor-images';
 
 /** Fired after any successful change made through /admin/*: the site shell (settings, categories) reloads itself. */
@@ -180,8 +180,8 @@ function filesSize(form: FormData): number {
 /** fetch() cannot report how much of a request body was sent, so a form with files goes through XMLHttpRequest, which can. The answer is the same Response. */
 function sendWithProgress(url: string, init: { method: string; headers: Record<string, string>; body: FormData }, bytes: number): Promise<Response> {
   return new Promise((resolve, reject) => {
-    const id = startUpload(bytes);
     const xhr = new XMLHttpRequest();
+    const id = startUpload(bytes, () => xhr.abort());
     xhr.open(init.method, url);
     xhr.withCredentials = true;
     // A big file may take as long as it needs: there is NO limit on the whole upload. Only a connection that goes completely silent ends it:
@@ -195,7 +195,7 @@ function sendWithProgress(url: string, init: { method: string; headers: Record<s
     watch(3 * 60 * 1000);
     xhr.onload = () => { endUpload(id); resolve(new Response(xhr.status === 204 || xhr.status === 205 ? null : xhr.responseText, { status: xhr.status || 200, statusText: xhr.statusText })); };
     xhr.onerror = () => { endUpload(id); reject(new TypeError('network')); };
-    xhr.onabort = () => { endUpload(id); reject(new TypeError('aborted')); };
+    xhr.onabort = () => { const byUser = wasCancelled(id); endUpload(id); reject(byUser ? new UploadCancelled() : new TypeError('aborted')); };
     xhr.send(init.body);
   });
 }
@@ -326,6 +326,7 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
       // /auth/* answers 401 by itself (wrong password, nobody signed in): only the other calls mean "your session ended"
       if (!path.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
+    if (e instanceof UploadCancelled) throw new ApiError(499, currentLang() === 'ar' ? 'تم إلغاء رفع الملف' : 'The file upload was cancelled'); // 499: not a lost connection, so the next try is a new one
     if (e instanceof TypeError || (e as { name?: string })?.name === 'AbortError') {
       const write = (opts.method ?? 'GET').toUpperCase() !== 'GET';
       const ar = currentLang() === 'ar';

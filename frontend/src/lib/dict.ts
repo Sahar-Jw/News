@@ -236,6 +236,7 @@ const ar: Record<string, string> = {
   'tr.time': 'الوقت', 'tr.duration': 'مدة الدورة', 'tr.hoursPart': 'ساعات', 'tr.minutesPart': 'دقائق', 'tr.startTime': 'وقت البدء', 'tr.endTime': 'وقت الانتهاء', 'tr.timeHint': 'اختياري. يظهر للزوار بنظام 12 ساعة (ص / م).', 'tr.durationHint': 'مثال: 3 ساعات و30 دقيقة.', 'tr.durationInvalid': 'أدخل ساعات من 0 إلى 2000 ودقائق من 0 إلى 59', 'tr.endTimeBeforeStart': 'وقت الانتهاء يجب أن يكون بعد وقت البدء', 'tr.am': 'ص', 'tr.pm': 'م', 'tr.noTime': '—', 'tr.viewCourse': 'التفاصيل',
   'sub.phone': 'رقم الواتساب (اختياري)', 'sub.phoneHint': 'اكتب رقمك لتصلك الأخبار على واتساب أيضاً. اتركه فارغاً إن لم تُرد ذلك.', 'sub.phoneInvalid': 'رقم الواتساب غير صالح، تأكد من الرمز والرقم', 'sub.country': 'رمز الدولة', 'sub.admPhone': 'واتساب', 'sub.whatsapp': 'الأخبار على واتساب',
   'hero.chairmanMore': 'اقرأ كلمات الرئيس', 'cw.title': 'كلمة رئيس الغرفة', 'cw.empty': 'لا توجد أخبار تحمل عبارة «كلمة رئيس الغرفة» حالياً', 'cw.hint': 'كل الأخبار التي ورد فيها «كلمة رئيس الغرفة»',
+  'up.cancel': 'إلغاء الرفع',
 };
 
 const en: Record<string, string> = {
@@ -467,6 +468,7 @@ const en: Record<string, string> = {
   'tr.time': 'Time', 'tr.duration': 'Course duration', 'tr.hoursPart': 'Hours', 'tr.minutesPart': 'Minutes', 'tr.startTime': 'Start time', 'tr.endTime': 'End time', 'tr.timeHint': 'Optional. Visitors see it on a 12-hour clock (AM / PM).', 'tr.durationHint': 'Example: 3 hours and 30 minutes.', 'tr.durationInvalid': 'Enter hours from 0 to 2000 and minutes from 0 to 59', 'tr.endTimeBeforeStart': 'The end time must be after the start time', 'tr.am': 'AM', 'tr.pm': 'PM', 'tr.noTime': '—', 'tr.viewCourse': 'Details',
   'sub.phone': 'WhatsApp number (optional)', 'sub.phoneHint': 'Add your number to get the news on WhatsApp too. Leave it empty if you do not want that.', 'sub.phoneInvalid': 'The WhatsApp number is not valid: check the code and the number', 'sub.country': 'Country code', 'sub.admPhone': 'WhatsApp', 'sub.whatsapp': 'News on WhatsApp',
   'hero.chairmanMore': 'Read the chairman’s words', 'cw.title': 'Chairman’s word', 'cw.empty': 'No news contains “Chairman’s word” (كلمة رئيس الغرفة) yet', 'cw.hint': 'Every news item that contains “كلمة رئيس الغرفة”',
+  'up.cancel': 'Cancel upload',
 };
 
 export const DICT: Record<string, Record<string, string>> = { ar, en };

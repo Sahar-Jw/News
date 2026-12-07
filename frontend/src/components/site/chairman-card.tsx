@@ -12,7 +12,8 @@ export interface ChairmanCardData { image: string; title: string; description: s
  */
 export function useChairmanCard(): ChairmanCardData | null {
   const { s, loc, img } = useSite();
-  if (s('chairman', 'visible') === false) return null;
+  const on = s('chairman', 'visible');
+  if (on === false || on === 'false' || on === 0 || on === '0') return null;
   const image = img('chairman', 'image');
   const title = loc('chairman', 'title');
   const description = loc('chairman', 'description');
