@@ -210,6 +210,7 @@ export function keyLabel(category: string, key: string, lang: string): string {
     if (p) return `البانر — ${{ title: 'العنوان', text: 'النص', button: 'نص الزر' }[p[1] as 'title' | 'text' | 'button']}${suffix}`;
     if (base === 'link') return 'البانر — رابط الزر (مسار داخل الموقع يبدأ بـ / أو رابط كامل)';
     if (base === 'image') return 'البانر — الصورة (اختياري)';
+    if (key === 'visible') return 'البانر — إظهار بانر DCC EXPO / البانر الترويجي في الصفحة الرئيسية';
   }
   if (category === 'shortcuts') {
     const s = /^item(\d+)_(title|link)$/.exec(base);

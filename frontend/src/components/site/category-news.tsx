@@ -34,7 +34,7 @@ export function CategoryNews({ category, limit = 3, className = '' }: { category
         <h2 className="border-s-4 border-accent ps-3 text-xl font-extrabold text-secondary">{label}</h2>
         <div className="flex items-center gap-3">
           {mayAdd && <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-white hover:brightness-110">＋ {t('md.addNews')}</button>}
-          {items.length > 0 && <MoreLink href={href(`/media?category=${encodeURIComponent(label)}`)} className="!px-4 !py-1.5">{t('cn.all')}</MoreLink>}
+          {items.length > 0 && <MoreLink href={href(`/media?category=${encodeURIComponent(label)}`)}>{t('cn.all')}</MoreLink>}
         </div>
       </div>
       {items.length > 0 ? <div className="grid gap-5 lg:grid-cols-2">{items.map((n) => <NewsCard key={n.id} n={n} />)}</div> : <p className="text-sm text-gray-500">{t('site.noNews')}</p>}

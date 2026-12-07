@@ -13,7 +13,7 @@ import { RequirePerm } from '@/components/admin/guard';
 type Row = DocRow;
 
 /** Decisions, circulars and library files. Each record needs a PDF, pictures, or both (at least one). */
-export function DocumentsAdmin({ kind }: { kind?: 'library' } = {}) {
+export function DocumentsAdmin({ kind }: { kind?: 'library' | 'press' } = {}) {
   const { t, href } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
@@ -47,7 +47,7 @@ export function DocumentsAdmin({ kind }: { kind?: 'library' } = {}) {
 
   return (
     <RequirePerm any={['documents.read']}>
-      <h1 className="mb-4 text-2xl font-bold">{t(kind ? 'adm.library' : 'adm.documents')}</h1>
+      <h1 className="mb-4 text-2xl font-bold">{t(kind === 'press' ? 'doc.kind.press' : kind ? 'adm.library' : 'adm.documents')}</h1>
       <DataTable<Row>
         endpoint="/admin/documents"
         filters={[visibleFilter(t)]}
@@ -72,5 +72,26 @@ export function DocumentsAdmin({ kind }: { kind?: 'library' } = {}) {
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>{t('app.cancel')}</Button><Button type="button" variant="danger" onClick={remove}>{t('app.delete')}</Button></div>
       </Modal>
     </RequirePerm>
+  );
+}
+
+/**
+ * Media center -> "Statements & occasions" tab: the official statements shown in that tab of the public media center (documents of the kind
+ * "press"; a new one here is always a statement). The occasions have their own settings pages (Exhibitions & events, Chamber agenda): shortcuts to them sit on top.
+ */
+export function PressAdmin() {
+  const { lang, href } = useI18n();
+  const { can } = useAuth();
+  const ar = lang === 'ar';
+  const chip = 'rounded-full border border-primary/30 bg-white px-4 py-1.5 text-sm font-bold text-primary transition hover:border-primary hover:bg-primary hover:text-white';
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 text-sm">
+        <span className="font-semibold text-gray-700">{ar ? 'المناسبات تُدار من صفحاتها:' : 'Occasions are managed in their own pages:'}</span>
+        {can('occasions.read') && <Link href={href('/admin/settings?page=occasions&tab=events')} className={chip}>{ar ? 'المعارض والفعاليات' : 'Exhibitions & events'}</Link>}
+        {can('occasions.read') && <Link href={href('/admin/settings?page=agenda&tab=events')} className={chip}>{ar ? 'أجندة الغرفة' : 'Chamber agenda'}</Link>}
+      </div>
+      <DocumentsAdmin kind="press" />
+    </>
   );
 }

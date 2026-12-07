@@ -1,4 +1,5 @@
 'use client';
+import { PageSelect } from '@/components/admin/page-select';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -246,7 +247,7 @@ export function NavAdmin() {
                         </div>
                         {it.custom ? (
                           <div>
-                            <input value={it.url} disabled={!edit} dir="ltr" maxLength={500} placeholder="/news  |  https://example.com" aria-label={ar ? 'الرابط' : 'Link address'} onChange={(e) => setI(g.uid, it.uid, { url: e.target.value })} className={`${inputCls} ${uProblem ? 'border-red-400' : ''}`} />
+                            {edit ? <PageSelect allowCustom label={ar ? 'الصفحة' : 'Page'} value={it.url === '/' && !it.titleAr.trim() ? '' : it.url} onChange={(v) => setI(g.uid, it.uid, { url: v })} /> : <p dir="ltr" className="truncate rounded-lg bg-gray-50 px-3 py-1.5 text-start text-xs text-gray-500">{it.url}</p>}
                             {uProblem && <span className="mt-1 block text-xs text-red-600">{uProblem}</span>}
                             <label className="mt-2 flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" disabled={!edit} checked={it.newTab} onChange={(e) => setI(g.uid, it.uid, { newTab: e.target.checked })} />{ar ? 'فتح في تبويب جديد' : 'Open in a new tab'}</label>
                           </div>

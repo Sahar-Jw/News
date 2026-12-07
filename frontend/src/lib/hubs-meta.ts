@@ -85,7 +85,7 @@ export const HUBS: HubMeta[] = [
   { key: 'committees', ar: 'اللجان', en: 'Committees', hintAr: 'اللجان وأعضاؤها ونشاطاتها', hintEn: 'Committees, their members and activities', icon: '☷', color: '#15803d', nav: ['/committees'], tabs: [{ key: 'committees', ar: 'اللجان', en: 'Committees', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }] },
   {
     key: 'media', ar: 'المركز الإعلامي', en: 'Media center', hintAr: 'الأخبار (إضافة وتعديل وحذف حسب الفئة) والألبومات وإعدادات المركز الإعلامي', hintEn: 'News (add, edit, delete by category), albums and media center settings', icon: '✉', color: '#be123c', nav: ['/media'],
-    tabs: [{ key: 'news', ar: 'الأخبار', en: 'News', perms: ['news.read'] }, { key: 'video', ar: 'أخبار مصورة', en: 'Video news', perms: ['news.read'] }, settings(['media'])],
+    tabs: [{ key: 'news', ar: 'الأخبار', en: 'News', perms: ['news.read'] }, { key: 'video', ar: 'أخبار مصورة', en: 'Video news', perms: ['news.read'] }, { key: 'press', ar: 'بيانات ومناسبات', en: 'Statements & occasions', perms: ['documents.read'] }, settings(['media'])],
   },
   { key: 'gallery', ar: 'معرض الصور', en: 'Image gallery', hintAr: 'الألبومات والصور', hintEn: 'Albums and photos', icon: '▣', color: '#be123c', nav: ['/gallery'], tabs: [{ key: 'gallery', ar: 'الألبومات', en: 'Albums', perms: ['gallery.read'] }] },
   { key: 'occasions', ar: 'المعارض والفعاليات', en: 'Exhibitions & events', hintAr: 'المعارض والفعاليات السابقة', hintEn: 'Previous exhibitions and events', icon: '▦', color: '#be123c', nav: ['/occasions/previous', '/occasions'], tabs: [{ key: 'events', ar: 'المعارض والفعاليات', en: 'Exhibitions & events', perms: ['occasions.read'] }] },

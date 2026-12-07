@@ -23,6 +23,25 @@ const EXTRA_PAGES: PageOption[] = [
   { url: '/occasions', titleAr: 'المعارض والفعاليات', titleEn: 'Exhibitions & events', group: null },
   { url: '/contact', titleAr: 'اتصل بنا', titleEn: 'Contact us', group: null },
   { url: '/subscribe', titleAr: 'الاشتراك في النشرة البريدية', titleEn: 'Newsletter subscription', group: null },
+  // pages that may not be in the main menu (or were renamed there): always available in every page picker
+  { url: '/media', titleAr: 'المركز الإعلامي', titleEn: 'Media center', group: null },
+  { url: '/media?tab=press', titleAr: 'المركز الإعلامي — بيانات ومناسبات', titleEn: 'Media center — Statements & occasions', group: null },
+  { url: '/media?tab=video', titleAr: 'المركز الإعلامي — أخبار مصورة', titleEn: 'Media center — Video news', group: null },
+  { url: '/documents', titleAr: 'القرارات والتعاميم', titleEn: 'Decisions & circulars', group: null },
+  { url: '/library', titleAr: 'المكتبة والأرشيف الرقمي', titleEn: 'Library & digital archive', group: null },
+  { url: '/chairman-word', titleAr: 'كلمة رئيس الغرفة', titleEn: 'Chairman’s word', group: null },
+  { url: '/gallery', titleAr: 'معرض الصور', titleEn: 'Image gallery', group: null },
+  { url: '/committees', titleAr: 'اللجان', titleEn: 'Committees', group: null },
+  { url: '/committees/women', titleAr: 'لجنة سيدات الأعمال', titleEn: 'Women Business Committee', group: null },
+  { url: '/board', titleAr: 'مجلس الإدارة', titleEn: 'Board', group: null },
+  { url: '/training', titleAr: 'مركز التدريب', titleEn: 'Training center', group: null },
+  { url: '/incubator', titleAr: 'حاضنة الأعمال', titleEn: 'Business incubator', group: null },
+  { url: '/one-stop', titleAr: 'النافذة الواحدة', titleEn: 'One-stop shop', group: null },
+  { url: '/membership', titleAr: 'الانتساب', titleEn: 'Membership', group: null },
+  { url: '/medical', titleAr: 'المركز الطبي', titleEn: 'Medical center', group: null },
+  { url: '/faq', titleAr: 'الأسئلة الشائعة', titleEn: 'FAQ', group: null },
+  { url: '/get2trade', titleAr: 'غيت تو تريد', titleEn: 'Get2Trade', group: null },
+  { url: '/expo', titleAr: 'DCC EXPO', titleEn: 'DCC EXPO', group: null },
 ];
 
 export interface PageOption { url: string; titleAr: string; titleEn: string; group: { ar: string; en: string } | null }

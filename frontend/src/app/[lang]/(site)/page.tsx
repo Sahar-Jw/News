@@ -86,7 +86,7 @@ export default function HomePage() {
 
   return (
     <>
-      <BreakingTicker items={home.breaking} />
+      {sh.breaking_visible !== false && <BreakingTicker items={home.breaking} />}
       {sections.slice(0, middle)}
       <AdMiddle />
       {sections.slice(middle)}

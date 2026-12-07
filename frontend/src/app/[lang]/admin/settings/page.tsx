@@ -17,7 +17,7 @@ import { CommitteesAdmin } from '@/components/admin/committees-admin';
 import { CoursesAdmin } from '@/components/admin/courses-admin';
 import { CustomersAdmin } from '@/components/admin/customers-admin';
 import { DatesDashboard } from '@/components/admin/dates-dashboard';
-import { DocumentsAdmin } from '@/components/admin/documents-admin';
+import { DocumentsAdmin, PressAdmin } from '@/components/admin/documents-admin';
 import { ExpoAdmin } from '@/components/admin/expo-admin';
 import { ExpoSettingsAdmin } from '@/components/admin/expo-settings-admin';
 import { FaqsAdmin } from '@/components/admin/faqs-admin';
@@ -54,7 +54,7 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   'get2trade.bookings': () => <FormSubmissionsAdmin slugs={['get2trade-booking', 'get2trade-inquiry']} />, 'get2trade.spaces': () => <G2tSpaces />, 'get2trade.packages': () => <G2tPackages />, 'get2trade.content': () => <G2tContent />,
   'services.services': () => <ServicesAdmin />, 'services.hours': () => <ScheduleAdmin />, 'services.dates': () => <AppointmentsAdmin />, 'services.dashboard': () => <DatesDashboard />, 'services.customers': () => <CustomersAdmin />,
   'documents.documents': () => <DocumentsAdmin />, 'library.library': () => <DocumentsAdmin kind="library" />, 'board.board': () => <BoardAdmin />, 'committees.committees': () => <CommitteesAdmin kind="sector" />,
-  'media.news': () => <MediaNewsAdmin />, 'media.video': () => <VideoNewsAdmin />, 'gallery.gallery': () => <GalleryAdmin />,
+  'media.news': () => <MediaNewsAdmin />, 'media.press': () => <PressAdmin />, 'media.video': () => <VideoNewsAdmin />, 'gallery.gallery': () => <GalleryAdmin />,
   'occasions.events': () => <OccasionsAdmin view="events" />, 'agenda.events': () => <OccasionsAdmin view="agenda" />,
   'women.content': () => <CommitteesAdmin kind="women" />,
   'women.roles': () => <MemberRolesAdmin scope="women" />, 'board.positions': () => <MemberRolesAdmin scope="board" />, 'committees.roles': () => <MemberRolesAdmin scope="committee" />,

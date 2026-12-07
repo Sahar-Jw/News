@@ -348,7 +348,8 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('promo', 'title_ar', 'text'), s('promo', 'title_en', 'text'),
   s('promo', 'text_ar', 'text'), s('promo', 'text_en', 'text'),
   s('promo', 'button_ar', 'text'), s('promo', 'button_en', 'text'),
-  s('promo', 'link', 'text'), s('promo', 'image', 'file'),
+  s('promo', 'link', 'text'), s('promo', 'image', 'file'), s('promo', 'visible', 'boolean', 'true'),
+  s('sections_home', 'breaking_visible', 'boolean', 'true'), // show / hide the breaking-news ticker
   // chairman's word card next to the hero slider (it takes a quarter of the slider's row and opens the list of the news that contain "كلمة رئيس الغرفة")
   s('chairman', 'visible', 'boolean', 'true'), s('chairman', 'image', 'file'),
   s('chairman', 'title_ar', 'text', 'كلمة رئيس الغرفة'), s('chairman', 'title_en', 'text', "Chairman's word"),

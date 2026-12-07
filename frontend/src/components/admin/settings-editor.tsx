@@ -13,9 +13,15 @@ import { ShortcutsEditor } from '@/components/admin/shortcuts-editor';
 import { HeroButtonsEditor } from '@/components/admin/hero-buttons-editor';
 import { MedicalDoctorsEditor } from '@/components/admin/medical-doctors-editor';
 import { HomeOrderEditor } from '@/components/admin/home-order-editor';
+import { PageSelect } from '@/components/admin/page-select';
 
 interface Row { id: number; category: string; key: string; valueType: 'text' | 'number' | 'boolean' | 'url' | 'color' | 'file' | 'json'; value: any; fileUrl?: string }
 const SETTINGS_PAGE_SIZE = 20;
+
+/** a setting that holds a link to a page of the site (promo.link ...): picked from the list of pages, never typed. External accounts (social_*_url, map_url ...) are 'url' settings and stay as they are. */
+const isPageLink = (r: Row) => r.valueType === 'text' && /(^|_)link$/.test(r.key);
+/** the link / text of each hero slide's button: edited in the "Hero slider buttons" panel (a page picker), so the plain rows are not listed */
+const isHeroButtonRow = (r: { category: string; key: string }) => r.category === 'hero' && /^slide\d+_(link|button_(ar|en))$/.test(r.key);
 
 const show = (r: Row) => {
   if (r.value === null || r.value === '') return '—';
@@ -159,7 +165,7 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
   };
   const isOrderRow = (r: Row) => r.category === 'sections_home' && /_(order|visible)$/.test(r.key);
   const eligibleRows = (rows ?? []).filter((r) =>
-    !isOrderRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab),
+    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
   const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => (homeTab ? p.tab === homeTab : !only || only.includes(p.group))) : [];
@@ -182,6 +188,7 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
     const m = new Map<GroupId, Map<string, Row[]>>();
     for (const r of rows ?? []) {
       if (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) continue;
+      if (isHeroButtonRow(r)) continue;
       if (r.key === 'page_links' || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
@@ -397,6 +404,8 @@ export function SettingsEditor({ groups: only, homeTab }: { groups?: GroupId[]; 
                 <FilePicker key={pickerKey} label={t('s.upload')} hint={t('s.imageHint')} accept={edit.key === 'favicon' ? 'image/png,image/jpeg,image/webp,image/gif,.ico' : 'image/png,image/jpeg,image/webp,image/gif'} onChange={(files) => chooseFile(files?.[0])} />
                 {fileErr && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fileErr}</p>}
               </div>
+            ) : isPageLink(edit) ? (
+              <PageSelect label={keyLabel(edit.category, edit.key, lang)} value={String(val ?? '')} onChange={setVal} />
             ) : edit.valueType === 'json' || edit.valueType === 'text' ? (
               <textarea rows={edit.valueType === 'json' ? 10 : 4} dir={edit.valueType === 'json' ? 'ltr' : undefined} className={`${inputCls} ${edit.valueType === 'json' ? 'font-mono text-xs' : ''}`} value={val ?? ''} onChange={(e) => setVal(e.target.value)} />
             ) : (

@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { fmtDate, fmtDay } from '@/lib/utils';
 import { womenPageHref } from '@/lib/women-menu';
 import { useSite } from '@/components/site/site-context';
+import { MoreLink } from '@/components/site/more-link';
 import { useMemberRoles } from '@/lib/member-roles';
 import { ContactForm } from '@/components/site/contact-form';
 import { ContactIcon, SocialIcon } from '@/components/site/icons';
@@ -279,20 +280,20 @@ function Home({ c, open }: { c: CommitteeData; open: Open }) {
         </div>
       )}
 
-      {initiatives.length > 0 && <section><Heading action={<Link href={href(womenPageHref('initiatives'))} className="text-sm font-bold text-primary hover:underline">{tr('كل المبادرات', 'All initiatives')} ←</Link>}>{tr('أحدث المبادرات والمشاريع', 'Latest initiatives & projects')}</Heading>
+      {initiatives.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('initiatives'))}>{tr('كل المبادرات', 'All initiatives')}</MoreLink>}>{tr('أحدث المبادرات والمشاريع', 'Latest initiatives & projects')}</Heading>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{initiatives.slice(0, 3).map((a) => <ActCard key={a.id} a={a} showType={false} />)}</div></section>}
 
-      {comingUp.length > 0 && <section><Heading action={<Link href={href(womenPageHref('activities'))} className="text-sm font-bold text-primary hover:underline">{tr('كل الأنشطة', 'All activities')} ←</Link>}>{tr('الأنشطة القادمة', 'Coming up')}</Heading>
+      {comingUp.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('activities'))}>{tr('كل الأنشطة', 'All activities')}</MoreLink>}>{tr('الأنشطة القادمة', 'Coming up')}</Heading>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{comingUp.slice(0, 3).map((a) => <ActCard key={a.id} a={a} />)}</div></section>}
 
-      {stories.length > 0 && <section><Heading action={<Link href={href(womenPageHref('success'))} className="text-sm font-bold text-primary hover:underline">{tr('كل القصص', 'All stories')} ←</Link>}>{tr('قصص نجاح', 'Success stories')}</Heading>
+      {stories.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('success'))}>{tr('كل القصص', 'All stories')}</MoreLink>}>{tr('قصص نجاح', 'Success stories')}</Heading>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{stories.slice(0, 3).map((a) => <ActCard key={a.id} a={a} showType={false} />)}</div></section>}
 
-      {c.news.length > 0 && <section><Heading action={<Link href={href(womenPageHref('news'))} className="text-sm font-bold text-primary hover:underline">{tr('كل الأخبار', 'All news')} ←</Link>}>{tr('آخر الأخبار', 'Latest news')}</Heading><NewsGrid items={c.news} limit={3} /></section>}
+      {c.news.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('news'))}>{tr('كل الأخبار', 'All news')}</MoreLink>}>{tr('آخر الأخبار', 'Latest news')}</Heading><NewsGrid items={c.news} limit={3} /></section>}
 
       {leader && <Box className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-start"><div className="w-40 shrink-0"><PersonCard m={leader} /></div>
         <div><h2 className="text-lg font-extrabold text-secondary">{tr('رئيسة اللجنة', 'Committee chair')}</h2>{leader.title && <p className="mt-1 text-sm leading-7 text-ink/80">{leader.title}</p>}
-          <Link href={href(womenPageHref('organization'))} className="mt-2 inline-block text-sm font-bold text-primary hover:underline">{tr('الهيكلية التنظيمية', 'The structure')} ←</Link></div></Box>}
+          <MoreLink href={href(womenPageHref('organization'))} className="mt-3">{tr('الهيكلية التنظيمية', 'The structure')}</MoreLink></div></Box>}
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary p-5 text-white shadow-card">
         <div><h2 className="text-lg font-extrabold">{tr('هل لديكِ مشروع أو سؤال؟', 'Have a project or a question?')}</h2><p className="text-sm text-white/80">{tr('تواصلي مع لجنة سيدات الأعمال', 'Get in touch with the committee')}</p></div>

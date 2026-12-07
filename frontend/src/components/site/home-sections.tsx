@@ -161,19 +161,22 @@ function ExpoColumn() {
  * simply takes the whole row.
  */
 export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
-  const { loc } = useSite();
+  const { loc, s } = useSite();
   const { hasInfo } = useMedicalInfo();
+  // Settings -> Home page -> Sections: the EXPO / promo banner has its own switch; hidden, the medical card takes the whole row
+  const showExpo = s('promo', 'visible') !== false;
+  if (!hasInfo && !showExpo) return null;
   return (
     <section id={`sec-${code}`} className="relative scroll-mt-20">
       <div className="relative mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <Reveal className={`grid items-stretch gap-8 ${hasInfo ? 'lg:grid-cols-2' : ''}`}>
+        <Reveal className={`grid items-stretch gap-8 ${hasInfo && showExpo ? 'lg:grid-cols-2' : ''}`}>
           {hasInfo && (
             <div className="flex h-full flex-col">
               <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
               <div className="flex-1"><MedicalHomeCard /></div>
             </div>
           )}
-          <ExpoColumn />
+          {showExpo && <ExpoColumn />}
         </Reveal>
       </div>
     </section>
