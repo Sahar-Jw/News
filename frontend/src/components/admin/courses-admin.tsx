@@ -97,7 +97,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
   const pickImage = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErrors((e) => ({ ...e, image: t('tr.imageType') }));
-    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: `Image ≤ ${UL.imageMb}MB` }));
+    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: t('ul.imageBig') }));
     setErrors((e) => ({ ...e, image: undefined }));
     setImage(f);
   };
@@ -217,7 +217,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
               <label className="flex items-center gap-2"><input type="checkbox" checked={draft.registrationClosed} onChange={(e) => up({ registrationClosed: e.target.checked })} />{t('tr.closeReg')}</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
             </div>
-            <Field label={t('tr.image')} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} /></Field>
+            <Field label={t('tr.image')} hint={t('ul.imageHint')} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} /></Field>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               {image && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{image.name}</span>}
               {!image && draft.imageUrl && !draft.removeImage && <img src={fileUrl(draft.imageUrl)} alt="" className="h-16 w-24 rounded object-cover" />}

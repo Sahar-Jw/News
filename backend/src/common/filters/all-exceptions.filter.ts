@@ -3,6 +3,7 @@ import { Response } from 'express';
 import { QueryFailedError } from 'typeorm';
 import { localizeAny } from '../i18n/messages';
 import { requestLang } from '../i18n/request-lang';
+import { uploadLimits } from '../upload-limits';
 
 const DB_DOWN_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENOTFOUND', 'EPIPE', '57P01', '57P02', '57P03', '53300', '08000', '08001', '08003', '08004', '08006']);
 const DB_DOWN_TEXT = /not yet accepting connections|database system is (starting up|shutting down|in recovery)|connection terminated|terminating connection|connection refused|timeout exceeded when trying to connect|server closed the connection|too many clients/i;
@@ -12,6 +13,28 @@ export function isDatabaseDown(e: any): boolean {
   if (!e) return false;
   const list = [e, e.driverError, ...(Array.isArray(e.errors) ? e.errors : [])];
   return list.some((x) => x && (DB_DOWN_CODES.has(String(x.code)) || DB_DOWN_TEXT.test(String(x.message ?? ''))));
+}
+
+
+/** The text of an upload refused by the multipart parser (multer / Nest answer in English: "File too large"), in the language of the request and with the limits in force. */
+function uploadMessage(code: 'size' | 'count' | 'field' | 'other', lang: 'ar' | 'en'): string {
+  const img = uploadLimits.imageMb;
+  const pdf = uploadLimits.pdfMb;
+  if (code === 'size') return lang === 'en' ? `The file exceeds the allowed size (pictures up to ${img} MB, PDF up to ${pdf} MB)` : `حجم الملف يتجاوز الحد المسموح (الصور حتى ${img} ميغابايت، وملفات PDF حتى ${pdf} ميغابايت)`;
+  if (code === 'count') return lang === 'en' ? 'The number of files exceeds the allowed limit' : 'عدد الملفات يتجاوز الحد المسموح';
+  if (code === 'field') return lang === 'en' ? 'Unexpected file field' : 'حقل الملف غير متوقع';
+  return lang === 'en' ? 'The uploaded file is invalid' : 'الملف المرفوع غير صالح';
+}
+
+/** Nest turns multer errors into HttpExceptions that carry multer's English text: recognise them by that text. */
+function multerCode(message: unknown): 'size' | 'count' | 'field' | 'other' | null {
+  const m = Array.isArray(message) ? message[0] : message;
+  if (typeof m !== 'string') return null;
+  if (/^File too large$/i.test(m)) return 'size';
+  if (/^Too many (files|parts)$/i.test(m)) return 'count';
+  if (/^Unexpected field/i.test(m)) return 'field';
+  if (/^(Multipart:|Field (value|name) too long|Too many fields|Malformed part header|Unexpected end of form)/i.test(m)) return 'other';
+  return null;
 }
 
 /** Unified error body; never leaks internals or filesystem paths (SRS 21). */
@@ -67,10 +90,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error(`${req.method} ${req.originalUrl}`, exception?.stack ?? String(exception));
     }
 
+    const lang = requestLang(req);
+    const mc = status === 413 || status === 400 ? multerCode(message) : null;
+    if (mc) message = uploadMessage(mc, lang);
+    else if (exception?.name === 'MulterError' && status === 413) message = uploadMessage('size', lang);
+
     if (status === 429) message = 'تم تجاوز عدد المحاولات المسموح، حاول لاحقاً';
 
     // every message above is written in Arabic; English clients (X-Lang: en) get the English text
-    message = localizeAny(message, requestLang(req));
+    message = localizeAny(message, lang);
 
     res.status(status).json({ statusCode: status, error, message, timestamp: new Date().toISOString() });
   }

@@ -31,7 +31,7 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
   const pick = (f: File | undefined) => {
     if (!f) return;
     if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return toast(t('doc.pdfOnly'), 'err');
-    if (f.size > UL.pdfBytes) return toast(`PDF ≤ ${UL.pdfMb}MB`, 'err');
+    if (f.size > UL.pdfBytes) return toast(t('ul.pdfBig'), 'err');
     setPdf(f);
   };
 

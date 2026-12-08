@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { uploadLimits } from '../../common/upload-limits';
+import { perRequest, uploadLimits } from '../../common/upload-limits';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { randomBytes } from 'crypto';
 import { Response } from 'express';
@@ -25,7 +25,7 @@ const upload = () =>
       { name: 'images', maxCount: MAX_FILES_PER_UPLOAD },
       { name: 'pdf', maxCount: HARD_PDFS_PER_UPLOAD },
     ],
-    { storage: memoryStorage(), defParamCharset: 'utf8', limits: { get fileSize() { return uploadLimits.maxBytes; }, files: MAX_FILES_PER_UPLOAD + HARD_PDFS_PER_UPLOAD, fieldSize: 2 * 1024 * 1024 } },
+    { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.maxBytes, files: MAX_FILES_PER_UPLOAD + HARD_PDFS_PER_UPLOAD, fieldSize: 2 * 1024 * 1024 })) },
   );
 
 const cols = (ar: boolean): ExportColumn[] => [

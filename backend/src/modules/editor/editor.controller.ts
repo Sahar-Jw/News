@@ -3,11 +3,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { NEWS_CREATE_PERMISSIONS, NEWS_UPDATE_PERMISSIONS, PERM } from '../../common/constants';
 import { Permissions } from '../../common/decorators';
-import { uploadLimits } from '../../common/upload-limits';
+import { perRequest, uploadLimits } from '../../common/upload-limits';
 import { FileStorageService } from '../files/file-storage.service';
 
 /** one picture in the multipart field "upload" (the name the rich text editor sends) */
-const upload = () => FileInterceptor('upload', { storage: memoryStorage(), defParamCharset: 'utf8', limits: { get fileSize() { return uploadLimits.imageBytes; }, files: 1, fieldSize: 1024 } });
+const upload = () => FileInterceptor('upload', { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.imageBytes, files: 1, fieldSize: 1024 })) });
 
 /**
  * Pictures placed INSIDE a rich text (news body, page text, women committee news ...). The editor uploads the picture here the moment

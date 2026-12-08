@@ -120,7 +120,7 @@ function Spaces() {
   const pickImage = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErrors((e) => ({ ...e, image: t('gt.a.imageType') }));
-    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: `Image ≤ ${UL.imageMb}MB` }));
+    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: t('ul.imageBig') }));
     setErrors((e) => ({ ...e, image: undefined }));
     setImage(f);
   };
@@ -186,7 +186,7 @@ function Spaces() {
               <Field label={t('gt.a.area')} error={errors.areaSqm}><input inputMode="numeric" dir="ltr" aria-invalid={!!errors.areaSqm} className={cls(errors.areaSqm)} value={draft.areaSqm} onChange={(e) => up({ areaSqm: e.target.value })} /></Field>
               <Field label={t('gt.a.order')} error={errors.sortOrder}><input inputMode="numeric" dir="ltr" aria-invalid={!!errors.sortOrder} className={cls(errors.sortOrder)} value={draft.sortOrder} onChange={(e) => up({ sortOrder: e.target.value })} /></Field>
             </div>
-            <Field label={t('gt.a.image')} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} /></Field>
+            <Field label={t('gt.a.image')} hint={t('ul.imageHint')} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} /></Field>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               {image && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{image.name}</span>}
               {!image && draft.imageUrl && !draft.removeImage && <img src={fileUrl(draft.imageUrl)} alt="" className="h-16 w-24 rounded object-cover" />}

@@ -64,7 +64,7 @@ export function BoardMemberDialog({ row, id, onClose, onSaved }: { row?: Row | n
   const pick = (f: File | undefined) => {
     if (!f) return;
     if (!f.type.startsWith('image/')) return toast(t('board.imageOnly'), 'err');
-    if (f.size > UL.imageBytes) return toast(`≤ ${UL.imageMb}MB`, 'err');
+    if (f.size > UL.imageBytes) return toast(t('ul.imageBig'), 'err');
     setPhoto(f); setDropPhoto(false);
   };
 

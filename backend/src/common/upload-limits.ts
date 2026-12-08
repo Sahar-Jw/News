@@ -40,3 +40,10 @@ export function applyUploadLimits(values: Partial<Record<UploadLimitKey, unknown
   uploadLimits.imagesPerRecord = Math.floor(cleanLimit('max_images', values.max_images));
   uploadLimits.pdfsPerRecord = Math.floor(cleanLimit('max_pdfs', values.max_pdfs));
 }
+
+/**
+ * multer (>= 2.4) accepts `limits` as a function of the request, evaluated on every upload. Nest copies a plain `limits` object once when the
+ * route is built, so a limit changed in Settings never reached it: the uploads kept the startup value (5 MB) while the form showed the new one.
+ * The typings still describe only the object form, hence the cast.
+ */
+export const perRequest = (fn: () => Record<string, number>) => fn as unknown as Record<string, number>;

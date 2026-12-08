@@ -73,7 +73,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
   const pickImage = (f: File | undefined, set: (f: File) => void) => {
     if (!f) return;
     if (!f.type.startsWith('image/')) return toast(t('board.imageOnly'), 'err');
-    if (f.size > UL.imageBytes) return toast(`≤ ${UL.imageMb}MB`, 'err');
+    if (f.size > UL.imageBytes) return toast(t('ul.imageBig'), 'err');
     set(f);
   };
 

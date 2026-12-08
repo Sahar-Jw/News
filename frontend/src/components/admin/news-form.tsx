@@ -114,7 +114,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
     }
     if (!list.length) return;
     const next = list.filter((x) => /^image\//.test(x.type) && x.size <= UL.imageBytes);
-    if (next.length !== list.length) toast(`JPG/PNG/WEBP/GIF ≤ ${UL.imageMb}MB`, 'err');
+    if (next.length !== list.length) toast(t('ul.imageBig'), 'err');
     if (single) {
       // the new picture replaces the old one
       if (!next.length) return;
@@ -128,7 +128,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
 
   const addPdfs = (files: File[]) => {
     const ok = files.filter((x) => x.size <= UL.pdfBytes);
-    if (ok.length !== files.length) toast(`PDF ≤ ${UL.pdfMb}MB`, 'err');
+    if (ok.length !== files.length) toast(t('ul.pdfBig'), 'err');
     // the same file chosen twice is added once
     const fresh = ok.filter((x) => !pdfFiles.some((y) => y.name === x.name && y.size === x.size));
     const room = UL.maxPdfs - (pdfOld.length - pdfGone.size) - pdfFiles.length;

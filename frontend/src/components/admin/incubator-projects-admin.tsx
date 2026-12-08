@@ -51,7 +51,7 @@ export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
   const pickImage = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErrors((e) => ({ ...e, image: t('tr.imageType') }));
-    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: `Image ≤ ${UL.imageMb}MB` }));
+    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: t('ul.imageBig') }));
     setErrors((e) => ({ ...e, image: undefined }));
     setImage(f);
   };
@@ -135,7 +135,7 @@ export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
               <Field label={t('ex.a.order')} error={errors.sortOrder}><input inputMode="numeric" dir="ltr" maxLength={6} className={inputCls} value={draft.sortOrder} onChange={(e) => up({ sortOrder: e.target.value })} /></Field>
             </div>
             <Field label={t('ex.a.website')} error={errors.website}><input type="url" dir="ltr" maxLength={500} placeholder="https://" className={inputCls} value={draft.website} onChange={(e) => up({ website: e.target.value })} /></Field>
-            <Field label={t('tr.image')} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} /></Field>
+            <Field label={t('tr.image')} hint={t('ul.imageHint')} error={errors.image}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} /></Field>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               {image && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{image.name}</span>}
               {!image && draft.imageUrl && !draft.removeImage && <img src={fileUrl(draft.imageUrl)} alt="" className="h-16 w-24 rounded object-cover" />}

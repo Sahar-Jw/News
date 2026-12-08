@@ -27,6 +27,8 @@ export function fileUrl(p?: string | null): string {
   return API_URL + p.replace(/^\/api/, '');
 }
 
+import { DICT } from './dict';
+import { fillLimits } from './upload-limits';
 import { UploadCancelled, endUpload, startUpload, updateUpload, wasCancelled } from './upload-progress';
 import { hasEditorImages, resolveEditorImages } from './editor-images';
 
@@ -165,6 +167,7 @@ async function parse(res: Response) {
     const generic = res.status === 413 ? (currentLang() === 'ar' ? 'حجم الملف أكبر مما يسمح به الخادم' : 'The file is larger than the server allows')
       : fromProxy && res.status >= 500 ? (currentLang() === 'ar' ? 'تعذّر الوصول إلى الخادم، حاول لاحقاً' : 'The server could not be reached, try again later')
       : '';
+    if (typeof m === 'string' && /^File too large$/i.test(m)) throw new ApiError(res.status, fillLimits(DICT[currentLang()]['ul.server413']));
     throw new ApiError(res.status, Array.isArray(m) ? m.join(' • ') : (fromProxy && generic) || m || res.statusText || 'Error');
   }
   return data;

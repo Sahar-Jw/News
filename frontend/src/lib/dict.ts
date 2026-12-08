@@ -216,7 +216,8 @@ const ar: Record<string, string> = {
   'dd.refresh': 'تحديث', 'dd.total': 'كل المواعيد', 'dd.today': 'مواعيد اليوم', 'dd.next7': 'مواعيد الأيام السبعة القادمة', 'dd.perDay': 'عدد المواعيد في كل يوم', 'dd.noneToday': 'لا مواعيد اليوم', 'dd.noneNext': 'لا مواعيد قادمة',
   // hardcoded UI text moved here
   'app.loadingPage': 'جارٍ تحميل الصفحة', 'app.dialog': 'نافذة', 'app.menu': 'القائمة',
-  's.currentFile': 'الملف الحالي', 's.imageHint': 'PNG أو JPG أو WEBP أو GIF',
+  'ul.imageHint': 'JPG أو PNG أو WEBP، حتى {imageMb} ميغابايت', 'ul.imageBig': 'حجم الصورة يتجاوز الحد المسموح ({imageMb} ميغابايت)', 'ul.pdfBig': 'حجم ملف PDF يتجاوز الحد المسموح ({pdfMb} ميغابايت)', 'ul.server413': 'حجم الملف يتجاوز الحد المسموح (الصور حتى {imageMb} ميغابايت، وملفات PDF حتى {pdfMb} ميغابايت)',
+  's.currentFile': 'الملف الحالي', 's.imageHint': 'PNG أو JPG أو WEBP أو GIF — حتى {imageMb} ميغابايت',
   's.fileType': 'نوع الملف غير مدعوم. المسموح: PNG أو JPG أو WEBP أو GIF', 's.fileTypeIco': 'نوع الملف غير مدعوم. المسموح: ICO أو PNG أو JPG أو WEBP أو GIF', 's.fileTooBig': 'حجم الملف يتجاوز {imageMb} ميغابايت', 's.fileEmpty': 'الملف فارغ', 's.removedNote': 'سيُحذف الملف عند الحفظ', 's.newFile': 'ملف جديد (لم يُحفظ بعد)', 's.noFile': 'لا يوجد ملف',
   'nf.title': 'عذراً، الصفحة غير موجودة', 'nf.body': 'قد يكون الرابط قديماً أو أن الصفحة نُقلت. يمكنك العودة إلى الصفحة الرئيسية ومتابعة التصفح.', 'ed.undo': 'تراجع',
   'ed.redo': 'إعادة', 'ed.h2': 'عنوان 2', 'ed.h3': 'عنوان 3',
@@ -448,7 +449,8 @@ const en: Record<string, string> = {
   // hardcoded UI text moved here
   'app.loadingPage': 'Loading page',
   'app.dialog': 'Dialog', 'app.menu': 'Menu',
-  's.currentFile': 'Current file', 's.imageHint': 'PNG, JPG, WEBP or GIF', 'nf.title': 'Sorry, this page could not be found',
+  'ul.imageHint': 'JPG, PNG or WEBP, up to {imageMb} MB', 'ul.imageBig': 'The picture exceeds the allowed size ({imageMb} MB)', 'ul.pdfBig': 'The PDF exceeds the allowed size ({pdfMb} MB)', 'ul.server413': 'The file exceeds the allowed size (pictures up to {imageMb} MB, PDF up to {pdfMb} MB)',
+  's.currentFile': 'Current file', 's.imageHint': 'PNG, JPG, WEBP or GIF — up to {imageMb} MB', 'nf.title': 'Sorry, this page could not be found',
   's.fileType': 'Unsupported file type. Allowed: PNG, JPG, WEBP or GIF', 's.fileTypeIco': 'Unsupported file type. Allowed: ICO, PNG, JPG, WEBP or GIF', 's.fileTooBig': 'The file is larger than {imageMb} MB', 's.fileEmpty': 'The file is empty', 's.removedNote': 'The file will be deleted when you save', 's.newFile': 'New file (not saved yet)', 's.noFile': 'No file',
   'nf.body': 'The link may be outdated or the page may have moved. Head back to the homepage to continue browsing.', 'ed.undo': 'Undo', 'ed.redo': 'Redo',
   'ed.h2': 'Heading 2', 'ed.h3': 'Heading 3', 'ed.paragraph': 'Paragraph',

@@ -76,7 +76,7 @@ export function ExpoAdmin({ kind, quick }: { kind: ExpoKind; quick?: QuickAdd })
   const pickLogo = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErrors((e) => ({ ...e, logo: t('tr.imageType') }));
-    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, logo: `Image ≤ ${UL.imageMb}MB` }));
+    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, logo: t('ul.imageBig') }));
     setErrors((e) => ({ ...e, logo: undefined }));
     setLogo(f);
   };
@@ -189,7 +189,7 @@ export function ExpoAdmin({ kind, quick }: { kind: ExpoKind; quick?: QuickAdd })
             {kind !== 'session' && <Field label={t('ex.a.website')} error={errors.website}><input type="url" dir="ltr" maxLength={500} placeholder="https://" className={inputCls} value={draft.website} onChange={(e) => up({ website: e.target.value })} /></Field>}
             {kind !== 'session' && (
               <>
-                <Field label={t('ex.a.logo')} error={errors.logo}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = ''; }} /></Field>
+                <Field label={t('ex.a.logo')} hint={t('ul.imageHint')} error={errors.logo}><input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = ''; }} /></Field>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   {logo && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{logo.name}</span>}
                   {!logo && draft.logoUrl && !draft.removeLogo && <img src={fileUrl(draft.logoUrl)} alt="" className="h-16 w-24 rounded object-contain" />}

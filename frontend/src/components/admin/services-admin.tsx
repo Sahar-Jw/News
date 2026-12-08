@@ -47,7 +47,7 @@ export function ServiceDialog({ id, onClose, onSaved }: { id?: number; onClose: 
   const pickImage = (f: File | undefined) => {
     if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErrors((e) => ({ ...e, image: t('svc.imageType') }));
-    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: `Image ≤ ${UL.imageMb}MB` }));
+    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: t('ul.imageBig') }));
     setErrors((e) => ({ ...e, image: undefined }));
     setImage(f);
   };

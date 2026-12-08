@@ -47,7 +47,9 @@ export function ImageSetField({ value, onChange, cover, onCover }: { value: Imag
 
   const add = (list: FileList | null) => {
     if (!list) return;
-    const files = [...list].filter((f) => f.type.startsWith('image/'));
+    const picked = [...list].filter((f) => f.type.startsWith('image/'));
+    const files = picked.filter((f) => f.size <= UL.imageBytes);
+    if (files.length !== picked.length) toast(t('ul.imageBig'), 'err'); // too big: said here, before anything is uploaded
     const room = UL.maxImages - imageTotal(value);
     if (files.length > room) toast(t('oc.tooMany'), 'err');
     const take = files.slice(0, Math.max(0, room));
