@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { fileUrl } from '@/lib/api';
+import { fileSrcSet, fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 
 const Chevron = ({ left }: { left?: boolean }) => (
@@ -40,8 +40,8 @@ export function ImageSlider({ images, title, dir, variant = 'wide' }: { images: 
         {images.map((im, i) => (
           <div key={im} aria-hidden={i !== active} className={`absolute inset-0 transition-opacity duration-700 ${i === active ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
             {/* blurred copy fills the frame, the sharp picture is shown whole on top */}
-            {!portrait && <img src={fileUrl(im)} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />}
-            <img src={fileUrl(im)} alt={i === active ? title : ''} className={`absolute inset-0 h-full w-full ${portrait ? 'object-cover' : 'object-contain'}`} />
+            {!portrait && <img src={fileUrl(im, 160)} alt="" aria-hidden="true" loading={i === 0 ? undefined : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />}
+            <img src={fileUrl(im, 1280)} srcSet={fileSrcSet(im, [640, 960, 1280, 1920])} sizes="(min-width: 768px) 768px, 100vw" alt={i === active ? title : ''} loading={i === 0 ? undefined : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full ${portrait ? 'object-cover' : 'object-contain'}`} />
           </div>
         ))}
         <button type="button" onClick={() => setViewer(true)} aria-label={openLabel} title={openLabel} className="absolute inset-0 cursor-zoom-in">
@@ -62,7 +62,7 @@ export function ImageSlider({ images, title, dir, variant = 'wide' }: { images: 
         <div className={`mt-2 grid gap-2 ${portrait ? 'mx-auto max-w-md md:max-w-lg' : ''}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {images.map((im, i) => (
             <button key={im} type="button" onClick={() => setActive(i)} aria-label={`${i + 1}`} className={`${portrait ? 'aspect-[3/4]' : 'aspect-[4/3]'} overflow-hidden rounded border-2 transition ${i === active ? 'border-primary' : 'border-transparent opacity-80 hover:opacity-100'}`}>
-              <img src={fileUrl(im)} alt="" className="h-full w-full object-cover" />
+              <img src={fileUrl(im, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

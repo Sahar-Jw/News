@@ -18,19 +18,28 @@ export function withDownload(url: string, name?: string): string {
 export const downloadUrl = (p?: string | null, name?: string) => withDownload(fileUrl(p), name);
 
 /** Backend returns file URLs like /api/files/news/x.jpg – rebase them on the configured API URL. */
-export function fileUrl(p?: string | null): string {
+export function fileUrl(p?: string | null, w?: number): string {
   if (!p) return '';
   p = p.trim();
   // an address that got another address glued in front of it (separated by spaces): keep the last, complete one
-  if (/\s/.test(p)) { const all = p.match(/https?:\/\/\S+/g); if (all) return all[all.length - 1]; }
-  if (/^https?:\/\//.test(p)) return p;
-  return API_URL + p.replace(/^\/api/, '');
+  if (/\s/.test(p)) { const all = p.match(/https?:\/\/\S+/g); if (all) p = all[all.length - 1]; }
+  const url = /^https?:\/\//.test(p) ? p : API_URL + p.replace(/^\/api/, '');
+  // ?w=480 asks the API for a smaller copy of a stored picture (made once, then cached): thumbnails and cards must not download the full-size file
+  return w && /\/files\/.+\.(jpe?g|png|webp)$/i.test(url) ? `${url}?w=${w}` : url;
+}
+
+/** srcset of a stored picture in a few widths, so each screen downloads only the size it needs (other addresses: the plain url). */
+export function fileSrcSet(p?: string | null, widths: number[] = [480, 960, 1280]): string | undefined {
+  const plain = fileUrl(p);
+  const first = fileUrl(p, widths[0]);
+  return plain && first !== plain ? widths.map((w) => `${fileUrl(p, w)} ${w}w`).join(', ') : undefined;
 }
 
 import { DICT } from './dict';
 import { fillLimits } from './upload-limits';
 import { UploadCancelled, endUpload, startUpload, updateUpload, wasCancelled } from './upload-progress';
 import { hasEditorImages, resolveEditorImages } from './editor-images';
+import { shrinkFormImages } from './image-prepare';
 
 /** Fired after any successful change made through /admin/*: the site shell (settings, categories) reloads itself. */
 export const SITE_CHANGED = 'site-data-changed';
@@ -296,7 +305,7 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   if (opts._key) headers['Idempotency-Key'] = opts._key;
   let body: BodyInit | undefined;
   if (opts.form || opts.body !== undefined) opts = await withEditorImages(opts); // before the loader / timers: uploading the pictures of a text is part of the save
-  if (opts.form) body = opts.form;
+  if (opts.form) { opts = { ...opts, form: await shrinkFormImages(opts.form) }; body = opts.form; } // oversized phone photos are scaled down before they travel
   else if (opts.body !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(opts.body);

@@ -100,7 +100,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
             </div>
             {draft.newsId && (draft.ownImages?.length ?? 0) > 0 && (
               <Field label={t('gl.newsPictures')}>
-                <div className="flex flex-wrap gap-2">{draft.ownImages!.map((u) => <img key={u} src={fileUrl(u)} alt="" className="h-16 w-12 rounded object-cover ring-1 ring-line" />)}</div>
+                <div className="flex flex-wrap gap-2">{draft.ownImages!.map((u) => <img key={u} src={fileUrl(u, 160)} loading="lazy" decoding="async" alt="" className="h-16 w-12 rounded object-cover ring-1 ring-line" />)}</div>
               </Field>
             )}
             <Field label={draft.newsId ? t('gl.extraPictures') : t('gl.imagesOpt')} hint={draft.newsId ? undefined : t('gl.coverHint')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} cover={draft.newsId ? undefined : draft.cover} onCover={draft.newsId ? undefined : (cover) => setDraft({ ...draft, cover })} /></Field>
@@ -137,7 +137,7 @@ export function GalleryAdmin() {
       key: 'imageCount', searchable: false, label: t('oc.imageCount'),
       render: (r) => (
         <div className="flex items-center gap-1">
-          {(() => { const cover = r.imageUrls[Math.max(0, r.images.indexOf(r.thumbnail ?? ''))]; return cover ? <img src={fileUrl(cover)} alt="" className="h-8 w-10 rounded object-cover" /> : null; })()}
+          {(() => { const cover = r.imageUrls[Math.max(0, r.images.indexOf(r.thumbnail ?? ''))]; return cover ? <img src={fileUrl(cover, 160)} loading="lazy" decoding="async" alt="" className="h-8 w-10 rounded object-cover" /> : null; })()}
           <span className="text-xs text-gray-500">{r.imageCount}</span>
         </div>
       ),

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { API_URL, fileUrl } from '@/lib/api';
+import { API_URL, fileSrcSet, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/lib/i18n';
@@ -73,8 +73,9 @@ export function FitImage({ src, alt = '', cover = false, plain = false }: { src?
   if (plain) return <img src={url} alt={alt} className="absolute inset-0 h-full w-full object-contain" />;
   return (
     <>
-      <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
-      <img src={url} alt={alt} className="absolute inset-0 h-full w-full object-contain" />
+      {/* the blurred copy only fills the frame: a tiny picture is enough; the sharp one is sized to the card */}
+      <img src={fileUrl(src, 160)} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
+      <img src={fileUrl(src, 960)} srcSet={fileSrcSet(src)} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
     </>
   );
 }

@@ -78,7 +78,7 @@ export function ImageSetField({ value, onChange, cover, onCover }: { value: Imag
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {savedShown.map((x) => (
             <div key={x.path} className={`relative aspect-[4/3] overflow-hidden rounded bg-gray-100 ${ring(x.path, false)}`}>
-              <img src={fileUrl(x.url)} alt="" className="h-full w-full object-cover" />
+              <img src={fileUrl(x.url, 160)} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover" />
               <button type="button" className={btn} aria-label={t('oc.removeImage')} onClick={() => dropSaved(x.path)}>✕</button>
               {star(x.path)}
             </div>

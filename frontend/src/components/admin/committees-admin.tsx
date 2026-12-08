@@ -232,7 +232,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
               {(full?.members ?? []).length === 0 && <li className="p-3 text-sm text-gray-500">{t('cm.noMembers')}</li>}
               {(full?.members ?? []).map((m) => (
                 <li key={m.id} className="flex items-center gap-3 p-3 text-sm">
-                  {m.photoUrl ? <img src={fileUrl(m.photoUrl)} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">👤</span>}
+                  {m.photoUrl ? <img src={fileUrl(m.photoUrl, 160)} loading="lazy" decoding="async" alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">👤</span>}
                   <span className="min-w-0 flex-1"><b>{m.nameAr}</b> <span className="text-xs text-primary">{roleOf(roleScope, m.role)}</span><span className="block truncate text-xs text-gray-500">{m.titleAr}</span></span>
                   {canUpdate && <><Button size="sm" variant="outline" onClick={() => { setMDraft({ ...m, sortOrder: String(m.sortOrder) }); setMPhoto(null); setMDrop(false); }}>{t('app.edit')}</Button><Button size="sm" variant="ghost" className="text-red-600" aria-label={t('app.delete')} onClick={() => removeMember(m)}>✕</Button></>}
                 </li>
@@ -325,7 +325,7 @@ export function CommitteesAdmin({ kind = 'sector' }: { kind?: 'sector' | 'women'
 
   const yn = (on: boolean) => <span className={`rounded px-1.5 py-0.5 text-[10px] ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>{t(on ? 'sub.yes' : 'sub.no')}</span>;
   const cols: Col<Row>[] = [
-    { key: 'nameAr', label: t('board.nameAr'), render: (r) => <span className="flex items-center gap-2">{r.logoUrl && <img src={fileUrl(r.logoUrl)} alt="" className="h-8 w-8 rounded object-contain" />}{r.nameAr}</span>, text: (r) => r.nameAr },
+    { key: 'nameAr', label: t('board.nameAr'), render: (r) => <span className="flex items-center gap-2">{r.logoUrl && <img src={fileUrl(r.logoUrl, 160)} loading="lazy" decoding="async" alt="" className="h-8 w-8 rounded object-contain" />}{r.nameAr}</span>, text: (r) => r.nameAr },
     { key: 'nameEn', label: t('board.nameEn') },
     { key: 'chairNameAr', label: t('cm.chair') },
     { key: 'sortOrder', searchable: false, label: t('faq.order'), render: (r) => r.sortOrder, text: (r) => String(r.sortOrder) },

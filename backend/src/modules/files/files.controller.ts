@@ -9,7 +9,7 @@ import { Public } from '../../common/decorators';
 import { AuthRequest } from '../../common/types';
 import { User } from '../users/user.entity';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from './file-storage.service';
+import { FileStorageService, publicCacheControl } from './file-storage.service';
 import { UnauthorizedException } from '@nestjs/common';
 
 /**
@@ -68,11 +68,24 @@ export class FilesController {
       await this.audit.log({ category: 'files', action: 'private.download', description: formDoc ? 'تنزيل مرفق طلب نموذج' : membershipDoc ? 'تنزيل مرفق طلب انتساب' : trainerDoc ? 'تنزيل مرفق طلب مدرب' : incubatorDoc ? 'تنزيل مرفق طلب حاضنة' : 'تنزيل ملف خاص (سيرة ذاتية)', actorId: req.user.id, entityType: formDoc ? 'form_submission_files' : membershipDoc ? 'membership_files' : trainerDoc ? 'trainer_applications' : incubatorDoc ? 'incubator_applications' : 'users', entityId: owner?.id ?? null, details: { ownFile: owner?.id === req.user.id } });
     }
 
+    // ?w=480: a smaller copy of a picture (made once, then cached). Cards and thumbnails ask for this instead of the full-size file.
+    const wanted = Number(req.query?.w);
+    if (!isPrivate && wanted > 0 && String(req.query?.download ?? '') !== '1') {
+      const v = await this.storage.variant(rel, wanted, /image\/webp/i.test(String(req.headers.accept ?? '')));
+      if (v) {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Vary', 'Accept');
+        res.setHeader('Cache-Control', publicCacheControl(rel));
+        res.setHeader('Content-Type', v.mime);
+        return res.sendFile(v.abs, { dotfiles: 'allow' }, (err) => { if (err && !res.headersSent) res.status(404).json({ statusCode: 404, error: 'Not Found', message: 'الملف غير موجود' }); });
+      }
+    }
+
     if (this.storage.driver === 's3') {
       // look the file up BEFORE setting cache headers, so a 404 is never cached for a week
       const f = await this.storage.openS3(rel, req.headers['if-none-match']);
       if (!f) throw new NotFoundException('الملف غير موجود');
-      const cache = isPrivate ? 'private, no-store' : 'public, max-age=604800';
+      const cache = isPrivate ? 'private, no-store' : publicCacheControl(rel);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', cache);
       if (f.etag) res.setHeader('ETag', f.etag);
@@ -93,7 +106,7 @@ export class FilesController {
     }
 
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', isPrivate ? 'private, no-store' : 'public, max-age=604800');
+    res.setHeader('Cache-Control', isPrivate ? 'private, no-store' : publicCacheControl(rel));
     const disposition = this.disposition(req, rel, isPrivate);
     if (disposition) res.setHeader('Content-Disposition', disposition);
     res.sendFile(abs, { dotfiles: 'deny' }, (err) => {

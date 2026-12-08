@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { randomUUID } from 'crypto';
 import { createReadStream, promises as fs } from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { Readable } from 'stream';
 import { MAX_DOC_BYTES, MAX_IMAGE_BYTES, MAX_PDF_BYTES } from '../../common/constants';
@@ -28,6 +29,11 @@ const MIME_BY_EXT: Record<string, string> = {
 const mimeFor = (name: string) => MIME_BY_EXT[path.extname(name).slice(1).toLowerCase()] || 'application/octet-stream';
 const SAFE_KEY = /^[A-Za-z0-9_\-./]+$/; // same rule resolveSafe() applies to every served path
 const SEED_MARKER = '.seeded';
+/** Files are named with a random UUID and never rewritten, so a public copy can be cached by the browser for good. Fixed names (seed files) keep a short cache. */
+const UUID_NAME = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]+$/i;
+export const publicCacheControl = (rel: string) => (UUID_NAME.test(rel) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
+/** The widths a picture may be asked for (?w=): a short list keeps the cache of resized copies small. */
+export const VARIANT_WIDTHS = [160, 320, 480, 640, 960, 1280, 1920];
 
 let sharp: any = null;
 try {
@@ -333,7 +339,7 @@ export class FileStorageService implements OnModuleInit {
             Key: this.key(rel),
             Body: buffer,
             ContentType: mimeFor(rel),
-            CacheControl: rel.startsWith(PRIVATE_PREFIX) ? 'private, no-store' : 'public, max-age=604800',
+            CacheControl: rel.startsWith(PRIVATE_PREFIX) ? 'private, no-store' : publicCacheControl(rel),
           }),
         );
       } catch (e) {
@@ -492,6 +498,81 @@ export class FileStorageService implements OnModuleInit {
     if (!abs) return null;
     try { await fs.access(abs); } catch { return null; }
     return createReadStream(abs);
+  }
+
+  // ---------- resized copies (?w=480) ----------
+  private readonly cacheDir = path.resolve(process.env.IMAGE_CACHE_DIR || path.join(os.tmpdir(), 'news-image-cache'));
+  private readonly variantJobs = new Map<string, Promise<{ abs: string; mime: string } | null>>();
+  private variantActive = 0;
+  private readonly variantWaiting: Array<() => void> = [];
+
+  /** the allowed width that is the nearest one at or above the request (never smaller than asked) */
+  snapWidth(w: number): number | null {
+    if (!Number.isFinite(w) || w < 1) return null;
+    return VARIANT_WIDTHS.find((x) => x >= w) ?? VARIANT_WIDTHS[VARIANT_WIDTHS.length - 1];
+  }
+
+  private async withSlot<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.variantActive >= 2) await new Promise<void>((r) => this.variantWaiting.push(r)); // at most two pictures are decoded at once
+    this.variantActive++;
+    try { return await fn(); } finally { this.variantActive--; this.variantWaiting.shift()?.(); }
+  }
+
+  private async readSource(rel: string): Promise<Buffer | null> {
+    if (this.driver === 's3') {
+      const f = await this.openS3(rel);
+      if (!f?.body) return null;
+      const chunks: Buffer[] = [];
+      for await (const c of f.body) chunks.push(Buffer.from(c));
+      return Buffer.concat(chunks);
+    }
+    const abs = this.resolveSafe(rel);
+    if (!abs) return null;
+    try { return await fs.readFile(abs); } catch { return null; }
+  }
+
+  /**
+   * A smaller copy of a public picture, made the first time it is asked for and kept in the cache folder (IMAGE_CACHE_DIR; it may be wiped at any
+   * time: the copy is simply made again). Returns null when the original should be served instead (not a picture, animated, private, or the copy
+   * would not be smaller). With `webp` the copy is WebP, which is much lighter than PNG / JPEG at the same look.
+   */
+  async variant(rel: string, width: number, webp: boolean): Promise<{ abs: string; mime: string } | null> {
+    const w = this.snapWidth(width);
+    if (!sharp || !w || this.isPrivate(rel) || !/\.(jpe?g|png|webp)$/i.test(rel) || !this.resolveSafe(rel)) return null;
+    const key = `${w}${webp ? 'w' : 'o'}/${rel}`;
+    const abs = path.join(this.cacheDir, key);
+    const mime = webp ? 'image/webp' : mimeFor(rel);
+    try { await fs.access(abs); return { abs, mime }; } catch { /* not made yet */ }
+    try { await fs.access(abs + '.skip'); return null; } catch { /* no marker */ }
+    let job = this.variantJobs.get(key);
+    if (!job) {
+      job = this.withSlot(async () => {
+        const src = await this.readSource(rel);
+        if (!src) return null;
+        try {
+          const meta = await sharp(src, { failOn: 'error' }).metadata();
+          if ((meta.pages ?? 1) > 1) return null;
+          let pipe = sharp(src, { failOn: 'error' }).rotate().resize({ width: w, withoutEnlargement: true });
+          const ext = path.extname(rel).slice(1).toLowerCase();
+          if (webp) pipe = pipe.webp({ quality: 80 });
+          else if (ext === 'png') pipe = pipe.png({ compressionLevel: 9 });
+          else if (ext === 'webp') pipe = pipe.webp({ quality: 80 });
+          else pipe = pipe.jpeg({ quality: 80, mozjpeg: true });
+          const out = await pipe.toBuffer();
+          await fs.mkdir(path.dirname(abs), { recursive: true });
+          if (out.length >= src.length) { await fs.writeFile(abs + '.skip', ''); return null; } // not worth it: the original is served
+          const tmp = `${abs}.${randomUUID()}.tmp`;
+          await fs.writeFile(tmp, out);
+          await fs.rename(tmp, abs);
+          return { abs, mime };
+        } catch (e) {
+          this.logger.warn(`resize failed for "${rel}" (${w}px): ${(e as Error)?.message ?? e}`);
+          return null;
+        }
+      }).finally(() => this.variantJobs.delete(key));
+      this.variantJobs.set(key, job);
+    }
+    return job;
   }
 
   // ---------- deletion ----------
