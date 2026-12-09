@@ -7,7 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { Center, Spinner } from '@/components/ui/ui';
 import { NewsletterTopics } from './newsletter-topics';
 import { saveSubscription } from './subscription-device';
-import { PhoneField, buildPhone, phoneOk, splitPhone } from './whatsapp-field';
+import { PhoneField, buildPhone, phoneOk, phoneMessage, splitPhone } from './whatsapp-field';
 
 interface Prefs { email: string; isActive: boolean; topics: string[]; phone?: string }
 
@@ -16,7 +16,7 @@ interface Prefs { email: string; isActive: boolean; topics: string[]; phone?: st
  * `onForget` (only on /subscribe) adds "not you? forget this browser"; `onBad` tells /subscribe that the remembered key no longer works.
  */
 export function SubscriptionManager({ token, onForget, onBad }: { token: string; onForget?: () => void; onBad?: () => void }) {
-  const { t, href } = useI18n();
+  const { t, lang, href } = useI18n();
   const [state, setState] = useState<'busy' | 'ready' | 'bad'>('busy');
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
@@ -37,7 +37,7 @@ export function SubscriptionManager({ token, onForget, onBad }: { token: string;
   const save = async () => {
     if (topics.length === 0) { setMsg({ ok: false, text: t('sub.noneChosen') }); return; }
     const phone = buildPhone(pCode, pLocal);
-    if (!phoneOk(phone)) { setPhoneBad(true); setMsg({ ok: false, text: t('sub.phoneInvalid') }); return; }
+    if (!phoneOk(phone)) { setPhoneBad(true); setMsg({ ok: false, text: phoneMessage(phone, lang === 'ar' ? 'ar' : 'en') || t('sub.phoneInvalid') }); return; }
     setSaving(true); setMsg(null);
     try {
       // an empty number removes the stored one

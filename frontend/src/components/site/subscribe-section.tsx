@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Reveal } from './motion';
 import { NEWSLETTER_TOPIC_KEYS, NewsletterTopics } from './newsletter-topics';
-import { PhoneField, buildPhone, phoneOk } from './whatsapp-field';
+import { PhoneField, buildPhone, phoneOk, phoneMessage } from './whatsapp-field';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -29,7 +29,7 @@ export function SubscribeSection({ showTopics = false }: { showTopics?: boolean 
     if (!EMAIL_RE.test(v) || v.length > 190) { setState('error'); setMsg(t('sub.invalid')); return; }
     if (showTopics && topics.length === 0) { setState('error'); setMsg(t('sub.noneChosen')); return; }
     const phone = buildPhone(pCode, pLocal);
-    if (!phoneOk(phone)) { setPhoneBad(true); setState('error'); setMsg(t('sub.phoneInvalid')); return; }
+    if (!phoneOk(phone)) { setPhoneBad(true); setState('error'); setMsg(phoneMessage(phone, lang === 'ar' ? 'ar' : 'en') || t('sub.phoneInvalid')); return; }
     setState('busy');
     try {
       const r = await api<{ message: string }>('/public/subscribe', { method: 'POST', body: { email: v, lang, topics: showTopics ? topics : [...NEWSLETTER_TOPIC_KEYS], ...(phone ? { phone } : {}) } });
