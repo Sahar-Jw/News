@@ -41,9 +41,11 @@ interface Props<T> {
   toolbar?: React.ReactNode;
   refreshKey?: number;
   exportName?: string;
+  /** called with every page of rows once it is loaded (a table that adds columns for what the rows hold) */
+  onRows?: (rows: T[]) => void;
 }
 
-export function DataTable<T extends { id: number }>({ endpoint, columns, baseParams, filters = [], dateFilter, rowActions, bulkDelete, exportable = true, toolbar, refreshKey = 0, exportName = 'export' }: Props<T>) {
+export function DataTable<T extends { id: number }>({ endpoint, columns, baseParams, filters = [], dateFilter, rowActions, bulkDelete, exportable = true, toolbar, refreshKey = 0, exportName = 'export', onRows }: Props<T>) {
   const { t, lang, dir } = useI18n();
   const toast = useToast();
   const [rows, setRows] = useState<T[]>([]);
@@ -93,6 +95,7 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
       const r = await api<{ data: T[]; meta: Meta }>(endpoint, { params: { ...params(), page, limit } });
       if (mine !== reqId.current) return;
       setRows(r.data ?? []);
+      onRows?.(r.data ?? []);
       setMeta(r.meta);
       setError('');
       setSel(new Set());

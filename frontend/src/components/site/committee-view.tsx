@@ -24,7 +24,11 @@ import { WomenError, WomenLoader, WomenNotFound, WomenSoon } from '@/components/
 
 export interface Member { id: number; role: string; name: string; title: string; photoUrl: string | null }
 export interface Activity { id: number; kind: string; title: string; body: string; goals?: string; results?: string; eventDate: string | null; endDate?: string | null; status?: 'upcoming' | 'ongoing' | 'finished' | null; upcoming: boolean; subtitle?: string; eventType?: string | null; archived?: boolean; image?: string | null }
-export interface NewsItem { id: number; title: string; excerpt: string; image: string | null; publishAt: string | null }
+export interface NewsItem {
+  id: number; title: string; excerpt: string; image: string | null; publishAt: string | null;
+  /** the rest of the main site's news-card fields (sent by the committee endpoint so the women page can show the very same card) */
+  subject?: string | null; mainCategory?: string; subcategory?: string | null; topics?: string[]; images?: string[]; rating?: number | null; language?: string; viewCount?: number; hasVideo?: boolean;
+}
 interface Video { id: number; title: string; youtubeId: string; cover: string | null; count?: number }
 interface Album { id: number; title: string; cover: string | null; count: number; hasVideo?: boolean }
 /** a gallery item of the committee as a card: it can hold pictures and/or a video */

@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm';
 import { Col, DataTable } from '@/components/admin/data-table';
 import { DynamicForm, FieldDef, FieldOption, PublicForm, isShown } from '@/components/site/dynamic-form';
+import { FileCell, FilePreviewModal, FileThumb, fileSize, type SubFile } from '@/components/admin/submission-files';
 
 interface Status { key: string; ar: string; en?: string; color?: string }
 interface Cat { key: string; ar: string; en?: string }
@@ -229,11 +230,23 @@ export function FormsBuilderAdmin() {
 }
 
 // ============================================================================================ submissions
-interface SubRow { cells?: Record<string, string>; context: Record<string, any> | null; id: number; reference: string; formId: number; applicantName: string | null; applicantEmail: string | null; applicantPhone: string | null; status: string; category: string | null; isRead: boolean; createdAt: string; anonymizedAt: string | null; form: { id: number; titleAr: string; titleEn: string | null } | null }
+interface SubRow { cells?: Record<string, string>; files?: SubFile[]; filesHidden?: boolean; context: Record<string, any> | null; id: number; reference: string; formId: number; applicantName: string | null; applicantEmail: string | null; applicantPhone: string | null; status: string; category: string | null; isRead: boolean; createdAt: string; anonymizedAt: string | null; form: { id: number; titleAr: string; titleEn: string | null } | null }
 interface SubFull extends SubRow {
   fields: FieldDef[]; answers: Record<string, any>; statuses: Status[]; categories: Cat[]; staffNotes: string | null; filesHidden: boolean;
   files: { id: number; fieldKey: string; name: string; size: number; path: string }[];
   messages: { id: number; subject: string; body: string; delivered: boolean; createdAt: string; sentByName: string | null }[];
+}
+
+
+/** one answer in a table cell, drawn by the type of its question: links open, long text wraps (a few lines), nothing is silently cut to a file name */
+function AnswerCell({ f, v }: { f: { type: string }; v: string }) {
+  if (!v) return <>—</>;
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  const link = 'block max-w-[14rem] truncate text-primary underline';
+  if (f.type === 'url' && /^https?:\/\//i.test(v)) return <a href={v} target="_blank" rel="noopener noreferrer" dir="ltr" title={v} onClick={stop} className={link}>{v}</a>;
+  if (f.type === 'email') return <a href={`mailto:${v}`} dir="ltr" title={v} onClick={stop} className={link}>{v}</a>;
+  if (f.type === 'phone') return <a href={`tel:${v}`} dir="ltr" title={v} onClick={stop} className={link}>{v}</a>;
+  return <span className="line-clamp-3 block max-w-[18rem] whitespace-pre-line break-words" dir={['number', 'date'].includes(f.type) ? 'ltr' : undefined} title={v}>{v}</span>;
 }
 
 function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
@@ -251,6 +264,7 @@ function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () 
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{ files: SubFile[]; index: number } | null>(null);
   const load = useCallback(async () => {
     try { const r = await api<SubFull>(`/admin/forms/submissions/${id}`); setS(r); setStatus(r.status); setCategory(r.category ?? ''); setNotes(r.staffNotes ?? ''); onChanged(); } catch (e: any) { toast(e.message, 'err'); onClose(); }
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -279,6 +293,7 @@ function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () 
   };
 
   return (
+    <>
     <Modal open onClose={onClose} title={s ? `${s.reference} — ${s.form?.titleAr ?? ''}` : '…'} wide>
       {!s ? <Center><Spinner /></Center> : (
         <div className="space-y-5">
@@ -286,8 +301,27 @@ function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () 
           {ctxText(s.context) && <p className="rounded-xl bg-primary/5 p-3 text-sm"><b>{L('مرتبط بـ', 'Linked to')}:</b> {ctxText(s.context)}</p>}
           {/* the request is shown inside the form's own inputs, filled with what the applicant wrote (read only) */}
           <div className="grid gap-3 sm:grid-cols-2">
-            {s.fields.filter((f) => f.type !== 'file' && isShown(f, s.answers)).map((f) => {
+            {s.fields.filter((f) => isShown(f, s.answers)).map((f) => {
               const label = (lang === 'en' && f.labelEn) || f.labelAr;
+              if (f.type === 'file') {
+                const mine = s.files.filter((x) => x.fieldKey === f.key);
+                return (
+                  <div key={f.key} className="sm:col-span-2">
+                    <Field label={`${label}${f.sensitive ? ' 🔒' : ''}`}>
+                      {mine.length === 0
+                        ? <p className="rounded-xl border border-line bg-gray-50 px-3 py-2 text-sm text-gray-500">{s.filesHidden ? L('مخفي: تلزم صلاحية «عرض الحقول الحساسة والمرفقات».', 'Hidden: the sensitive-data permission is needed.') : '—'}</p>
+                        : <ul className="grid gap-2 sm:grid-cols-2">{mine.map((x, i) => (
+                          <li key={x.id} className="flex items-center gap-3 rounded-xl border border-line bg-gray-50 p-2">
+                            <FileThumb f={x} size="h-16 w-16" onOpen={() => setPreview({ files: mine, index: i })} />
+                            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold" title={x.name}>{x.name}</span><span className="text-xs text-gray-500">{fileSize(x.size)}</span></span>
+                            <Button size="sm" variant="outline" onClick={() => setPreview({ files: mine, index: i })}>{L('معاينة', 'Preview')}</Button>
+                            <Button size="sm" variant="outline" onClick={() => getFile(x)}>{L('تنزيل', 'Download')}</Button>
+                          </li>
+                        ))}</ul>}
+                    </Field>
+                  </div>
+                );
+              }
               if (f.type === 'heading') return <h3 key={f.key} className="border-s-4 border-accent ps-3 pt-2 text-sm font-bold text-secondary sm:col-span-2">{label}</h3>;
               if (f.type === 'note') return <p key={f.key} className="rounded-xl bg-canvas p-3 text-xs text-gray-600 sm:col-span-2">{label}</p>;
               const v = s.answers[f.key];
@@ -299,17 +333,33 @@ function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () 
                     {f.type === 'textarea'
                       ? <textarea readOnly rows={Math.min(8, Math.max(2, text.split('\n').length + 1))} className={`${inputCls} bg-gray-50`} value={text} />
                       : <input readOnly className={`${inputCls} bg-gray-50`} dir={['email', 'url', 'phone', 'number', 'date'].includes(f.type) ? 'ltr' : undefined} value={text} />}
+                    {text && f.type === 'url' && /^https?:\/\//i.test(text) && <a href={text} target="_blank" rel="noopener noreferrer" dir="ltr" className="mt-1 inline-block text-xs font-bold text-primary underline">{L('فتح الرابط', 'Open link')} ↗</a>}
+                    {text && f.type === 'email' && <a href={`mailto:${text}`} dir="ltr" className="mt-1 inline-block text-xs font-bold text-primary underline">{L('إرسال بريد', 'Send e-mail')}</a>}
+                    {text && f.type === 'phone' && <a href={`tel:${text}`} dir="ltr" className="mt-1 inline-block text-xs font-bold text-primary underline">{L('اتصال', 'Call')}</a>}
                   </Field>
                 </div>
               );
             })}
           </div>
-          <div>
-            <h3 className="mb-2 text-sm font-bold">{L('المرفقات', 'Attachments')}</h3>
-            {s.filesHidden && <p className="text-sm text-gray-500">{L('المرفقات مخفية: تلزم صلاحية «عرض الحقول الحساسة والمرفقات».', 'Attachments are hidden: the sensitive-data permission is needed.')}</p>}
-            {!s.filesHidden && s.files.length === 0 && <p className="text-sm text-gray-500">—</p>}
-            {s.files.length > 0 && <ul className="divide-y divide-line rounded-xl border border-line">{s.files.map((f) => <li key={f.id} className="flex items-center gap-3 p-2.5 text-sm"><span className="min-w-0 flex-1 truncate">{f.name} <span className="text-xs text-gray-500">({s.fields.find((x) => x.key === f.fieldKey)?.labelAr ?? f.fieldKey})</span></span><span className="text-xs text-gray-500">{kb(f.size)}</span><Button size="sm" variant="outline" onClick={() => getFile(f)}>{L('تنزيل', 'Download')}</Button></li>)}</ul>}
-          </div>
+          {(() => {
+            // attachments of a question that is no longer in the saved form (or has no question): still listed, never lost
+            const loose = s.files.filter((x) => !s.fields.some((f) => f.key === x.fieldKey && f.type === 'file'));
+            const noFileField = !s.fields.some((f) => f.type === 'file');
+            if (!loose.length && !(noFileField && s.filesHidden)) return null;
+            return (
+              <div>
+                <h3 className="mb-2 text-sm font-bold">{L('مرفقات أخرى', 'Other attachments')}</h3>
+                {s.filesHidden && <p className="text-sm text-gray-500">{L('المرفقات مخفية: تلزم صلاحية «عرض الحقول الحساسة والمرفقات».', 'Attachments are hidden: the sensitive-data permission is needed.')}</p>}
+                {loose.length > 0 && <ul className="grid gap-2 sm:grid-cols-2">{loose.map((x, i) => (
+                  <li key={x.id} className="flex items-center gap-3 rounded-xl border border-line p-2">
+                    <FileThumb f={x} size="h-16 w-16" onOpen={() => setPreview({ files: loose, index: i })} />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold" title={x.name}>{x.name}</span><span className="text-xs text-gray-500">{fileSize(x.size)} · {x.fieldKey}</span></span>
+                    <Button size="sm" variant="outline" onClick={() => getFile(x)}>{L('تنزيل', 'Download')}</Button>
+                  </li>
+                ))}</ul>}
+              </div>
+            );
+          })()}
           {may('update') && (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={L('الحالة', 'Status')}><select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>{s.statuses.map((x) => <option key={x.key} value={x.key}>{(lang === 'en' && x.en) || x.ar}</option>)}</select></Field>
@@ -336,6 +386,9 @@ function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () 
         </div>
       )}
     </Modal>
+    {/* a sibling, not a child: the dialog has a transform, which would make a fixed overlay inside it sized to the dialog */}
+    {preview && <FilePreviewModal files={preview.files} index={preview.index} onIndex={(i) => setPreview({ ...preview, index: i })} onClose={() => setPreview(null)} />}
+    </>
   );
 }
 
@@ -349,6 +402,19 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [key, setKey] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [preview, setPreview] = useState<{ files: SubFile[]; index: number } | null>(null);
+  // keys found in the loaded rows (answers / attachments) that no current question explains: they get a column too
+  const [extra, setExtra] = useState<Record<string, 'file' | 'text'>>({});
+  const onRows = useCallback((rows: SubRow[]) => {
+    setExtra((prev) => {
+      const next = { ...prev };
+      for (const r of rows) {
+        for (const k of Object.keys(r.cells ?? {})) if (!(k in next)) next[k] = 'text';
+        for (const f of r.files ?? []) next[f.fieldKey] = 'file';
+      }
+      return Object.keys(next).length === Object.keys(prev).length && Object.keys(next).every((k) => next[k] === prev[k]) ? prev : next;
+    });
+  }, []);
   // the forms of this page only (the server sends no more than the person may handle), without the form builder's data
   useEffect(() => { api<FormDef[]>('/admin/forms/for-requests', { params: { slugs: slugs?.join(',') } }).then((all) => { setForms(all); setLoaded(true); }).catch((e) => toast(e.message, 'err')); }, [toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -362,21 +428,31 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
   const catName = (k: string | null, fid: number) => { const c = forms.find((f) => f.id === fid)?.categories.find((x) => x.key === k); return c ? (lang === 'en' && c.en) || c.ar : k ?? ''; };
   const title = (r: SubRow) => (lang === 'en' && r.form?.titleEn) || r.form?.titleAr || '';
 
-  // One column per question of the form in view, titled with the question's own label, so a field added in the form settings shows up here
-  // (older requests, made before the question existed, show a dash). Several forms at once have different questions, so then only the
-  // common columns are shown; pick one form in the dropdown to see its questions. Name and e-mail already have their own columns.
-  const questionCols: Col<SubRow>[] = scope.length === 1
-    ? (scope[0].fields ?? [])
-        .filter((f) => f.type !== 'heading' && f.type !== 'note' && f.type !== 'file' && f.role !== 'name' && f.role !== 'email')
-        .map((f): Col<SubRow> => {
-          const text = (r: SubRow) => r.cells?.[f.key] ?? '';
-          return {
-            key: `a_${f.key}`, searchable: false, label: (lang === 'en' && f.labelEn) || f.labelAr || f.key,
-            render: (r) => { const v = text(r); return v ? <span className="block max-w-[16rem] truncate" title={v}>{v}</span> : '—'; },
-            text,
-          };
-        })
-    : [];
+  // One column per question of the forms in view, titled with the question's own label, so an input added in the form settings shows up here
+  // by itself: text answers by their type (links open), attachments as previews (pictures show the picture, PDFs and other files an icon,
+  // click = full preview). Older requests, made before the question existed, show a dash. Several forms at once: the questions of all of
+  // them (same key = same column). Name and e-mail already have their own columns.
+  const seen = new Map<string, FieldDef>();
+  for (const f of scope) for (const x of f.fields ?? []) if (!seen.has(x.key) && x.type !== 'heading' && x.type !== 'note') seen.set(x.key, x);
+  const known = new Set(seen.keys());
+  const shownFields = [...seen.values()].filter((x) => x.role !== 'name' && x.role !== 'email');
+  const nameOf = (f: { labelAr?: string; labelEn?: string; key: string }) => (lang === 'en' && f.labelEn) || f.labelAr || f.key;
+  const filesOf = (r: SubRow, key: string) => (r.files ?? []).filter((x) => x.fieldKey === key);
+  const fileCol = (key: string, label: string): Col<SubRow> => ({
+    key: `a_${key}`, searchable: false, label,
+    render: (r) => <FileCell files={filesOf(r, key)} hidden={r.filesHidden} onOpen={(f, all) => setPreview({ files: all, index: Math.max(0, all.findIndex((x) => x.id === f.id)) })} />,
+    text: (r) => (r.filesHidden ? '🔒' : filesOf(r, key).map((x) => x.name).join('، ')),
+  });
+  const textCol = (f: { type: string; key: string }, label: string): Col<SubRow> => ({
+    key: `a_${f.key}`, searchable: false, label,
+    render: (r) => <AnswerCell f={f} v={r.cells?.[f.key] ?? ''} />,
+    text: (r) => r.cells?.[f.key] ?? '',
+  });
+  const questionCols: Col<SubRow>[] = [
+    ...shownFields.map((f) => (f.type === 'file' ? fileCol(f.key, nameOf(f)) : textCol(f, nameOf(f)))),
+    // an answer / attachment that no form in view asks for (its question was deleted or renamed after the request came in): still a column, titled by its key
+    ...Object.entries(extra).filter(([k]) => !known.has(k)).map(([k, kind]) => (kind === 'file' ? fileCol(k, k) : textCol({ type: 'text', key: k }, k))),
+  ];
 
   const cols: Col<SubRow>[] = [
     { key: 'reference', searchable: false, label: '#', render: (r) => <span dir="ltr" className={r.isRead ? '' : 'font-extrabold'}>{!r.isRead && <span className="me-1 inline-block h-2 w-2 rounded-full bg-red-600" />}{r.reference}</span>, text: (r) => r.reference },
@@ -396,7 +472,7 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
     <>
       <DataTable<SubRow>
         key={`${formId}|${idsParam}`} endpoint="/admin/forms/submissions" columns={cols} dateFilter refreshKey={key} exportable={mayOnForms(can, slugs, 'export')} exportName="form-submissions"
-        baseParams={baseParams}
+        baseParams={baseParams} onRows={onRows}
         filters={[
           { key: 'status', label: L('الحالة', 'Status'), options: [...statuses.values()].map((s) => ({ value: s.key, label: (lang === 'en' && s.en) || s.ar })) },
           { key: 'category', label: L('التصنيف', 'Category'), options: [...cats.values()].map((c) => ({ value: c.key, label: (lang === 'en' && c.en) || c.ar })) },
@@ -411,6 +487,7 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
         rowActions={(r) => <Button size="sm" variant="outline" onClick={() => setOpenId(r.id)}>{L('فتح', 'Open')}</Button>}
       />
       {openId !== null && <SubmissionDialog id={openId} onClose={() => setOpenId(null)} onChanged={() => setKey((k) => k + 1)} />}
+      {preview && <FilePreviewModal files={preview.files} index={preview.index} onIndex={(i) => setPreview({ ...preview, index: i })} onClose={() => setPreview(null)} />}
     </>
   );
 }

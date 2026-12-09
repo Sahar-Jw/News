@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { fmtDate, fmtDay } from '@/lib/utils';
+import { fmtDay } from '@/lib/utils';
 import { womenPageHref } from '@/lib/women-menu';
 import { useSite } from '@/components/site/site-context';
 import { MoreLink } from '@/components/site/more-link';
 import { useMemberRoles } from '@/lib/member-roles';
 import { ContactForm } from '@/components/site/contact-form';
 import { ContactIcon, SocialIcon } from '@/components/site/icons';
+import { NewsCard, type Card as NewsCardData } from '@/components/site/cards';
 import type { CommitteeData, Activity, Member, NewsItem } from '@/components/site/committee-view';
 import { ProIcon, IconTile, NumberedList, iconFor } from '@/components/site/pro-icon';
 import { Paged } from './women-pager';
@@ -157,22 +158,21 @@ function ActCard({ a, tools, showType = true }: { a: Activity; tools?: React.Rea
 }
 
 function NewsGrid({ items, limit }: { items: NewsItem[]; limit?: number }) {
-  const { lang, href } = useI18n();
   const shown = limit ? items.slice(0, limit) : items;
+  // the very same card as the main site (only the colour theme differs, it comes from the page's own theme variables)
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {shown.map((n) => (
-        <Link key={n.id} href={href(`/news/${n.id}`)} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:ring-accent/60">
-          {n.image ? <img src={fileUrl(n.image)} alt="" loading="lazy" className="h-44 w-full object-contain bg-gray-100" /> : <span className="grid h-44 place-items-center bg-primary/10 text-primary" aria-hidden="true"><ProIcon name="news" size={40} /></span>}
-          <span className="flex flex-1 flex-col gap-1.5 p-4">
-            {n.publishAt && <span className="text-xs text-gray-500">{fmtDate(lang, n.publishAt)}</span>}
-            <span className="font-extrabold leading-snug text-secondary group-hover:text-primary">{n.title}</span>
-            {n.excerpt && <span className="line-clamp-3 text-sm leading-6 text-ink/75">{n.excerpt}</span>}
-          </span>
-        </Link>
-      ))}
+    <div className="grid gap-5 lg:grid-cols-2">
+      {shown.map((n) => <NewsCard key={n.id} n={toCard(n)} />)}
     </div>
   );
+}
+
+function toCard(n: NewsItem): NewsCardData {
+  return {
+    id: n.id, title: n.title, subject: n.subject ?? null, mainCategory: n.mainCategory ?? '', subcategory: n.subcategory ?? null, topics: n.topics ?? [],
+    excerpt: n.excerpt, images: n.images?.length ? n.images : n.image ? [n.image] : [], rating: n.rating ?? null, publishAt: n.publishAt, viewCount: n.viewCount ?? 0,
+    hasVideo: n.hasVideo, language: n.language ?? '',
+  };
 }
 
 function PersonCard({ m, big, tools }: { m: Member; big?: boolean; tools?: React.ReactNode }) {

@@ -473,7 +473,18 @@ export class CommitteesService {
       ...members.flatMap((m) => [personMatcher(m.title), personMatcher(m.x.nameEn)]),
     ].filter((m): m is Matcher => !!m);
     const mentioned = matchers.length ? await mentionedNews(this.news, matchers, { lang: en ? 'en' : 'ar' }) : [];
-    const newsList = mergeNews(base, mentioned, 40).map((n) => ({ id: n.id, title: n.title, excerpt: n.excerpt ?? '', image: this.storage.url((n.images ?? [])[0] ?? null), publishAt: n.publishAt }));
+    const merged = mergeNews(base, mentioned, 40);
+    // the same card fields as the main site's news cards (category, subcategory, views, video flag ...) so the women page can show the very same card
+    const full = merged.length ? await this.news.find({ where: { id: In(merged.map((n) => n.id)) }, select: ['id', 'subject', 'mainCategory', 'subcategory', 'topics', 'rating', 'language', 'viewCount', 'youtubeUrl'] }) : [];
+    const fullById = new Map(full.map((f) => [f.id, f]));
+    const newsList = merged.map((n) => {
+      const f = fullById.get(n.id);
+      return {
+        id: n.id, title: n.title, excerpt: n.excerpt ?? '', image: this.storage.url((n.images ?? [])[0] ?? null), publishAt: n.publishAt,
+        subject: f?.subject ?? null, mainCategory: f?.mainCategory ?? '', subcategory: f?.subcategory ?? null, topics: Array.isArray(f?.topics) ? f!.topics : [],
+        images: (n.images ?? []).map((i) => this.storage.url(i)), rating: f?.rating ?? null, language: f?.language ?? (en ? 'en' : 'ar'), viewCount: f?.viewCount ?? 0, hasVideo: !!f?.youtubeUrl,
+      };
+    });
     const albums = await this.galleries.find({ where: { committeeId: c.id }, order: { id: 'DESC' }, take: 96 });
     const title = (g: (typeof albums)[number]) => (en && g.titleEn) || g.titleAr;
     // an item can hold pictures and a video: it is a card in the photos tab when it has pictures and a card in the videos tab when it has a video

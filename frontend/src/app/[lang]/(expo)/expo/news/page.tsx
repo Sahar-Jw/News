@@ -70,7 +70,7 @@ export default function ExpoNews() {
               </div>
               {opened && <div className="mt-6 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line">{opened.kind === 'video' && opened.youtubeId ? <YoutubeEmbed id={opened.youtubeId} title={opened.title} /> : <ImageSlider images={opened.images} title={opened.title} />}</div>}
             </>
-          ) : <div className="grid gap-4 md:grid-cols-3">{news!.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>}
+          ) : <div className="grid gap-5 lg:grid-cols-2">{news!.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>}
           <Pager page={page} totalPages={current.meta.totalPages} onPage={setPage} />
         </>
       )}

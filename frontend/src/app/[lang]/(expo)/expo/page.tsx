@@ -129,7 +129,7 @@ export default function ExpoHome() {
       {news.length > 0 && (
         <section className="mx-auto max-w-5xl px-4 pt-14">
           <Heading>{t('ex.news')}</Heading>
-          <div className="grid gap-4 md:grid-cols-3">{news.map((n) => <NewsCard key={n.id} n={n} />)}</div>
+          <div className="grid gap-5 lg:grid-cols-2">{news.map((n) => <NewsCard key={n.id} n={n} />)}</div>
           <div className="mt-4 text-center"><MoreLink href={href('/expo/news')}>{t('tr.moreNews')}</MoreLink></div>
         </section>
       )}

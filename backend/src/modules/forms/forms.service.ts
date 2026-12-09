@@ -73,11 +73,11 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
       .map((f) => ({ id: f.id, slug: f.slug, titleAr: f.titleAr, titleEn: f.titleEn, statuses: f.statuses, categories: f.categories, fields: this.tableFields(f.fields), integrations: [], isActive: (f as any).isActive }));
   }
 
-  /** What the requests table needs to draw one column per question: key, type and the two labels. Headings, notes and file fields have no cell value. */
+  /** What the requests table needs to draw one column per question (file questions included: their cell is a preview of the attachments): key, type and the two labels. Headings and notes have no value. */
   private tableFields(fields: FieldDef[] | null | undefined) {
     return (fields ?? [])
-      .filter((f) => !DISPLAY_TYPES.includes(f.type) && f.type !== 'file')
-      .map((f) => ({ key: f.key, type: f.type, labelAr: f.labelAr, labelEn: f.labelEn ?? null, role: f.role ?? null, sensitive: !!f.sensitive }));
+      .filter((f) => !DISPLAY_TYPES.includes(f.type))
+      .map((f) => ({ key: f.key, type: f.type, labelAr: f.labelAr, labelEn: f.labelEn ?? null, role: f.role ?? null, sensitive: !!f.sensitive, fileKinds: f.fileKinds ?? null, options: f.options ?? null }));
   }
 
   /** throws unless the person may do `action` on the requests of the form with this slug (global permission, or the permission of the page that owns the form) */
@@ -421,7 +421,20 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     const p = adminPage(q);
     const [rows, total] = await this.build(q, user).skip(p.skip).take(p.limit).getManyAndCount();
     const lang = q.lang === 'en' ? 'en' : 'ar';
-    return paged(rows.map((r) => ({ ...this.row(r), cells: this.cells(r, lang) })), total, p);
+    // the attachments of the rows on this page (one query): the table shows a preview of each, next to the other answers.
+    // Attachments are personal documents, so they are listed only for people who hold the sensitive permission (like the open request).
+    const may = user.permissions.has(SENSITIVE_PERM);
+    const found = rows.length ? await this.files.find({ where: { submissionId: In(rows.map((r) => r.id)) }, order: { id: 'ASC' } }) : [];
+    const byRow = new Map<number, typeof found>();
+    for (const f of found) byRow.set(Number(f.submissionId), [...(byRow.get(Number(f.submissionId)) ?? []), f]);
+    return paged(rows.map((r) => {
+      const mine = byRow.get(Number(r.id)) ?? [];
+      return {
+        ...this.row(r), cells: this.cells(r, lang),
+        files: may ? mine.map((f) => ({ id: f.id, fieldKey: f.fieldKey, name: f.originalName, size: f.size, path: f.path })) : [],
+        filesHidden: !may && mine.length > 0,
+      };
+    }), total, p);
   }
 
   /**
@@ -434,6 +447,13 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     for (const f of s.fieldsSnapshot ?? []) {
       if (DISPLAY_TYPES.includes(f.type) || f.type === 'file' || s.answers?.[f.key] === undefined) continue;
       out[f.key] = f.sensitive ? MASK : displayValue(f, decryptValue(s.answers[f.key]), lang);
+    }
+    // an answer whose question is not in the request's saved copy of the form (a question added by hand-edited data, or renamed): still shown, never lost
+    const known = new Set((s.fieldsSnapshot ?? []).map((f) => f.key));
+    for (const [k, v] of Object.entries(s.answers ?? {})) {
+      if (known.has(k) || out[k] !== undefined || v === undefined || v === null || v === '') continue;
+      const plain = decryptValue(v as any);
+      out[k] = Array.isArray(plain) ? plain.join('، ') : typeof plain === 'object' ? JSON.stringify(plain) : String(plain);
     }
     return out;
   }
@@ -594,17 +614,18 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
   async exportRows(q: SubmissionsQueryDto, actor: AuthUser, ar: boolean) {
     const may = actor.permissions.has(SENSITIVE_PERM);
     const rows = await this.build(q, actor, 'export').take(10000).getMany();
-    // one column per field of the chosen form (its current fields plus any key only old submissions have); without a form only the common columns
-    let fields: FieldDef[] = [];
-    const onlyForm = q.formId ?? (q.formIds && !q.formIds.includes(',') ? Number(q.formIds) : undefined);
-    if (onlyForm) {
-      const f = await this.forms.findOne({ where: { id: onlyForm } });
-      const map = new Map<string, FieldDef>();
-      for (const x of f?.fields ?? []) map.set(x.key, x);
-      for (const r of rows) for (const x of r.fieldsSnapshot) if (!map.has(x.key)) map.set(x.key, x);
-      // name and e-mail already have their own columns (taken from the applicant's role fields): do not repeat them
-      fields = [...map.values()].filter((x) => !DISPLAY_TYPES.includes(x.type) && x.type !== 'file' && x.role !== 'name' && x.role !== 'email');
-    }
+    // one column per question of the forms in view: their current questions plus any question only older requests have (several forms: the union, by key)
+    const map = new Map<string, FieldDef>();
+    const formIds = [...new Set(rows.map((r) => Number(r.formId)))];
+    const defs = formIds.length ? await this.forms.find({ where: { id: In(formIds) } }) : [];
+    for (const d of defs) for (const x of d.fields ?? []) if (!map.has(x.key)) map.set(x.key, x);
+    for (const r of rows) for (const x of r.fieldsSnapshot ?? []) if (!map.has(x.key)) map.set(x.key, x);
+    // name and e-mail already have their own columns (taken from the applicant's role fields): do not repeat them
+    const fields = [...map.values()].filter((x) => !DISPLAY_TYPES.includes(x.type) && x.role !== 'name' && x.role !== 'email').slice(0, 150);
+    // attachments: the file names of each request per file question (people without the sensitive permission see that there are files, not their names)
+    const hasFileCol = fields.some((x) => x.type === 'file');
+    const fileRows = hasFileCol && rows.length ? await this.files.find({ where: { submissionId: In(rows.map((r) => r.id)) }, order: { id: 'ASC' } }) : [];
+    const filesOf = (r: FormSubmission, key: string) => fileRows.filter((x) => Number(x.submissionId) === Number(r.id) && x.fieldKey === key);
     const statusLabel = (s: FormSubmission) => { const st = (s.form?.statuses ?? DEFAULT_STATUSES).find((x) => x.key === s.status); return st ? (!ar && st.en ? st.en : st.ar) : s.status; };
     const catLabel = (s: FormSubmission) => { const c = (s.form?.categories ?? []).find((x) => x.key === s.category); return c ? (!ar && c.en ? c.en : c.ar) : s.category ?? ''; };
     const columns = [
@@ -620,7 +641,12 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
       ...fields.map((f) => ({
         key: `a_${f.key}`, label: (!ar && f.labelEn) || f.labelAr,
         value: (r: FormSubmission) => {
-          const snap = r.fieldsSnapshot.find((x) => x.key === f.key) ?? f;
+          const snap = (r.fieldsSnapshot ?? []).find((x) => x.key === f.key) ?? f;
+          if (snap.type === 'file' || f.type === 'file') {
+            const mine = filesOf(r, f.key);
+            if (!mine.length) return '';
+            return may ? mine.map((x) => x.originalName).join('، ') : (ar ? `${mine.length} مرفق (مخفي)` : `${mine.length} file(s) (hidden)`);
+          }
           if (r.answers[f.key] === undefined) return '';
           if (snap.sensitive && !may) return MASK;
           return displayValue(snap, decryptValue(r.answers[f.key]), ar ? 'ar' : 'en');
