@@ -116,10 +116,10 @@ function Agenda() {
         <div className="min-w-0">
           {/* one row: the status tabs and the search */}
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            <div role="tablist" aria-label={ar ? 'الحالة' : 'Status'} className="flex shrink-0 gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
+            <div role="tablist" aria-label={ar ? 'الحالة' : 'Status'} className="flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
               {([['agenda', ar ? 'الكل' : 'All'], ['upcoming', ar ? 'القادمة' : 'Upcoming'], ['current', ar ? 'الحالية' : 'Current']] as [Scope, string][]).map(([k, l]) => (
                 <button key={k} type="button" role="tab" aria-selected={scope === k} onClick={() => setScope(k)}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${scope === k ? 'bg-secondary text-white' : 'text-secondary hover:bg-gray-100'}`}>{l}</button>
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-bold transition ${scope === k ? 'bg-secondary text-white' : 'text-secondary hover:bg-gray-100'}`}>{l}</button>
               ))}
             </div>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'ابحث باسم الفعالية أو الجهة أو المكان …' : 'Search by name, organizer or place …'} aria-label={ar ? 'بحث' : 'Search'} className={`${inputCls} !w-auto min-w-48 flex-1`} />

@@ -182,23 +182,23 @@ function EventList({ type, initialStatus }: { type: 'exhibition' | 'occasion'; i
     <div className="min-w-0">
       {/* one row: the status tabs, then the search and the filters (it wraps only when the screen is too narrow) */}
       <div className="mb-5 flex flex-wrap items-center gap-2">
-      <div role="tablist" aria-label={ar ? 'الحالة' : 'Status'} className="flex shrink-0 gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
+      <div role="tablist" aria-label={ar ? 'الحالة' : 'Status'} className="flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
         {STATUSES.map((s) => (
           <button key={s} type="button" role="tab" aria-selected={!day && status === s} onClick={() => { setStatus(s); setDay(null); }}
-            className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${!day && status === s ? 'bg-secondary text-white' : 'text-secondary hover:bg-gray-100'}`}>{statusLabel(s)}</button>
+            className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-bold transition ${!day && status === s ? 'bg-secondary text-white' : 'text-secondary hover:bg-gray-100'}`}>{statusLabel(s)}</button>
         ))}
       </div>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'ابحث باسم المعرض أو القطاع أو الجهة …' : 'Search by name, sector or organizer …'} aria-label={ar ? 'بحث' : 'Search'} className={`${inputCls} !w-auto min-w-48 flex-1`} />
         {facets.sectors.length > 0 && <select aria-label={ar ? 'القطاع' : 'Sector'} className={sel} value={sector} onChange={(e) => setSector(e.target.value)}><option value="">{ar ? 'كل القطاعات' : 'All sectors'}</option>{facets.sectors.map((s) => <option key={s} value={s}>{s}</option>)}</select>}
         {facets.organizers.length > 0 && <select aria-label={ar ? 'الجهة المنظمة' : 'Organizer'} className={sel} value={organizer} onChange={(e) => setOrganizer(e.target.value)}><option value="">{ar ? 'كل الجهات المنظمة' : 'All organizers'}</option>{facets.organizers.map((s) => <option key={s} value={s}>{s}</option>)}</select>}
         {type === 'exhibition' && (
-          <div role="group" aria-label={ar ? 'نوع المشاركة' : 'Participation'} className="flex shrink-0 gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
+          <div role="group" aria-label={ar ? 'نوع المشاركة' : 'Participation'} className="flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm ring-1 ring-line">
             {([['', ar ? 'كل المعارض' : 'All exhibitions'], ['organized', ar ? 'تنظمها الغرفة' : 'Organized by the Chamber'], ['participating', ar ? 'تشارك فيها الغرفة' : 'The Chamber takes part']] as const).map(([v, l]) => (
-              <button key={v} type="button" aria-pressed={participation === v} onClick={() => setParticipation(v)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${participation === v ? 'bg-primary text-white' : 'text-secondary hover:bg-gray-100'}`}>{l}</button>
+              <button key={v} type="button" aria-pressed={participation === v} onClick={() => setParticipation(v)} className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition ${participation === v ? 'bg-primary text-white' : 'text-secondary hover:bg-gray-100'}`}>{l}</button>
             ))}
           </div>
         )}
-        <span className="flex items-center gap-1 text-xs text-gray-600">{ar ? 'من' : 'From'}<input type="date" aria-label={ar ? 'من تاريخ' : 'From date'} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} !w-auto`} />{ar ? 'إلى' : 'to'}<input type="date" aria-label={ar ? 'إلى تاريخ' : 'To date'} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} !w-auto`} /></span>
+        <span className="flex max-w-full flex-wrap items-center gap-1 text-xs text-gray-600">{ar ? 'من' : 'From'}<input type="date" aria-label={ar ? 'من تاريخ' : 'From date'} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} !w-auto min-w-0`} />{ar ? 'إلى' : 'to'}<input type="date" aria-label={ar ? 'إلى تاريخ' : 'To date'} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} !w-auto min-w-0`} /></span>
         {facets.years.length > 0 && <select aria-label={ar ? 'السنة' : 'Year'} className={sel} value={year} onChange={(e) => setYear(e.target.value)}><option value="">{ar ? 'كل السنوات' : 'All years'}</option>{facets.years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}
         {filtered && <button type="button" onClick={reset} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-primary hover:bg-gray-50">{ar ? 'مسح التصفية' : 'Clear filters'}</button>}
       </div>
