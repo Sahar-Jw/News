@@ -3,8 +3,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { api, getActiveApiRequests } from '@/lib/api';
 import { HUBS, hubUrl, normalizeNavUrl, resolveHub } from '@/lib/hubs-meta';
 import { Center, Spinner } from '@/components/ui/ui';
 import { RequirePerm } from '@/components/admin/guard';
@@ -82,6 +82,29 @@ function Hub() {
     const r = rawPage ? resolveHub(rawPage, sp.get('tab') ?? undefined) : null;
     if (r) { const q = new URLSearchParams(sp.toString()); q.set('page', r.hub); if (r.tab) q.set('tab', r.tab); router.replace(href(`/admin/settings?${q.toString()}`)); }
   }, [rawPage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Moving between settings pages / tabs is a client-side change of the address (buttons, not links) on the very same route: the site's loader
+  // only reacts to clicked links and to requests that run long, so a screen that was quick to open (or that fetches after a moment) showed
+  // nothing at all. Here every switch shows the spinner until the new screen's own requests have finished (at least a short moment, so it does
+  // not blink; never longer than 12 s). The new screen is already mounted (hidden) meanwhile, so its requests are running.
+  const viewKey = `${sp.get('page') ?? ''}.${sp.get('tab') ?? ''}`;
+  const firstView = useRef(true);
+  const [switching, setSwitching] = useState(false);
+  useEffect(() => {
+    if (firstView.current) { firstView.current = false; return; }
+    setSwitching(true);
+    const started = Date.now();
+    let dead = false;
+    let timer: number | undefined;
+    const check = () => {
+      if (dead) return;
+      if (getActiveApiRequests() === 0 && Date.now() - started >= 350) { setSwitching(false); return; }
+      timer = window.setTimeout(check, 80);
+    };
+    timer = window.setTimeout(check, 150); // let the new screen start its requests before looking whether any is running
+    const giveUp = window.setTimeout(() => setSwitching(false), 12000);
+    return () => { dead = true; window.clearTimeout(timer); window.clearTimeout(giveUp); };
+  }, [viewKey]);
 
   // every entry is named like its page in the main menu (Arabic and English): rename the menu item and the entry follows
   const [menuNames, setMenuNames] = useState<Record<string, { ar?: string; en?: string }>>({});
@@ -165,7 +188,8 @@ function Hub() {
             )}
 
             {/* each screen keeps its own permission check; its own title is hidden here because the tab already names it */}
-            {tab && <RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm>}
+            {switching && <Center><div className="flex flex-col items-center gap-3"><Spinner className="h-8 w-8" /><span className="text-sm">{t('app.loading')}</span></div></Center>}
+            {tab && <div className={switching ? 'hidden' : undefined} aria-busy={switching}><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}
           </section>
         </>
       )}
