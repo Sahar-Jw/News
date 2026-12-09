@@ -94,13 +94,13 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
                   <input dir="ltr" maxLength={255} placeholder="https://www.youtube.com/watch?v=..." className={inputCls} value={draft.youtubeUrl} onChange={(e) => setDraft({ ...draft, youtubeUrl: e.target.value })} />
                 </Field>
                 {draft.youtubeUrl.trim() && (parseYoutubeId(draft.youtubeUrl)
-                  ? <img src={`https://i.ytimg.com/vi/${parseYoutubeId(draft.youtubeUrl)}/mqdefault.jpg`} alt="" className="mt-2 h-24 rounded-lg object-cover ring-1 ring-line" />
+                  ? <img src={`https://i.ytimg.com/vi/${parseYoutubeId(draft.youtubeUrl)}/mqdefault.jpg`} alt="" className="mt-2 h-24 rounded-lg object-contain bg-gray-100 ring-1 ring-line" />
                   : <p className="mt-1 text-xs text-red-600">{t('gl.youtubeInvalid')}</p>)}
               </div>}
             </div>
             {draft.newsId && (draft.ownImages?.length ?? 0) > 0 && (
               <Field label={t('gl.newsPictures')}>
-                <div className="flex flex-wrap gap-2">{draft.ownImages!.map((u) => <img key={u} src={fileUrl(u, 160)} loading="lazy" decoding="async" alt="" className="h-16 w-12 rounded object-cover ring-1 ring-line" />)}</div>
+                <div className="flex flex-wrap gap-2">{draft.ownImages!.map((u) => <img key={u} src={fileUrl(u, 160)} loading="lazy" decoding="async" alt="" className="h-16 w-12 rounded object-contain bg-gray-100 ring-1 ring-line" />)}</div>
               </Field>
             )}
             <Field label={draft.newsId ? t('gl.extraPictures') : t('gl.imagesOpt')} hint={draft.newsId ? undefined : t('gl.coverHint')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} cover={draft.newsId ? undefined : draft.cover} onCover={draft.newsId ? undefined : (cover) => setDraft({ ...draft, cover })} /></Field>
@@ -137,7 +137,7 @@ export function GalleryAdmin() {
       key: 'imageCount', searchable: false, label: t('oc.imageCount'),
       render: (r) => (
         <div className="flex items-center gap-1">
-          {(() => { const cover = r.imageUrls[Math.max(0, r.images.indexOf(r.thumbnail ?? ''))]; return cover ? <img src={fileUrl(cover, 160)} loading="lazy" decoding="async" alt="" className="h-8 w-10 rounded object-cover" /> : null; })()}
+          {(() => { const cover = r.imageUrls[Math.max(0, r.images.indexOf(r.thumbnail ?? ''))]; return cover ? <img src={fileUrl(cover, 160)} loading="lazy" decoding="async" alt="" className="h-8 w-10 rounded object-contain bg-gray-100" /> : null; })()}
           <span className="text-xs text-gray-500">{r.imageCount}</span>
         </div>
       ),

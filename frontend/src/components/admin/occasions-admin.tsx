@@ -54,7 +54,7 @@ export function OccasionsAdmin({ view }: { view?: 'agenda' | 'events' } = {}) {
       key: 'imageCount', searchable: false, label: t('oc.imageCount'),
       render: (r) => r.imageUrls.length ? (
         <div className="flex items-center gap-1">
-          <img src={fileUrl(r.imageUrls[0], 160)} loading="lazy" decoding="async" alt="" className="h-8 w-10 rounded object-cover" />
+          <img src={fileUrl(r.imageUrls[0], 160)} loading="lazy" decoding="async" alt="" className="h-8 w-10 rounded object-contain bg-gray-100" />
           <span className="text-xs text-gray-500">{r.imageCount}</span>
         </div>
       ) : <span className="text-xs text-gray-400">{t('oc.noImages')}</span>,

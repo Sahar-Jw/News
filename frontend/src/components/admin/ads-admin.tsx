@@ -37,7 +37,7 @@ export function AdsAdmin() {
   const cols: Col<Row>[] = [
     {
       key: 'imageCount', searchable: false, exportable: false, label: t('oc.images'),
-      render: (r) => <div className="flex items-center gap-1">{r.imageUrls[0] && <img src={fileUrl(r.imageUrls[0], 160)} loading="lazy" decoding="async" alt="" className="h-8 w-12 rounded object-cover" />}<span className="text-xs text-gray-500">{r.imageCount}</span></div>,
+      render: (r) => <div className="flex items-center gap-1">{r.imageUrls[0] && <img src={fileUrl(r.imageUrls[0], 160)} loading="lazy" decoding="async" alt="" className="h-8 w-12 rounded object-contain bg-gray-100" />}<span className="text-xs text-gray-500">{r.imageCount}</span></div>,
     },
     { key: 'ownerCompany', exportable: false, label: t('ad.owner') },
     { key: 'linkUrl', exportable: false, label: t('ad.link'), render: (r) => <a href={r.linkUrl} target="_blank" rel="noopener noreferrer" className="block max-w-[14rem] truncate text-primary hover:underline" dir="ltr">{r.linkUrl}</a> },

@@ -160,7 +160,7 @@ function KitTab() {
         <KitBlock title={t('md.kitHq')}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {hq.images.map((src, i) => (
-              <div key={src} className="overflow-hidden rounded-xl ring-1 ring-line"><img src={src} alt={`${hq.title} ${i + 1}`} loading="lazy" className="h-44 w-full object-cover" /><div className="bg-white p-2 text-center"><Download href={src}>{t('md.kitDownload')}</Download></div></div>
+              <div key={src} className="overflow-hidden rounded-xl ring-1 ring-line"><img src={src} alt={`${hq.title} ${i + 1}`} loading="lazy" className="h-44 w-full object-contain bg-gray-100" /><div className="bg-white p-2 text-center"><Download href={src}>{t('md.kitDownload')}</Download></div></div>
             ))}
           </div>
         </KitBlock>

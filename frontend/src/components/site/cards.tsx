@@ -40,7 +40,11 @@ export function NewsGlyph({ className = '' }: { className?: string }) {
 }
 
 export function Thumb({ src, className = '', alt = '' }: { src?: string | null; className?: string; alt?: string }) {
-  if (src) return <img src={fileUrl(src)} alt={alt} loading="lazy" className={`object-cover ${className}`} />;
+  if (src) {
+    // a picture is shown whole on a plain background (never cropped); only round avatars fill their circle
+    const round = /\brounded-full\b/.test(className);
+    return <img src={fileUrl(src)} alt={alt} loading="lazy" className={`${round ? 'object-cover' : 'object-contain bg-gray-100'} ${className}`} />;
+  }
   return <div className={`flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-primary/50 ${className}`} aria-hidden><NewsGlyph className="h-10 w-10" /></div>;
 }
 
@@ -56,11 +60,11 @@ export function DefaultAvatar({ className = '' }: { className?: string }) {
 }
 
 /**
- * Image that is never stretched or cropped: shown whole (object-contain) over a blurred copy of itself,
- * so any aspect ratio fills the frame. The parent must be `relative` with a fixed size.
- * With `cover` the picture instead fills the whole frame edge to edge (used by the home hero, which must span the full width).
+ * Image that is never stretched or cropped: always shown whole (object-contain) on the frame's own plain colour, with no
+ * blurred copy of the picture behind or beside it. The parent must be `relative` with a fixed size.
+ * `cover` is the only way to fill a frame edge to edge (kept for a deliberate full-bleed use); `plain` is the same as the default now.
  */
-export function FitImage({ src, alt = '', cover = false, plain = false }: { src?: string | null; alt?: string; cover?: boolean; /** the whole picture on the plain frame colour: no blurred copy at the sides (the home hero) */ plain?: boolean }) {
+export function FitImage({ src, alt = '', cover = false }: { src?: string | null; alt?: string; cover?: boolean; /** kept so existing callers still compile: the default is already the plain, whole picture */ plain?: boolean }) {
   if (!src) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/60 to-secondary" aria-hidden>
@@ -68,16 +72,8 @@ export function FitImage({ src, alt = '', cover = false, plain = false }: { src?
       </div>
     );
   }
-  const url = fileUrl(src);
-  if (cover) return <img src={url} alt={alt} className="absolute inset-0 h-full w-full object-cover object-center" />;
-  if (plain) return <img src={url} alt={alt} className="absolute inset-0 h-full w-full object-contain" />;
-  return (
-    <>
-      {/* the blurred copy only fills the frame: a tiny picture is enough; the sharp one is sized to the card */}
-      <img src={fileUrl(src, 160)} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
-      <img src={fileUrl(src, 960)} srcSet={fileSrcSet(src)} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
-    </>
-  );
+  if (cover) return <img src={fileUrl(src)} alt={alt} className="absolute inset-0 h-full w-full object-cover object-center" />;
+  return <img src={fileUrl(src, 960)} srcSet={fileSrcSet(src)} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />;
 }
 
 /**
@@ -156,10 +152,10 @@ export function NewsCard({ n }: { n: Card }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift sm:flex-row">
       <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-      {/* one side: a portrait picture that fills its frame (no empty bands at the sides); the other side: the information */}
+      {/* one side: the whole picture on a plain background (never cropped); the other side: the information */}
       <div className="relative aspect-[3/4] max-h-96 w-full shrink-0 overflow-hidden bg-gray-50 sm:aspect-auto sm:max-h-none sm:min-h-[16rem] sm:w-[42%]">
         {n.images[0]
-          ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
           : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
         {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label="video">▶</span>}
       </div>

@@ -39,6 +39,8 @@ export class SubmissionsQueryDto extends AdminListQueryDto {
   @IsOptional() @IsString() @MaxLength(40) status?: string;
   @IsOptional() @IsString() @MaxLength(40) category?: string;
   @IsOptional() @IsString() @MaxLength(10) unread?: string;
+  /** language of the answer text in the list (select options, yes/no, dates) */
+  @IsOptional() @IsIn(['ar', 'en']) lang?: string;
 }
 
 export class UpdateSubmissionDto {

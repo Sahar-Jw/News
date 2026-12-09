@@ -10,11 +10,11 @@ const Chevron = ({ left }: { left?: boolean }) => (
 
 /**
  * Picture slider: moves on its own, stops while the pointer is over it (or a thumbnail is focused).
- * Pictures are always shown whole (never cropped) over a blurred copy of themselves; clicking opens the full picture
+ * Pictures are always shown whole (never cropped) on a plain background, with no blurred copy behind them; clicking opens the full picture
  * in a viewer where it can be zoomed (click / tap the picture) and, with several pictures, browsed.
  * Thumbnails never scroll sideways: up to 6 sit in one row, more are split over two rows.
  *
- * `variant="portrait"` (news pages): a tall 3:4 frame; every picture FILLS it (cover), so there are no empty bands at the sides. The full picture is one click away in the viewer.
+ * `variant="portrait"` (news pages): a tall 3:4 frame; the picture is still shown whole (contain), on the plain frame colour.
  */
 export function ImageSlider({ images, title, dir, variant = 'wide' }: { images: string[]; title: string; dir?: 'rtl' | 'ltr'; variant?: 'wide' | 'portrait' }) {
   const portrait = variant === 'portrait';
@@ -39,9 +39,7 @@ export function ImageSlider({ images, title, dir, variant = 'wide' }: { images: 
       <div className={`relative overflow-hidden rounded-2xl bg-gray-100 ${portrait ? 'mx-auto aspect-[3/4] w-full max-w-md md:max-w-lg' : 'h-64 md:h-[26rem]'}`} role="region" aria-roledescription="carousel">
         {images.map((im, i) => (
           <div key={im} aria-hidden={i !== active} className={`absolute inset-0 transition-opacity duration-700 ${i === active ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-            {/* blurred copy fills the frame, the sharp picture is shown whole on top */}
-            {!portrait && <img src={fileUrl(im, 160)} alt="" aria-hidden="true" loading={i === 0 ? undefined : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />}
-            <img src={fileUrl(im, 1280)} srcSet={fileSrcSet(im, [640, 960, 1280, 1920])} sizes="(min-width: 768px) 768px, 100vw" alt={i === active ? title : ''} loading={i === 0 ? undefined : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full ${portrait ? 'object-cover' : 'object-contain'}`} />
+            <img src={fileUrl(im, 1280)} srcSet={fileSrcSet(im, [640, 960, 1280, 1920])} sizes="(min-width: 768px) 768px, 100vw" alt={i === active ? title : ''} loading={i === 0 ? undefined : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full object-contain" />
           </div>
         ))}
         <button type="button" onClick={() => setViewer(true)} aria-label={openLabel} title={openLabel} className="absolute inset-0 cursor-zoom-in">
@@ -61,8 +59,8 @@ export function ImageSlider({ images, title, dir, variant = 'wide' }: { images: 
       {n > 1 && (
         <div className={`mt-2 grid gap-2 ${portrait ? 'mx-auto max-w-md md:max-w-lg' : ''}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {images.map((im, i) => (
-            <button key={im} type="button" onClick={() => setActive(i)} aria-label={`${i + 1}`} className={`${portrait ? 'aspect-[3/4]' : 'aspect-[4/3]'} overflow-hidden rounded border-2 transition ${i === active ? 'border-primary' : 'border-transparent opacity-80 hover:opacity-100'}`}>
-              <img src={fileUrl(im, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            <button key={im} type="button" onClick={() => setActive(i)} aria-label={`${i + 1}`} className={`${portrait ? 'aspect-[3/4]' : 'aspect-[4/3]'} overflow-hidden rounded border-2 bg-gray-100 transition ${i === active ? 'border-primary' : 'border-transparent opacity-80 hover:opacity-100'}`}>
+              <img src={fileUrl(im, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
             </button>
           ))}
         </div>

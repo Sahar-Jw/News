@@ -164,7 +164,7 @@ export default function IncubatorPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {pageItems.map((p) => (
               <article key={p.id} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line">
-                {p.imageUrl ? <img src={p.imageUrl} alt="" className="h-40 w-full object-cover" /> : <Thumb src={null} className="h-40 w-full" />}
+                {p.imageUrl ? <img src={p.imageUrl} alt="" className="h-40 w-full object-contain bg-gray-100" /> : <Thumb src={null} className="h-40 w-full" />}
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="font-extrabold text-secondary">{p.name}</h3>
                   <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold">

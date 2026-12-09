@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, download, downloadStream } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { mayOnForms, type SubAction } from '@/lib/form-pages';
@@ -229,7 +229,7 @@ export function FormsBuilderAdmin() {
 }
 
 // ============================================================================================ submissions
-interface SubRow { context: Record<string, any> | null; id: number; reference: string; formId: number; applicantName: string | null; applicantEmail: string | null; applicantPhone: string | null; status: string; category: string | null; isRead: boolean; createdAt: string; anonymizedAt: string | null; form: { id: number; titleAr: string; titleEn: string | null } | null }
+interface SubRow { cells?: Record<string, string>; context: Record<string, any> | null; id: number; reference: string; formId: number; applicantName: string | null; applicantEmail: string | null; applicantPhone: string | null; status: string; category: string | null; isRead: boolean; createdAt: string; anonymizedAt: string | null; form: { id: number; titleAr: string; titleEn: string | null } | null }
 interface SubFull extends SubRow {
   fields: FieldDef[]; answers: Record<string, any>; statuses: Status[]; categories: Cat[]; staffNotes: string | null; filesHidden: boolean;
   files: { id: number; fieldKey: string; name: string; size: number; path: string }[];
@@ -354,6 +354,7 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
 
   const scope = formId ? forms.filter((f) => String(f.id) === formId) : forms;
   const idsParam = !formId && slugs ? forms.map((f) => f.id).join(',') : '';
+  const baseParams = useMemo(() => ({ ...(formId ? { formId } : idsParam ? { formIds: idsParam } : {}), lang }), [formId, idsParam, lang]);
   const statuses = new Map<string, Status>();
   const cats = new Map<string, Cat>();
   for (const f of scope) { f.statuses.forEach((s) => !statuses.has(s.key) && statuses.set(s.key, s)); f.categories.forEach((c) => !cats.has(c.key) && cats.set(c.key, c)); }
@@ -361,11 +362,28 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
   const catName = (k: string | null, fid: number) => { const c = forms.find((f) => f.id === fid)?.categories.find((x) => x.key === k); return c ? (lang === 'en' && c.en) || c.ar : k ?? ''; };
   const title = (r: SubRow) => (lang === 'en' && r.form?.titleEn) || r.form?.titleAr || '';
 
+  // One column per question of the form in view, titled with the question's own label, so a field added in the form settings shows up here
+  // (older requests, made before the question existed, show a dash). Several forms at once have different questions, so then only the
+  // common columns are shown; pick one form in the dropdown to see its questions. Name and e-mail already have their own columns.
+  const questionCols: Col<SubRow>[] = scope.length === 1
+    ? (scope[0].fields ?? [])
+        .filter((f) => f.type !== 'heading' && f.type !== 'note' && f.type !== 'file' && f.role !== 'name' && f.role !== 'email')
+        .map((f): Col<SubRow> => {
+          const text = (r: SubRow) => r.cells?.[f.key] ?? '';
+          return {
+            key: `a_${f.key}`, searchable: false, label: (lang === 'en' && f.labelEn) || f.labelAr || f.key,
+            render: (r) => { const v = text(r); return v ? <span className="block max-w-[16rem] truncate" title={v}>{v}</span> : '—'; },
+            text,
+          };
+        })
+    : [];
+
   const cols: Col<SubRow>[] = [
     { key: 'reference', searchable: false, label: '#', render: (r) => <span dir="ltr" className={r.isRead ? '' : 'font-extrabold'}>{!r.isRead && <span className="me-1 inline-block h-2 w-2 rounded-full bg-red-600" />}{r.reference}</span>, text: (r) => r.reference },
     { key: 'form', label: L('النموذج', 'Form'), render: title, text: title },
     { key: 'applicantName', label: L('الاسم', 'Name'), render: (r) => r.applicantName ?? '—' },
     { key: 'applicantEmail', label: L('البريد', 'E-mail'), render: (r) => <span dir="ltr">{r.applicantEmail ?? '—'}</span> },
+    ...questionCols,
     { key: 'context', searchable: false, label: L('مرتبط بـ', 'Linked to'), render: (r) => ctxText(r.context) || '—', text: (r) => ctxText(r.context) },
     { key: 'status', searchable: false, label: L('الحالة', 'Status'), render: (r) => { const s = stName(r.status, r.formId); return <span className="rounded px-1.5 py-0.5 text-[10px]" style={chip(s.color)}>{s.label}</span>; }, text: (r) => stName(r.status, r.formId).label },
     { key: 'category', searchable: false, label: L('التصنيف', 'Category'), render: (r) => catName(r.category, r.formId) || '—', text: (r) => catName(r.category, r.formId) },
@@ -378,7 +396,7 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
     <>
       <DataTable<SubRow>
         key={`${formId}|${idsParam}`} endpoint="/admin/forms/submissions" columns={cols} dateFilter refreshKey={key} exportable={mayOnForms(can, slugs, 'export')} exportName="form-submissions"
-        baseParams={formId ? { formId } : idsParam ? { formIds: idsParam } : undefined}
+        baseParams={baseParams}
         filters={[
           { key: 'status', label: L('الحالة', 'Status'), options: [...statuses.values()].map((s) => ({ value: s.key, label: (lang === 'en' && s.en) || s.ar })) },
           { key: 'category', label: L('التصنيف', 'Category'), options: [...cats.values()].map((c) => ({ value: c.key, label: (lang === 'en' && c.en) || c.ar })) },

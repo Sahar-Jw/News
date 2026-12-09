@@ -126,7 +126,7 @@ function ActCard({ a, tools, showType = true }: { a: Activity; tools?: React.Rea
   const more = !!(a.body || a.goals || a.results);
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:ring-accent/60">
-      {a.image && <img src={fileUrl(a.image)} alt="" loading="lazy" className="h-48 w-full object-cover" />}
+      {a.image && <img src={fileUrl(a.image)} alt="" loading="lazy" className="h-48 w-full object-contain bg-gray-100" />}
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {showType && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">{typeName(typeOf(a))}</span>}
@@ -163,7 +163,7 @@ function NewsGrid({ items, limit }: { items: NewsItem[]; limit?: number }) {
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {shown.map((n) => (
         <Link key={n.id} href={href(`/news/${n.id}`)} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:ring-accent/60">
-          {n.image ? <img src={fileUrl(n.image)} alt="" loading="lazy" className="h-44 w-full object-cover" /> : <span className="grid h-44 place-items-center bg-primary/10 text-primary" aria-hidden="true"><ProIcon name="news" size={40} /></span>}
+          {n.image ? <img src={fileUrl(n.image)} alt="" loading="lazy" className="h-44 w-full object-contain bg-gray-100" /> : <span className="grid h-44 place-items-center bg-primary/10 text-primary" aria-hidden="true"><ProIcon name="news" size={40} /></span>}
           <span className="flex flex-1 flex-col gap-1.5 p-4">
             {n.publishAt && <span className="text-xs text-gray-500">{fmtDate(lang, n.publishAt)}</span>}
             <span className="font-extrabold leading-snug text-secondary group-hover:text-primary">{n.title}</span>

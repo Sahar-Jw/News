@@ -64,7 +64,7 @@ function View() {
               {m.news.map((n) => (
                 <li key={n.id}>
                   <Link href={href(`/news/${n.id}`)} className="group flex items-start gap-3">
-                    {n.image && <img src={fileUrl(n.image)} alt="" loading="lazy" className="h-16 w-24 shrink-0 rounded-lg object-cover" />}
+                    {n.image && <img src={fileUrl(n.image)} alt="" loading="lazy" className="h-16 w-24 shrink-0 rounded-lg object-contain bg-gray-100" />}
                     <span className="min-w-0">
                       <span className="block font-semibold text-secondary group-hover:text-primary">{n.title}</span>
                       {n.publishAt && <span className="block text-xs text-gray-500">{fmtDate(lang, n.publishAt)}</span>}

@@ -40,7 +40,7 @@ function View() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link href={href('/one-stop')} className="mb-4 inline-block text-sm text-primary hover:underline">{t('svc.back')}</Link>
       <article className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line">
-        {d.imageUrl && <img src={fileUrl(d.imageUrl)} alt="" className="h-56 w-full object-cover" />}
+        {d.imageUrl && <img src={fileUrl(d.imageUrl)} alt="" className="h-56 w-full object-contain bg-gray-100" />}
         <div className="p-6 md:p-10">
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{t(`svc.kind.${d.kind}`)}</span>
           <h1 className="mt-4 text-2xl font-extrabold leading-snug text-secondary md:text-3xl">{d.name}</h1>

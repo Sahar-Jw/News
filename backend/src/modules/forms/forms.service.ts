@@ -70,7 +70,14 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.forms.find({ order: { createdAt: 'DESC' } });
     return rows
       .filter((f) => (allowed === null || allowed.includes(f.slug)) && (!want || want.includes(f.slug)))
-      .map((f) => ({ id: f.id, slug: f.slug, titleAr: f.titleAr, titleEn: f.titleEn, statuses: f.statuses, categories: f.categories, fields: [], integrations: [], isActive: (f as any).isActive }));
+      .map((f) => ({ id: f.id, slug: f.slug, titleAr: f.titleAr, titleEn: f.titleEn, statuses: f.statuses, categories: f.categories, fields: this.tableFields(f.fields), integrations: [], isActive: (f as any).isActive }));
+  }
+
+  /** What the requests table needs to draw one column per question: key, type and the two labels. Headings, notes and file fields have no cell value. */
+  private tableFields(fields: FieldDef[] | null | undefined) {
+    return (fields ?? [])
+      .filter((f) => !DISPLAY_TYPES.includes(f.type) && f.type !== 'file')
+      .map((f) => ({ key: f.key, type: f.type, labelAr: f.labelAr, labelEn: f.labelEn ?? null, role: f.role ?? null, sensitive: !!f.sensitive }));
   }
 
   /** throws unless the person may do `action` on the requests of the form with this slug (global permission, or the permission of the page that owns the form) */
@@ -413,7 +420,22 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
   async listSubmissions(q: SubmissionsQueryDto, user: AuthUser) {
     const p = adminPage(q);
     const [rows, total] = await this.build(q, user).skip(p.skip).take(p.limit).getManyAndCount();
-    return paged(rows.map((r) => this.row(r)), total, p);
+    const lang = q.lang === 'en' ? 'en' : 'ar';
+    return paged(rows.map((r) => ({ ...this.row(r), cells: this.cells(r, lang) })), total, p);
+  }
+
+  /**
+   * The answers of one request as short display text, keyed by field key, so the requests table can show a column per question
+   * (a question added later simply has no value in older requests). Sensitive answers are always masked in a list: they are only
+   * revealed (and the access logged) when a request is opened, or in the export for people who hold the sensitive permission.
+   */
+  private cells(s: FormSubmission, lang: 'ar' | 'en') {
+    const out: Record<string, string> = {};
+    for (const f of s.fieldsSnapshot ?? []) {
+      if (DISPLAY_TYPES.includes(f.type) || f.type === 'file' || s.answers?.[f.key] === undefined) continue;
+      out[f.key] = f.sensitive ? MASK : displayValue(f, decryptValue(s.answers[f.key]), lang);
+    }
+    return out;
   }
 
   /** answers as the person may see them: decrypted, and the sensitive ones masked unless the user holds forms.submissions.sensitive */
@@ -574,12 +596,14 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.build(q, actor, 'export').take(10000).getMany();
     // one column per field of the chosen form (its current fields plus any key only old submissions have); without a form only the common columns
     let fields: FieldDef[] = [];
-    if (q.formId) {
-      const f = await this.forms.findOne({ where: { id: q.formId } });
+    const onlyForm = q.formId ?? (q.formIds && !q.formIds.includes(',') ? Number(q.formIds) : undefined);
+    if (onlyForm) {
+      const f = await this.forms.findOne({ where: { id: onlyForm } });
       const map = new Map<string, FieldDef>();
       for (const x of f?.fields ?? []) map.set(x.key, x);
       for (const r of rows) for (const x of r.fieldsSnapshot) if (!map.has(x.key)) map.set(x.key, x);
-      fields = [...map.values()].filter((x) => !DISPLAY_TYPES.includes(x.type) && x.type !== 'file');
+      // name and e-mail already have their own columns (taken from the applicant's role fields): do not repeat them
+      fields = [...map.values()].filter((x) => !DISPLAY_TYPES.includes(x.type) && x.type !== 'file' && x.role !== 'name' && x.role !== 'email');
     }
     const statusLabel = (s: FormSubmission) => { const st = (s.form?.statuses ?? DEFAULT_STATUSES).find((x) => x.key === s.status); return st ? (!ar && st.en ? st.en : st.ar) : s.status; };
     const catLabel = (s: FormSubmission) => { const c = (s.form?.categories ?? []).find((x) => x.key === s.category); return c ? (!ar && c.en ? c.en : c.ar) : s.category ?? ''; };

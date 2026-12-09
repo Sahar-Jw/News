@@ -59,7 +59,7 @@ function ImagePick({ current, file, setFile, remove, setRemove, label }: { curre
   return (
     <Field label={label}>
       <div className="flex items-center gap-3">
-        {shown ? <img src={shown} alt="" className="h-16 w-24 rounded-lg object-cover ring-1 ring-line" /> : <span className="grid h-16 w-24 place-items-center rounded-lg bg-primary/10 text-primary"><ProIcon name="image" size={24} /></span>}
+        {shown ? <img src={shown} alt="" className="h-16 w-24 rounded-lg object-contain bg-gray-100 ring-1 ring-line" /> : <span className="grid h-16 w-24 place-items-center rounded-lg bg-primary/10 text-primary"><ProIcon name="image" size={24} /></span>}
         <div className="space-y-1 text-xs">
           <input type="file" accept="image/*" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setRemove(false); }} />
           {(current || file) && !remove && <button type="button" onClick={() => { setFile(null); setRemove(true); }} className="block text-red-600 hover:underline">{tr('إزالة الصورة', 'Remove picture')}</button>}
@@ -511,7 +511,7 @@ export function NewsDialog({ onClose }: { onClose: () => void }) {
           <div className="flex flex-wrap gap-3">
             {images.map((i, k) => (
               <div key={i.url} className="relative">
-                <img src={i.url} alt="" className="h-20 w-20 rounded-lg object-cover ring-1 ring-line" />
+                <img src={i.url} alt="" className="h-20 w-20 rounded-lg object-contain bg-gray-100 ring-1 ring-line" />
                 <button type="button" aria-label={tr('إزالة', 'Remove')} onClick={() => { URL.revokeObjectURL(i.url); setImages(images.filter((_, j) => j !== k)); }} className="absolute -end-2 -top-2 rounded-full bg-red-600 px-1.5 text-xs text-white">✕</button>
               </div>
             ))}

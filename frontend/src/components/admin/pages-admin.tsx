@@ -133,7 +133,7 @@ export function PagesAdmin({ slug }: { slug: StaticSlug }) {
                 {photo && <><span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{photo.name}</span><button type="button" className="text-red-600 underline" onClick={() => setPhoto(null)}>{t('pg.sideRemove')}</button></>}
                 {!photo && page?.photoUrl && !dropPhoto && (
                   <>
-                    <img src={fileUrl(page.photoUrl)} alt="" className="h-20 w-32 rounded-lg object-cover" />
+                    <img src={fileUrl(page.photoUrl)} alt="" className="h-20 w-32 rounded-lg object-contain bg-gray-100" />
                     <button type="button" className="text-red-600 underline" onClick={() => setDropPhoto(true)}>{t('pg.sideRemove')}</button>
                   </>
                 )}

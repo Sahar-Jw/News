@@ -292,14 +292,14 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
             const gone = removed.has(p);
             return (
               <div key={p} className="relative">
-                <img src={urlOf(p)} alt="" onClick={() => setZoom(urlOf(p))} className={`h-24 w-24 cursor-zoom-in rounded-lg border object-cover ${gone ? 'opacity-30' : ''}`} />
+                <img src={urlOf(p)} alt="" onClick={() => setZoom(urlOf(p))} className={`h-24 w-24 cursor-zoom-in rounded-lg border object-contain bg-gray-100 ${gone ? 'opacity-30' : ''}`} />
                 <button type="button" onClick={() => { const n = new Set(removed); gone ? n.delete(p) : n.add(p); setRemoved(n); }} className={`absolute -end-2 -top-2 rounded-full px-1.5 text-xs text-white ${gone ? 'bg-gray-600' : 'bg-red-600'}`} title={gone ? t('f.undo') : t('f.removeImage')}>{gone ? '↺' : '✕'}</button>
               </div>
             );
           })}
           {fresh.map((i, k) => (
             <div key={i.url} className="relative">
-              <img src={i.url} alt="" onClick={() => setZoom(i.url)} className="h-24 w-24 cursor-zoom-in rounded-lg border-2 border-emerald-500 object-cover" />
+              <img src={i.url} alt="" onClick={() => setZoom(i.url)} className="h-24 w-24 cursor-zoom-in rounded-lg border-2 border-emerald-500 object-contain bg-gray-100" />
               <span className="absolute bottom-1 start-1 rounded bg-emerald-600 px-1 text-[10px] text-white">{t('f.newImage')}</span>
               <button type="button" onClick={() => { URL.revokeObjectURL(i.url); setFresh(fresh.filter((_, j) => j !== k)); }} className="absolute -end-2 -top-2 rounded-full bg-red-600 px-1.5 text-xs text-white">✕</button>
             </div>
@@ -341,7 +341,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
       <Modal open={preview} onClose={() => setPreview(false)} wide title={f.title}>
         <div dir={f.language === 'ar' ? 'rtl' : 'ltr'}>
           {f.subject && <p className="mb-3 text-gray-600">{f.subject}</p>}
-          <div className="mb-3 flex flex-wrap gap-2">{[...existing.filter((p) => !removed.has(p)).map(urlOf), ...fresh.map((i) => i.url)].map((u) => <img key={u} src={u} alt="" className="h-24 w-32 rounded object-cover" />)}</div>
+          <div className="mb-3 flex flex-wrap gap-2">{[...existing.filter((p) => !removed.has(p)).map(urlOf), ...fresh.map((i) => i.url)].map((u) => <img key={u} src={u} alt="" className="h-24 w-32 rounded object-contain bg-gray-100" />)}</div>
           {!special && ytId && <YoutubeEmbed id={ytId} title={f.title} />}
           <div className="prose-news mt-4" dangerouslySetInnerHTML={{ __html: f.body }} />
         </div>
