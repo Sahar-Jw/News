@@ -2,7 +2,9 @@ import { BadRequestException, Controller, Post, UploadedFile, UseInterceptors } 
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { NEWS_CREATE_PERMISSIONS, NEWS_UPDATE_PERMISSIONS, PERM } from '../../common/constants';
-import { Permissions } from '../../common/decorators';
+import { CurrentUser, Permissions } from '../../common/decorators';
+import { AuthUser } from '../../common/types';
+import { AuditService } from '../audit/audit.service';
 import { perRequest, uploadLimits } from '../../common/upload-limits';
 import { FileStorageService } from '../files/file-storage.service';
 
@@ -16,14 +18,15 @@ const upload = () => FileInterceptor('upload', { storage: memoryStorage(), defPa
  */
 @Controller('admin/editor-images')
 export class EditorImagesController {
-  constructor(private readonly storage: FileStorageService) {}
+  constructor(private readonly storage: FileStorageService, private readonly audit: AuditService) {}
 
   @Post()
   @Permissions(...NEWS_CREATE_PERMISSIONS, ...NEWS_UPDATE_PERMISSIONS, PERM.PAGES_UPDATE, PERM.COMMITTEES_CREATE, PERM.COMMITTEES_UPDATE)
   @UseInterceptors(upload())
-  async create(@UploadedFile() file: Express.Multer.File | undefined) {
+  async create(@UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() u: AuthUser) {
     if (!file) throw new BadRequestException('لم يُرسل أي ملف');
     const rel = await this.storage.saveImage(file, 'news');
+    await this.audit.log({ category: 'files', action: 'create', description: 'رفع صورة داخل نص منسّق', actorId: u.id, entityType: 'editor_images', details: { path: rel } });
     return { url: this.storage.url(rel) };
   }
 }

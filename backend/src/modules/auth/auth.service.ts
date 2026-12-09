@@ -139,13 +139,25 @@ export class AuthService {
    */
   async refresh(raw: string | undefined) {
     const fail = () => new UnauthorizedException('انتهت الجلسة، سجّل الدخول من جديد');
+    this.audit.markHandled(); // the renewal runs in the background every few minutes: not an action of the person, only a real revoke is recorded below
     if (!raw) throw fail();
     const row = await this.refreshTokens.findOne({ where: { tokenHash: sha256(raw) } });
     if (!row) throw fail();
     const now = new Date();
-    const revokeFamily = () => this.refreshTokens.update({ familyId: row.familyId, revokedAt: IsNull() }, { revokedAt: now });
+    const revokeFamily = async (reason: 'token_reuse' | 'account_changed') => {
+      const res = await this.refreshTokens.update({ familyId: row.familyId, revokedAt: IsNull() }, { revokedAt: now });
+      if (res.affected) {
+        await this.audit.log({
+          category: 'security',
+          action: 'session.revoked',
+          description: reason === 'token_reuse' ? 'إنهاء جلسة: استُخدم رمز تجديد قديم (احتمال نسخة مسروقة)' : 'إنهاء جلسة: تغيّرت كلمة المرور أو عُطّل الحساب',
+          actorId: row.userId,
+          details: { reason },
+        });
+      }
+    };
     if (row.revokedAt) {
-      if (now.getTime() - row.revokedAt.getTime() > REFRESH_GRACE_MS) { await revokeFamily(); throw fail(); }
+      if (now.getTime() - row.revokedAt.getTime() > REFRESH_GRACE_MS) { await revokeFamily('token_reuse'); throw fail(); }
       // Just rotated (a second tab, or a retry, renewing at the same moment as the first one): the sign-in is fine and the browser already holds
       // (or is about to receive) the new refresh token from the request that won. Give this one a fresh access token only and leave the
       // refresh cookie alone; failing here would sign the person out and delete the good cookie the winning request just set.
@@ -158,7 +170,7 @@ export class AuthService {
     const user = await this.users.findOne({ where: { id: row.userId }, relations: { role: true, city: true } });
     // a deactivated account, or a password changed after this sign-in started, ends the sign-in for good
     if (!user || !user.isActive || (user.passwordChangedAt && user.passwordChangedAt.getTime() > row.createdAt.getTime())) {
-      await revokeFamily();
+      await revokeFamily('account_changed');
       throw fail();
     }
     // claim the old token first: two requests with the same token cannot both succeed

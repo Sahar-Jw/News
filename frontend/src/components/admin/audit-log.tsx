@@ -29,6 +29,7 @@ const MODULES: Record<string, [string, string]> = {
   committees: ['اللجان', 'Committees'], membership: ['الانتساب', 'Membership'], get2trade: ['Get2Trade', 'Get2Trade'], women: ['سيدات الأعمال', 'Businesswomen'], hero: ['الصفحة الرئيسية', 'Home page'],
   mail: ['البريد', 'Mail'], footer: ['التذييل', 'Footer'], shortcuts: ['الاختصارات', 'Shortcuts'], files: ['الملفات', 'Files'], customers: ['العملاء', 'Customers'], appointments: ['المواعيد', 'Appointments'],
   audit: ['سجل التدقيق', 'Audit log'], system: ['النظام', 'System'],
+  backup: ['النسخ الاحتياطية', 'Backups'], forms: ['النماذج وطلباتها', 'Forms & requests'], statistics: ['الإحصاءات', 'Statistics'],
 };
 const ACTIONS: Record<string, [string, string]> = {
   create: ['إضافة', 'Create'], update: ['تعديل', 'Update'], delete: ['حذف', 'Delete'], read: ['اطلاع', 'View'], export: ['تصدير', 'Export'], login: ['تسجيل دخول', 'Sign in'], logout: ['تسجيل خروج', 'Sign out'],
@@ -38,6 +39,11 @@ const ACTIONS: Record<string, [string, string]> = {
   'role.create': ['إضافة دور', 'Role created'], 'role.update': ['تعديل دور', 'Role updated'], 'role.delete': ['حذف دور', 'Role deleted'], 'role.permissions.update': ['تعديل صلاحيات دور', 'Role permissions updated'],
   permission_denied: ['رفض صلاحية', 'Permission denied'], privilege_escalation_attempt: ['محاولة رفع صلاحيات', 'Privilege escalation attempt'], unsubscribe: ['إلغاء اشتراك', 'Unsubscribe'], preferences: ['تعديل التفضيلات', 'Preferences'],
   'update.file': ['تغيير ملف', 'File change'], 'manage-link': ['إدارة الروابط', 'Manage links'], auto_publish: ['نشر تلقائي', 'Auto publish'], 'private.download': ['تنزيل ملف خاص', 'Private download'], unlogged_request: ['إجراء بلا سجل مخصص', 'Unlogged request'],
+  activate: ['تفعيل', 'Activate'], deactivate: ['تعطيل', 'Deactivate'], anonymize: ['مسح البيانات الشخصية', 'Erase personal data'], 'retention.purge': ['حذف تلقائي بانتهاء المدة', 'Retention purge'],
+  contact: ['مراسلة صاحب الطلب', 'Contact the applicant'], submit: ['إرسال طلب', 'Request submitted'], webhook: ['استدعاء ربط خارجي', 'Webhook call'],
+  subscribe: ['اشتراك جديد', 'New subscription'], 'subscribe.existing': ['اشتراك موجود مسبقًا', 'Already subscribed'],
+  download: ['تنزيل', 'Download'], 'download.readable': ['تنزيل نسخة بعد فك التشفير', 'Download (decrypted)'], 'download.sql': ['تنزيل نسخة SQL', 'SQL backup download'], 'download.sql.encrypted': ['تنزيل نسخة SQL مشفّرة', 'Encrypted SQL backup download'],
+  'create.failed': ['فشل إنشاء نسخة احتياطية', 'Backup failed'], 'mail.test': ['اختبار البريد', 'Mail test'], 'session.revoked': ['إنهاء جلسة', 'Session revoked'],
 };
 const FIELDS: Record<string, [string, string]> = {
   id: ['المعرّف', 'ID'], title: ['العنوان', 'Title'], titleAr: ['العنوان (عربي)', 'Title (Arabic)'], titleEn: ['العنوان (إنجليزي)', 'Title (English)'], name: ['الاسم', 'Name'], nameAr: ['الاسم (عربي)', 'Name (Arabic)'], nameEn: ['الاسم (إنجليزي)', 'Name (English)'],

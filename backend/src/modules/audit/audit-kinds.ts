@@ -3,16 +3,16 @@
  * The raw `action` stays in the row (it is what the services log and what the export contains); a kind is what the screen groups, filters and colours by.
  */
 export const ACTION_KINDS: Record<string, string[]> = {
-  create: ['create', 'register', 'role.create'],
-  update: ['update', 'profile.update', 'profile.avatar', 'profile.cv', 'update.file', 'role.update', 'role.permissions.update', 'preferences', 'auto_publish'],
+  create: ['create', 'register', 'role.create', 'submit', 'subscribe'],
+  update: ['update', 'profile.update', 'profile.avatar', 'profile.cv', 'update.file', 'role.update', 'role.permissions.update', 'preferences', 'auto_publish', 'activate', 'deactivate', 'verify', 'unsubscribe', 'manage-link'],
   delete: ['delete', 'role.delete', 'anonymize', 'retention.purge'],
   login: ['login'],
   logout: ['logout'],
   /** refused or failed attempts: wrong password, inactive account, permission denied ... */
-  failed: ['login.failed', 'login.inactive', 'permission_denied', 'privilege_escalation_attempt', 'password.reset.request.ignored'],
+  failed: ['login.failed', 'login.inactive', 'permission_denied', 'privilege_escalation_attempt', 'password.reset.request.ignored', 'create.failed', 'session.revoked'],
   password: ['password.change', 'password.reset', 'password.reset.request'],
   export: ['export'],
-  download: ['download', 'private.download'],
+  download: ['download', 'private.download', 'download.readable', 'download.sql', 'download.sql.encrypted'],
   /** somebody opened personal data (a contact message, a request): recorded, but not listed unless asked for */
   access: ['read'],
 };

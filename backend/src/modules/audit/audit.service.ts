@@ -30,7 +30,7 @@ export interface AuditEntry {
 const MAX_CHANGES_JSON = 16_000;
 
 /** Actions that are not a normal, successful operation: refused / failed attempts, and the system's "nothing was logged" safety net. */
-export const FAILURE_ACTIONS = ['login.failed', 'login.inactive', 'permission_denied', 'privilege_escalation_attempt', 'password.reset.request.ignored'];
+export const FAILURE_ACTIONS = ['login.failed', 'login.inactive', 'permission_denied', 'privilege_escalation_attempt', 'password.reset.request.ignored', 'create.failed', 'session.revoked'];
 export const WARNING_ACTIONS = ['unlogged_request'];
 export const outcomeOf = (action: string): 'success' | 'failure' | 'warning' =>
   FAILURE_ACTIONS.includes(action) ? 'failure' : WARNING_ACTIONS.includes(action) ? 'warning' : 'success';
@@ -84,6 +84,15 @@ export class AuditService {
     } catch (err) {
       this.logger.error(`Failed to write audit log: ${(err as Error).message}`);
     }
+  }
+
+  /**
+   * For a request that changes only technical state and is not an action of a person (the silent renewal of the sign-in cookie, which runs every
+   * few minutes): tells the safety net that nothing needs recording, so it does not add an "unlogged request" row each time.
+   */
+  markHandled(): void {
+    const state = auditRequestContext.getStore();
+    if (state) state.logged = true;
   }
 
   /** Data leaving the system (CSV / Excel) is always recorded: who, what, how many rows, which columns. */
