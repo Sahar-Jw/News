@@ -4,6 +4,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, LessThanOrEqual, QueryRunner, Repository } from 'typeorm';
 import { withoutIndexes } from '../../common/db/no-index';
+import { isDatabaseDown } from '../../common/filters/all-exceptions.filter';
 import {
   Language,
   NewsStatus,
@@ -65,14 +66,27 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     private readonly albums: GalleryNewsSyncService,
   ) {}
 
+  private publishing = false;
+
   async onModuleInit() {
-    await this.publishDueNews();
-    this.publishTimer = setInterval(() => {
-      void this.publishDueNews().catch((error: unknown) => {
-        this.logger.error('Failed to publish scheduled news', error instanceof Error ? error.stack : String(error));
-      });
-    }, 30_000);
+    // never let a slow / restarting database stop the application from starting: the timer below retries every 30 s
+    await this.safePublishDueNews();
+    this.publishTimer = setInterval(() => void this.safePublishDueNews(), 30_000);
     this.publishTimer.unref();
+  }
+
+  /** One run at a time (a slow run must not pile queries on a database that is already struggling); a DB outage is one short line, not a stack every 30 s. */
+  private async safePublishDueNews() {
+    if (this.publishing) return;
+    this.publishing = true;
+    try {
+      await this.publishDueNews();
+    } catch (error: unknown) {
+      if (isDatabaseDown(error)) this.logger.warn(`Scheduled publishing skipped, database unavailable: ${String((error as any)?.message ?? error).slice(0, 120)}`);
+      else this.logger.error('Failed to publish scheduled news', error instanceof Error ? error.stack : String(error));
+    } finally {
+      this.publishing = false;
+    }
   }
 
   onModuleDestroy() {

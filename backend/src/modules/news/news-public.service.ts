@@ -21,6 +21,11 @@ import { parseYoutubeId } from '../../common/utils/youtube';
 const CARD_COLUMNS = ['id', 'title', 'subject', 'mainCategory', 'subcategory', 'topics', 'excerpt', 'images', 'rating', 'isFeatured', 'publishAt', 'language', 'viewCount', 'youtubeUrl'];
 const homeCache = ttlCache<{ settings: any; specials: News[]; featured: News[]; regular: News[] }>(Number(process.env.PUBLIC_CACHE_TTL_MS ?? 15_000));
 
+// categories change rarely but cost two full-table scans (indexes are bypassed on purpose, see withoutIndexes): cache them, and when the
+// database is slow or restarting keep serving the last good answer instead of a 500/503 (the menu must not disappear from the whole site)
+const categoriesCache = ttlCache<Awaited<ReturnType<NewsPublicService['categoriesUncached']>>>(Number(process.env.CATEGORIES_CACHE_TTL_MS ?? 60_000));
+const categoriesLastGood = new Map<string, unknown>();
+
 export interface Viewer {
   authenticated: boolean;
 }
@@ -177,6 +182,19 @@ export class NewsPublicService {
    * Main categories and subcategories are two independent lists (each has its own nav dropdown).
    */
   async categories(lang: Language | undefined, v: Viewer) {
+    const key = `${lang ?? Language.AR}|${v.authenticated}`;
+    try {
+      const out = await categoriesCache(key, () => this.categoriesUncached(lang, v));
+      categoriesLastGood.set(key, out);
+      return out;
+    } catch (e) {
+      const stale = categoriesLastGood.get(key);
+      if (stale) return stale as Awaited<ReturnType<NewsPublicService['categoriesUncached']>>;
+      throw e;
+    }
+  }
+
+  async categoriesUncached(lang: Language | undefined, v: Viewer) {
     const L = lang ?? Language.AR;
     // read from the table itself (not an index): a damaged index would list categories no news uses and hide ones that are used
     const [mainRows, subRows] = await withoutIndexes(this.repo.manager.connection, async (qr) => [

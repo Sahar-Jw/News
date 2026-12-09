@@ -5,7 +5,7 @@ import { localizeAny } from '../i18n/messages';
 import { requestLang } from '../i18n/request-lang';
 import { uploadLimits } from '../upload-limits';
 
-const DB_DOWN_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENOTFOUND', 'EPIPE', '57P01', '57P02', '57P03', '53300', '08000', '08001', '08003', '08004', '08006']);
+const DB_DOWN_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENOTFOUND', 'EPIPE', '57P01', '57P02', '57P03', '57014', '53300', '08000', '08001', '08003', '08004', '08006']);
 const DB_DOWN_TEXT = /not yet accepting connections|database system is (starting up|shutting down|in recovery)|connection terminated|terminating connection|connection refused|timeout exceeded when trying to connect|server closed the connection|too many clients/i;
 
 /** the database cannot be reached (down, restarting, in crash recovery, out of connections): a temporary 503, not a bug of the API */

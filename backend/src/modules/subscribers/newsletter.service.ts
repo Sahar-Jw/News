@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Language, NewsStatus, Visibility } from '../../common/constants';
 import { NEWSLETTER_TOPIC_LABELS, NewsletterTopic, pathOfCategory, topicOfCategory } from '../../common/newsletter-topics';
+import { isDatabaseDown } from '../../common/filters/all-exceptions.filter';
 import { esc } from '../training/training-mail';
 import { MailService } from '../mail/mail.service';
 import { News } from '../news/news.entity';
@@ -60,7 +61,8 @@ export class NewsletterService implements OnModuleInit, OnModuleDestroy {
       );
       for (const r of rows) await this.dispatch(Number(r.id));
     } catch (e) {
-      this.logger.error(`Newsletter run failed: ${(e as Error).message}`);
+      if (isDatabaseDown(e)) this.logger.warn(`Newsletter run skipped, database unavailable: ${(e as Error).message}`);
+      else this.logger.error(`Newsletter run failed: ${(e as Error).message}`);
     } finally {
       this.busy = false;
     }
