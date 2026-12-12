@@ -87,11 +87,11 @@ export class BookingDto {
   @IsIn(KINDS) kind: string;
   @clean() @IsString() @MinLength(2) @MaxLength(150) name: string;
   @blankToNull() @clean() @IsOptional() @IsString() @MaxLength(150) company?: string | null;
-  @clean() @IsString() @Matches(/^[+0-9()\-\s]{6,30}$/, { message: 'phone must contain 6–30 digits, spaces, + ( ) or -' }) phone: string;
+  @clean() @IsString() @Matches(/^[+0-9()\-\s]{6,30}$/, { message: 'رقم الهاتف غير صالح: اكتب من 6 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone: string;
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value)) @IsEmail() @MaxLength(190) email: string;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) spaceId?: number | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) packageId?: number | null;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'startDate must be a valid date (YYYY-MM-DD)' }) startDate?: string | null;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ البداية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) startDate?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(500) people?: number | null;
   @blankToNull() @IsOptional() @IsIn(SPACES) spaceKind?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(120) durationValue?: number | null;

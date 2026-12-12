@@ -18,7 +18,7 @@ export class UpdateUserDto {
   @IsOptional() @lower() @IsEmail() @MaxLength(190) email?: string;
   @IsOptional() @IsString() @MinLength(8) @MaxLength(72) password?: string;
   @IsOptional() @Type(() => Number) @IsInt() roleId?: number;
-  @IsOptional() @nullIfEmpty() @Matches(PHONE, { message: 'رقم هاتف غير صالح' }) phone?: string;
+  @IsOptional() @nullIfEmpty() @Matches(PHONE, { message: 'رقم الهاتف غير صالح: اكتب من 5 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone?: string;
   @IsOptional() @toBool() @IsBoolean() isActive?: boolean;
 }
 
@@ -32,13 +32,13 @@ export class BulkIdsDto {
 
 export class UpdateProfileDto {
   @IsOptional() @trim() @IsString() @MinLength(2) @MaxLength(150) fullName?: string;
-  @IsOptional() @nullIfEmpty() @Matches(PHONE, { message: 'رقم هاتف غير صالح' }) phone?: string | null;
+  @IsOptional() @nullIfEmpty() @Matches(PHONE, { message: 'رقم الهاتف غير صالح: اكتب من 5 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone?: string | null;
   @IsOptional() @nullIfEmpty() @IsIn(['male', 'female']) gender?: 'male' | 'female' | null;
   @IsOptional() @nullIfEmpty() @IsString() @MaxLength(100) country?: string | null;
   @IsOptional() @nullIfEmpty() @Type(() => Number) @IsInt() cityId?: number | null;
   @IsOptional() @nullIfEmpty() @IsString() @MaxLength(100) nationality?: string | null;
   @IsOptional() @nullIfEmpty() @IsString() @MaxLength(5000) bio?: string | null;
-  @IsOptional() @nullIfEmpty() @IsUrl({ require_protocol: true, protocols: ['http', 'https'] }, { message: 'رابط غير صالح' }) @MaxLength(500) socialLink?: string | null;
+  @IsOptional() @nullIfEmpty() @IsUrl({ require_protocol: true, protocols: ['http', 'https'] }, { message: 'الرابط غير صالح، يجب أن يبدأ بـ http:// أو https://' }) @MaxLength(500) socialLink?: string | null;
   @IsOptional() @toBool() @IsBoolean() isExpert?: boolean;
   @IsOptional() @toBool() @IsBoolean() isResearcher?: boolean;
 }

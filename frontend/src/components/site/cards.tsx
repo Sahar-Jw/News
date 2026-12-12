@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { SECTIONS, fmtDate, fmtNum, newsPerm, shareLinks } from '@/lib/utils';
 import { ContactIcon, SocialIcon } from './icons';
 
+import { tr } from '@/lib/lang';
 export interface Card {
   id: number;
   hasVideo?: boolean;
@@ -157,7 +158,7 @@ export function NewsCard({ n }: { n: Card }) {
         {n.images[0]
           ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
           : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
-        {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label="video">▶</span>}
+        {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">

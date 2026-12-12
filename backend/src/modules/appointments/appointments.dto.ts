@@ -12,7 +12,7 @@ export class CreateAppointmentDto {
   @numeric() @IsInt() @Min(1) customerId: number;
   @Matches(/^\d{4}-\d{2}-\d{2}$/, DATE) appointmentDate: string;
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, TIME) appointmentTime: string;
-  @IsString() @Matches(/^[A-Za-z0-9_-]{1,50}$/, { message: 'حالة غير صالحة' }) status: string;
+  @IsString() @Matches(/^[A-Za-z0-9_-]{1,50}$/, { message: 'الحالة المختارة غير صالحة، اختر حالة من القائمة' }) status: string;
   @IsOptional() @emptyToNull() @IsString() @MaxLength(5000) procedures?: string | null;
 }
 

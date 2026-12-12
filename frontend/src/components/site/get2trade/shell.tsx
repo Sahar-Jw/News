@@ -12,6 +12,7 @@ import { Center, Spinner } from '@/components/ui/ui';
 import { G2tProvider, useGet2Trade } from './context';
 import { ProIcon, IconTile, InlineIcon } from '@/components/site/pro-icon';
 
+import { tr } from '@/lib/lang';
 /** the tabs of the Get2Trade page: every one is its own nested page (the first one is the page itself) */
 export const G2T_TABS = [
   { key: 'about', path: '', label: 'gt.about' },
@@ -60,7 +61,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <nav aria-label="breadcrumb" className="text-sm text-gray-500">
+      <nav aria-label={tr('مسار التنقل', 'Breadcrumb')} className="text-sm text-gray-500">
         <Link href={href('/')} className="hover:text-primary">{t('site.home')}</Link><span className="mx-1.5">›</span>
         {active === 'about' ? <span className="text-ink">{t('gt.title')}</span> : <><Link href={href('/get2trade')} className="hover:text-primary">{t('gt.title')}</Link><span className="mx-1.5">›</span><span className="text-ink">{t(G2T_TABS.find((x) => x.key === active)!.label)}</span></>}
       </nav>

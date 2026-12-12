@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { Col, DataTable, visibleFilter } from '@/components/admin/data-table';
 import { RequirePerm } from '@/components/admin/guard';
 
+import { tr } from '@/lib/lang';
 interface Row {
   id: number; titleAr: string; titleEn: string; value: string; prefix: string; suffixAr: string; suffixEn: string;
   sortOrder: number; isActive: boolean; shownValue: string | null;
@@ -76,7 +77,7 @@ export function StatisticDialog({ id, onClose, onSaved }: { id?: number; onClose
           <div className="grid gap-3 md:grid-cols-3">
             <Field label={tr('قبل الرقم (مثل +)', 'Before the number (e.g. +)')}><input maxLength={20} dir="ltr" className={inputCls} value={draft.prefix} onChange={(e) => setDraft({ ...draft, prefix: e.target.value })} /></Field>
             <Field label={tr('بعد الرقم (عربي)', 'After the number (Arabic)')}><input maxLength={40} dir="rtl" className={inputCls} value={draft.suffixAr} onChange={(e) => setDraft({ ...draft, suffixAr: e.target.value })} placeholder={tr('مثل: عضو', 'e.g. عضو')} /></Field>
-            <Field label={tr('بعد الرقم (إنجليزي)', 'After the number (English)')}><input maxLength={40} dir="ltr" className={inputCls} value={draft.suffixEn} onChange={(e) => setDraft({ ...draft, suffixEn: e.target.value })} placeholder="e.g. members" /></Field>
+            <Field label={tr('بعد الرقم (إنجليزي)', 'After the number (English)')}><input maxLength={40} dir="ltr" className={inputCls} value={draft.suffixEn} onChange={(e) => setDraft({ ...draft, suffixEn: e.target.value })} placeholder={tr('مثال: أعضاء', 'e.g. members')} /></Field>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <Field label={tr('الترتيب', 'Order')} hint={tr('الأصغر أولاً. تظهر خمس إحصائيات كحد أقصى في الصفحة الرئيسية.', 'Smallest first. The home page shows at most five.')}><input type="number" min={0} max={100000} className={inputCls} value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })} /></Field>

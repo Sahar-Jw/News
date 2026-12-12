@@ -118,7 +118,7 @@ export class NewsPublicService {
     if (q.hasVideo === 'true') qb.andWhere("(n.youtubeUrl IS NOT NULL AND n.youtubeUrl <> '')");
     if (q.chairmanWord === 'true') qb.andWhere('n.mentionsChairmanWord = true');
     if (q.q) this.applyTextSearch(qb, q.q);
-    if (q.dateFrom && q.dateTo && q.dateFrom > q.dateTo) throw new BadRequestException('dateFrom must be before dateTo');
+    if (q.dateFrom && q.dateTo && q.dateFrom > q.dateTo) throw new BadRequestException('يجب أن يكون تاريخ البداية قبل تاريخ النهاية');
     if (q.dateFrom) qb.andWhere('n.publishAt >= :dateFrom', { dateFrom: `${q.dateFrom}T00:00:00.000Z` });
     if (q.dateTo) qb.andWhere('n.publishAt < (CAST(:dateTo AS date) + 1)', { dateTo: q.dateTo });
     const [rows, total] = await this.sorted(qb, q.sort).skip(p.skip).take(p.limit).getManyAndCount();

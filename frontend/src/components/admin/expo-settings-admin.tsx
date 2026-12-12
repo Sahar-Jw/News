@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { Button, Field, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 
+import { tr } from '@/lib/lang';
 type Section = 'about' | 'sectors' | 'info' | 'contact' | 'identity';
 interface Row { id: number; key: string; valueType: string; value: unknown; fileUrl?: string }
 type Kind = 'text' | 'area' | 'lines' | 'url' | 'color' | 'file' | 'bool' | 'date';
@@ -160,7 +161,7 @@ export function ExpoSettingsAdmin({ section }: { section: Section }) {
               {f.pair ? (
                 <div className="mt-2 grid gap-3 md:grid-cols-2">
                   <Field label="العربية">{input(f, `${f.key}_ar`, `${f.ar} (AR)`, 'rtl')}</Field>
-                  <Field label="English">{input(f, `${f.key}_en`, `${f.en} (EN)`, 'ltr')}</Field>
+                  <Field label={tr('الإنجليزية', 'English')}>{input(f, `${f.key}_en`, `${f.en} (EN)`, 'ltr')}</Field>
                 </div>
               ) : <div className="mt-2">{input(f, f.key, ar ? f.ar : f.en)}</div>}
             </section>

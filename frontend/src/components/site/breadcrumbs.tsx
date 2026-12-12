@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useI18n } from '@/lib/i18n';
 
+import { tr } from '@/lib/lang';
 type Label = [ar: string, en: string];
 
 /** Name of each page, by its path inside the site (without the language). `link` sends the crumb to another page; `null` = a path that is not a page itself. */
@@ -86,7 +87,7 @@ export function Breadcrumbs({ scope = 'site', className = '' }: { scope?: 'site'
   const items = trail(pathname, scope, lang === 'ar', custom, t('site.home'));
   if (items.length === 0) return null;
   return (
-    <nav aria-label="breadcrumb" className={`mx-auto max-w-6xl px-4 pt-4 text-sm text-gray-500 ${className}`}>
+    <nav aria-label={tr('مسار التنقل', 'Breadcrumb')} className={`mx-auto max-w-6xl px-4 pt-4 text-sm text-gray-500 ${className}`}>
       <ol className="flex flex-wrap items-center gap-y-1">
         {items.map((c, i) => (
           <li key={i} className="flex items-center">

@@ -18,6 +18,7 @@ import type { WomenMenuEntry, WomenMenuPage } from '@/lib/women-menu';
 import { fmtDay } from '@/lib/utils';
 import { ProIcon, IconTile, InlineIcon } from '@/components/site/pro-icon';
 
+import { tr } from '@/lib/lang';
 const HEX = /^#[0-9a-f]{6}$/i;
 const SOCIAL = ['facebook_url', 'x_url', 'instagram_url', 'linkedin_url', 'youtube_url', 'whatsapp_url', 'telegram_url'] as const;
 
@@ -102,7 +103,7 @@ function Chrome({ children }: { children: React.ReactNode }) {
               <button type="button" onClick={logoutUser} className="w-full rounded-xl px-3 py-2 text-start text-sm text-red-600 transition hover:bg-red-50">{ar ? 'تسجيل الخروج' : 'Log out'}</button>
             </BrandedDropdown>}
             {me && <Link href={href('/profile')} aria-label={ar ? 'الملف الشخصي' : 'Profile'} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-white/15 text-sm font-bold text-white xl:hidden">{avatar}</Link>}
-            <button type="button" aria-label="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-lg border border-white/30 px-2.5 py-1.5 text-lg leading-none xl:hidden">☰</button>
+            <button type="button" aria-label={tr('القائمة', 'Menu')} aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-lg border border-white/30 px-2.5 py-1.5 text-lg leading-none xl:hidden">☰</button>
           </div>
         </div>
         {open && (

@@ -12,6 +12,7 @@ import { BackToTop } from '@/components/site/shell';
 import { SocialIcon } from '@/components/site/icons';
 import { readWomenMenu, womenPageHref, type WomenMenuEntry } from '@/lib/women-menu';
 
+import { tr } from '@/lib/lang';
 const HEX = /^#[0-9a-f]{6}$/i;
 
 function WomenActivePageSync({ onChange }: { onChange: (slug: string) => void }) {
@@ -165,7 +166,7 @@ function WomenChrome({ children }: { children: React.ReactNode }) {
             {me && <Link href={href('/profile')} aria-label={lang === 'ar' ? 'الملف الشخصي' : 'Profile'} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/50 bg-white/15 text-sm font-bold text-white xl:hidden">
               {me.avatarUrl ? <img src={fileUrl(me.avatarUrl)} alt="" className="h-full w-full object-cover" /> : me.fullName.slice(0, 1)}
             </Link>}
-            <button type="button" aria-label="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-lg border border-white/30 px-2.5 py-1.5 text-lg leading-none xl:hidden">☰</button>
+            <button type="button" aria-label={tr('القائمة', 'Menu')} aria-expanded={open} onClick={() => setOpen(!open)} className="rounded-lg border border-white/30 px-2.5 py-1.5 text-lg leading-none xl:hidden">☰</button>
           </div>
         </div>
         {open && <nav className="border-t border-white/15 px-4 pb-3 xl:hidden">

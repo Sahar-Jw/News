@@ -12,6 +12,7 @@ import 'ckeditor5/ckeditor5.css';
 import { holdEditorImage } from '@/lib/editor-images';
 import { useI18n } from '@/lib/i18n';
 
+import { tr } from '@/lib/lang';
 /**
  * A picture dropped / pasted / chosen is NOT uploaded at once: it is shown from the browser and only uploaded when the form is submitted
  * (lib/editor-images.ts + lib/api.ts, POST /admin/editor-images, same checks and compression as every other picture), which also puts the real address in the text.
@@ -20,7 +21,7 @@ function UploadAdapterPlugin(editor: any) {
   editor.plugins.get('FileRepository').createUploadAdapter = (loader: any) => ({
     upload: async () => {
       const file: File = await loader.file;
-      if (!file.type.startsWith('image/')) throw 'Only pictures can be added'; // CKEditor shows this text in its own notification
+      if (!file.type.startsWith('image/')) throw tr('يمكن إضافة الصور فقط', 'Only pictures can be added'); // CKEditor shows this text in its own notification
       return { default: holdEditorImage(file) };
     },
     abort: () => undefined,

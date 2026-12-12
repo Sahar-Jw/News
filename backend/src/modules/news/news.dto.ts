@@ -110,8 +110,8 @@ export class PublicNewsQueryDto extends PublicListQueryDto {
   /** comma-separated topics: matches news that has ALL of them (combined with `topics` when both are sent) */
   @IsOptional() @IsString() @MaxLength(500) topicsAll?: string;
   /** publish date range, inclusive (YYYY-MM-DD) */
-  @IsOptional() @IsDateString({ strict: true }, { message: 'dateFrom must be a valid date (YYYY-MM-DD)' }) dateFrom?: string;
-  @IsOptional() @IsDateString({ strict: true }, { message: 'dateTo must be a valid date (YYYY-MM-DD)' }) dateTo?: string;
+  @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ «من» غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) dateFrom?: string;
+  @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ «إلى» غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) dateTo?: string;
   /** "true" = only news that has a YouTube link (the Media Center video tab) */
   @IsOptional() @IsIn(['true']) hasVideo?: string;
   /** "true" = only news that contain "كلمة رئيس الغرفة" (the chairman's word card on the home page) */

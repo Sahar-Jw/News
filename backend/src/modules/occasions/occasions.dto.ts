@@ -35,7 +35,7 @@ export class CreateOccasionDto {
   @IsOptional() @IsString() @MaxLength(255) audienceAr?: string;
   @IsOptional() @IsString() @MaxLength(255) audienceEn?: string;
   /** link of the registration page; must be http(s) */
-  @IsOptional() @Matches(/^(https?:\/\/\S{1,480})?$/i, { message: 'رابط التسجيل غير صالح' }) registrationUrl?: string;
+  @IsOptional() @Matches(/^(https?:\/\/\S{1,480})?$/i, { message: 'رابط التسجيل غير صالح، يجب أن يبدأ بـ http:// أو https://' }) registrationUrl?: string;
   @IsOptional() @IsString() @MaxLength(255) registrationNoteAr?: string;
   @IsOptional() @IsString() @MaxLength(255) registrationNoteEn?: string;
   /** organized = the Chamber organizes it, participating = the Chamber takes part in it; '' = not set */
@@ -70,7 +70,7 @@ export class UpdateOccasionDto {
   @IsOptional() @IsString() @MaxLength(255) audienceAr?: string;
   @IsOptional() @IsString() @MaxLength(255) audienceEn?: string;
   /** link of the registration page; must be http(s) */
-  @IsOptional() @Matches(/^(https?:\/\/\S{1,480})?$/i, { message: 'رابط التسجيل غير صالح' }) registrationUrl?: string;
+  @IsOptional() @Matches(/^(https?:\/\/\S{1,480})?$/i, { message: 'رابط التسجيل غير صالح، يجب أن يبدأ بـ http:// أو https://' }) registrationUrl?: string;
   @IsOptional() @IsString() @MaxLength(255) registrationNoteAr?: string;
   @IsOptional() @IsString() @MaxLength(255) registrationNoteEn?: string;
   /** organized = the Chamber organizes it, participating = the Chamber takes part in it; '' = not set */

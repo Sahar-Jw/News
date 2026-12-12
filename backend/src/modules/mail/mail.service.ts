@@ -111,7 +111,7 @@ export class MailService implements OnApplicationBootstrap {
 
   /** Real attempt for the admin's "send a test": connects, logs in, sends, and tells the exact reason when something fails. */
   async test(to: string): Promise<{ ok: boolean; code?: string; message?: string; response?: string }> {
-    if (!this.enabled) return { ok: false, code: 'NOT_CONFIGURED', message: 'MAIL_HOST (or SMTP_HOST) is not set in the backend environment' };
+    if (!this.enabled) return { ok: false, code: 'NOT_CONFIGURED', message: 'إعدادات البريد غير مكتملة: لم يُضبط MAIL_HOST (أو SMTP_HOST) في بيئة الخادم' };
     try {
       await this.tx.verify();
       await this.tx.sendMail({ from: env('FROM') || env('USER'), to, subject: 'Test e-mail / \u0631\u0633\u0627\u0644\u0629 \u0627\u062e\u062a\u0628\u0627\u0631', html: '<p>The mail settings of the site work. / \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0628\u0631\u064a\u062f \u0641\u064a \u0627\u0644\u0645\u0648\u0642\u0639 \u062a\u0639\u0645\u0644.</p>' });

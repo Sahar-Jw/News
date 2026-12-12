@@ -44,7 +44,7 @@ export class ManageLinkDto {
 }
 
 export class TokenDto {
-  @IsString() @Matches(/^[a-f0-9]{48}$/, { message: 'الرابط غير صالح' }) token: string;
+  @IsString() @Matches(/^[a-f0-9]{48}$/, { message: 'الرابط غير صالح أو غير مكتمل، انسخه كاملاً من الرسالة التي وصلتك' }) token: string;
 }
 
 export class PreferencesDto extends TokenDto {

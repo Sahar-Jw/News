@@ -6,6 +6,7 @@ import { fmtDate } from '@/lib/utils';
 import { Button, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 
+import { tr } from '@/lib/lang';
 interface N { id: number; title: string; publishAt: string | null; kind?: string }
 
 /**
@@ -36,7 +37,7 @@ export function LinkedNewsPanel({ base, kinds }: { base: string; kinds?: [string
         <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void search(); } }} placeholder={t('ln.search')} className={inputCls} />
         <Button type="button" onClick={search}>{t('app.search')}</Button>
       </div>
-      {kinds && <label className="flex items-center gap-2 text-xs font-semibold"><select value={kind} onChange={(e) => setKind(e.target.value)} className={`${inputCls} !w-auto`} aria-label="kind">{kinds.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
+      {kinds && <label className="flex items-center gap-2 text-xs font-semibold"><select value={kind} onChange={(e) => setKind(e.target.value)} className={`${inputCls} !w-auto`} aria-label={tr('النوع', 'Type')}>{kinds.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
       {found.length > 0 && (
         <ul className="divide-y rounded-lg border">
           {found.map((n) => <li key={n.id} className="flex items-center gap-3 p-3 text-sm"><span className="min-w-0 flex-1 truncate">{n.title}</span><span className="text-xs text-gray-500">{fmtDate('ar', n.publishAt)}</span><Button type="button" size="sm" onClick={() => attach(n)}>{t('ln.attach')}</Button></li>)}

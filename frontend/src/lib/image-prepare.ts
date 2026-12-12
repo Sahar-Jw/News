@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import { UL } from './upload-limits';
 
 const MAX_EDGE = 2560;
@@ -11,7 +12,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
-    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Could not read image "${file.name}"`)); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tr(`تعذّرت قراءة الصورة «${file.name}»، جرّب صورة أخرى بصيغة JPG أو PNG أو WebP`, `Could not read the picture "${file.name}", try another JPG, PNG or WebP picture`))); };
     image.src = url;
   });
 }
@@ -19,7 +20,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 function encode(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => blob ? resolve(blob) : reject(new Error('Could not prepare image for upload')),
+      (blob) => blob ? resolve(blob) : reject(new Error(tr('تعذّر تجهيز الصورة للرفع، جرّب صورة أخرى', 'Could not prepare the picture for upload, try another one'))),
       type,
       quality,
     );
@@ -32,7 +33,7 @@ async function shrinkImage(file: File): Promise<File> {
   const image = await loadImage(file);
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Could not prepare image for upload');
+  if (!context) throw new Error(tr('تعذّر تجهيز الصورة للرفع، جرّب صورة أخرى', 'Could not prepare the picture for upload, try another one'));
 
   let scale = Math.min(1, MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
   let smallest: Blob | undefined;

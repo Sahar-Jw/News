@@ -23,7 +23,7 @@ export class CreateProjectDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(5000) storyAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(5000) storyEn?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1990) @Max(2100) joinedYear?: number | null;
-  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'website must start with http:// or https://' }) @MaxLength(500) website?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'رابط الموقع غير صالح، يجب أن يبدأ بـ http:// أو https://' }) @MaxLength(500) website?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number | null;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
   @toBool() @IsOptional() @IsBoolean() removeImage?: boolean;
@@ -41,7 +41,7 @@ export class UpdateProjectDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(5000) storyAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(5000) storyEn?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1990) @Max(2100) joinedYear?: number | null;
-  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'website must start with http:// or https://' }) @MaxLength(500) website?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'رابط الموقع غير صالح، يجب أن يبدأ بـ http:// أو https://' }) @MaxLength(500) website?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number | null;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
   @toBool() @IsOptional() @IsBoolean() removeImage?: boolean;
@@ -66,9 +66,9 @@ const THREE_PART_NAME = /^\S+(\s+\S+){2,}$/;
 /** public "submit your project" form (multipart: optional project profile / study in the field "profile") */
 export class ApplyDto {
   @trim() @IsString() @MinLength(2) @MaxLength(190) projectName: string;
-  @trim() @IsString() @Matches(THREE_PART_NAME, { message: 'name must have three parts (first, father, family)' }) @MaxLength(150) founderName: string;
+  @trim() @IsString() @Matches(THREE_PART_NAME, { message: 'اكتب الاسم الثلاثي (الاسم والأب والعائلة)' }) @MaxLength(150) founderName: string;
   @trim() @IsEmail() @MaxLength(190) email: string;
-  @trim() @IsString() @Matches(/^[+0-9()\-\s]{6,30}$/, { message: 'phone must contain 6–30 digits, spaces, + ( ) or -' }) phone: string;
+  @trim() @IsString() @Matches(/^[+0-9()\-\s]{6,30}$/, { message: 'رقم الهاتف غير صالح: اكتب من 6 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone: string;
   /** the field / sector of the project */
   @trim() @IsString() @MinLength(2) @MaxLength(150) sector: string;
   /** idea | prototype | launched  (initial idea / under development / existing project) */
@@ -80,8 +80,8 @@ export class ApplyDto {
   @blankToNull() @trim() @IsOptional() @IsString() @MaxLength(3000) team?: string | null;
   @trim() @IsString() @MinLength(2) @MaxLength(3000) needs: string;
   /** both boxes are mandatory: privacy policy accepted, data confirmed correct */
-  @mustBeTrue() @Equals(true, { message: 'the privacy policy must be accepted' }) acceptPrivacy: boolean;
-  @mustBeTrue() @Equals(true, { message: 'the correctness of the data must be confirmed' }) confirmData: boolean;
+  @mustBeTrue() @Equals(true, { message: 'يجب الموافقة على سياسة الخصوصية للمتابعة' }) acceptPrivacy: boolean;
+  @mustBeTrue() @Equals(true, { message: 'يجب تأكيد صحة البيانات المُدخلة للمتابعة' }) confirmData: boolean;
   /** language of the confirmation e-mail */
   @IsOptional() @IsIn(['ar', 'en']) lang?: string;
 }

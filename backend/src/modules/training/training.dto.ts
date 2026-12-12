@@ -39,14 +39,14 @@ export class CreateCourseDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceEn?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) trainerId?: number | null;
-  @IsDateString({ strict: true }, { message: 'startDate must be a valid date (YYYY-MM-DD)' }) startDate: string;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'endDate must be a valid date (YYYY-MM-DD)' }) endDate?: string | null;
+  @IsDateString({ strict: true }, { message: 'تاريخ البداية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) startDate: string;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ النهاية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) endDate?: string | null;
   /** duration: hours (0-2000) and minutes (0-59), e.g. 3 h 30 min */
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(2000) hours?: number | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(59) minutes?: number | null;
   /** time of day, 24-hour "HH:MM" (the site shows it with AM / PM) */
-  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'startTime must be HH:MM' }) startTime?: string | null;
-  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'endTime must be HH:MM' }) endTime?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'وقت البداية يجب أن يكون بصيغة HH:MM مثل 09:30' }) startTime?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'وقت النهاية يجب أن يكون بصيغة HH:MM مثل 17:00' }) endTime?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) locationAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) locationEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeAr?: string | null;
@@ -68,14 +68,14 @@ export class UpdateCourseDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceEn?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) trainerId?: number | null;
-  @IsOptional() @IsDateString({ strict: true }, { message: 'startDate must be a valid date (YYYY-MM-DD)' }) startDate?: string;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'endDate must be a valid date (YYYY-MM-DD)' }) endDate?: string | null;
+  @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ البداية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) startDate?: string;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ النهاية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) endDate?: string | null;
   /** duration: hours (0-2000) and minutes (0-59), e.g. 3 h 30 min */
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(2000) hours?: number | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(59) minutes?: number | null;
   /** time of day, 24-hour "HH:MM" (the site shows it with AM / PM) */
-  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'startTime must be HH:MM' }) startTime?: string | null;
-  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'endTime must be HH:MM' }) endTime?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'وقت البداية يجب أن يكون بصيغة HH:MM مثل 09:30' }) startTime?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'وقت النهاية يجب أن يكون بصيغة HH:MM مثل 17:00' }) endTime?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) locationAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) locationEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeAr?: string | null;
@@ -102,9 +102,9 @@ const trim = () => Transform(({ value }) => (typeof value === 'string' ? value.t
 
 export class RegisterDto {
   /** the trainee's three-part name */
-  @trim() @IsString() @Matches(THREE_PART_NAME, { message: 'name must have three parts (first, father, family)' }) @MaxLength(150) name: string;
+  @trim() @IsString() @Matches(THREE_PART_NAME, { message: 'اكتب الاسم الثلاثي (الاسم والأب والعائلة)' }) @MaxLength(150) name: string;
   @trim() @IsEmail() @MaxLength(190) email: string;
-  @trim() @IsString() @Matches(PHONE, { message: 'phone must contain 6–30 digits, spaces, + ( ) or -' }) phone: string;
+  @trim() @IsString() @Matches(PHONE, { message: 'رقم الهاتف غير صالح: اكتب من 6 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone: string;
   /** place of work */
   @trim() @IsString() @MinLength(2) @MaxLength(150) workplace: string;
   /** company name */
@@ -121,8 +121,8 @@ export class RegisterDto {
 
 /** ---------------------------------------------------------------- trainer applications (multipart: files "cv" and "certificates") */
 export class TrainerApplyDto {
-  @trim() @IsString() @Matches(THREE_PART_NAME, { message: 'name must have three parts (first, father, family)' }) @MaxLength(150) fullName: string;
-  @trim() @IsString() @Matches(PHONE, { message: 'phone must contain 6–30 digits, spaces, + ( ) or -' }) phone: string;
+  @trim() @IsString() @Matches(THREE_PART_NAME, { message: 'اكتب الاسم الثلاثي (الاسم والأب والعائلة)' }) @MaxLength(150) fullName: string;
+  @trim() @IsString() @Matches(PHONE, { message: 'رقم الهاتف غير صالح: اكتب من 6 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone: string;
   @trim() @IsEmail() @MaxLength(190) email: string;
   @trim() @IsString() @MinLength(2) @MaxLength(3000) specializations: string;
   @trim() @IsString() @MinLength(2) @MaxLength(3000) trainingFields: string;

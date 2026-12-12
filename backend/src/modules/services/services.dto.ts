@@ -26,12 +26,12 @@ export class CreateServiceDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) departmentAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) departmentEn?: string | null;
   /** where the responsible department's page / contact is: a full link or a path inside the site (/contact) */
-  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/|\/)\S+$/, { message: 'departmentUrl must be a link or a path starting with /' }) @MaxLength(300) departmentUrl?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/|\/)\S+$/, { message: 'رابط القسم يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)' }) @MaxLength(300) departmentUrl?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(100) durationAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(100) durationEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeEn?: string | null;
-  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/\S+|\/(?![/\\])\S*)$/, { message: 'formUrl must be a link or a path starting with /' }) @MaxLength(500) formUrl?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/\S+|\/(?![/\\])\S*)$/, { message: 'رابط النموذج يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)' }) @MaxLength(500) formUrl?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
   /** "true" removes the current picture */
@@ -55,12 +55,12 @@ export class UpdateServiceDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) departmentAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) departmentEn?: string | null;
   /** where the responsible department's page / contact is: a full link or a path inside the site (/contact) */
-  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/|\/)\S+$/, { message: 'departmentUrl must be a link or a path starting with /' }) @MaxLength(300) departmentUrl?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/|\/)\S+$/, { message: 'رابط القسم يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)' }) @MaxLength(300) departmentUrl?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(100) durationAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(100) durationEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeEn?: string | null;
-  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/\S+|\/(?![/\\])\S*)$/, { message: 'formUrl must be a link or a path starting with /' }) @MaxLength(500) formUrl?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^(https?:\/\/\S+|\/(?![/\\])\S*)$/, { message: 'رابط النموذج يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)' }) @MaxLength(500) formUrl?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
   @toBool() @IsOptional() @IsBoolean() removeImage?: boolean;

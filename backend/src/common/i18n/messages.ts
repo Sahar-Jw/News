@@ -414,6 +414,32 @@ const RULES: Rule[] = [
   [/^(.+) يجب أن يكون رقماً$/s, (m) => `${m[1]} must be a number`],
 ];
 
+/** clearer texts for the most common field errors (what is expected, with an example) */
+Object.assign(EXACT, {
+  'رقم الهاتف غير صالح: اكتب من 6 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -': 'The phone number is not valid: use 6 to 30 characters made of digits, spaces, + ( ) or -',
+  'رقم الهاتف غير صالح: اكتب من 5 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -': 'The phone number is not valid: use 5 to 30 characters made of digits, spaces, + ( ) or -',
+  'رابط الموقع غير صالح، يجب أن يبدأ بـ http:// أو https://': 'The website link is not valid, it must start with http:// or https://',
+  'تاريخ البداية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31': 'The start date is not valid, use the format YYYY-MM-DD, e.g. 2026-12-31',
+  'تاريخ النهاية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31': 'The end date is not valid, use the format YYYY-MM-DD, e.g. 2026-12-31',
+  'تاريخ «من» غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31': 'The "from" date is not valid, use the format YYYY-MM-DD, e.g. 2026-12-31',
+  'تاريخ «إلى» غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31': 'The "to" date is not valid, use the format YYYY-MM-DD, e.g. 2026-12-31',
+  'وقت البداية يجب أن يكون بصيغة HH:MM مثل 09:30': 'The start time must be in HH:MM format, e.g. 09:30',
+  'وقت النهاية يجب أن يكون بصيغة HH:MM مثل 17:00': 'The end time must be in HH:MM format, e.g. 17:00',
+  'وقت البداية غير صالح، اختر التاريخ والوقت من الحقل': 'The start date and time are not valid, pick them from the field',
+  'وقت النهاية غير صالح، اختر التاريخ والوقت من الحقل': 'The end date and time are not valid, pick them from the field',
+  'رابط القسم يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)': 'The department link must be a path inside the site starting with / or a full http(s) address',
+  'رابط النموذج يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)': 'The form link must be a path inside the site starting with / or a full http(s) address',
+  'اكتب الاسم الثلاثي (الاسم والأب والعائلة)': 'Enter the full name in three parts (first, father, family)',
+  'يجب الموافقة على سياسة الخصوصية للمتابعة': 'The privacy policy must be accepted to continue',
+  'يجب تأكيد صحة البيانات المُدخلة للمتابعة': 'You must confirm that the data you entered is correct',
+  'كلمة المرور قصيرة: يجب ألا تقل عن 8 أحرف': 'The password is too short: it must be at least 8 characters',
+  'الرابط غير صالح أو غير مكتمل، انسخه كاملاً من الرسالة التي وصلتك': 'The link is invalid or incomplete, copy it in full from the message you received',
+  'الرابط غير صالح، يجب أن يبدأ بـ http:// أو https://': 'The link is not valid, it must start with http:// or https://',
+  'رابط التسجيل غير صالح، يجب أن يبدأ بـ http:// أو https://': 'The registration link is not valid, it must start with http:// or https://',
+  'الحالة المختارة غير صالحة، اختر حالة من القائمة': 'The chosen status is not valid, pick one from the list',
+  'إعدادات البريد غير مكتملة: لم يُضبط MAIL_HOST (أو SMTP_HOST) في بيئة الخادم': 'The mail settings are incomplete: MAIL_HOST (or SMTP_HOST) is not set in the server environment',
+});
+
 const ARABIC = /[\u0600-\u06FF]/;
 
 /** English text of a server message when `lang` is 'en'; the message itself otherwise (or when unknown). */

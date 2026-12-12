@@ -25,6 +25,14 @@ const CATEGORY_AR: Record<string, string> = {
 };
 
 const BASE_AR: Record<string, string> = {
+  footer_back_label: 'نص رابط العودة إلى موقع الغرفة',
+  footer_website_label: 'نص رابط الموقع في التذييل',
+  kit_about: 'الملف الإعلامي (Media Kit) — نبذة عن الغرفة',
+  kit_identity: 'الملف الإعلامي (Media Kit) — الهوية البصرية',
+  contact_email: 'البريد الإلكتروني للتواصل',
+  contact_phone: 'رقم الهاتف للتواصل',
+  schedule: 'جدول أوقات الدوام والعطل',
+  breaking_visible: 'إظهار شريط الأخبار العاجلة',
   // footer
   contact_title: 'عنوان قسم التواصل',
   social_title: 'عنوان منصات التواصل',
@@ -206,7 +214,7 @@ export function keyLabel(category: string, key: string, lang: string): string {
     if (key === 'visible') return 'كلمة رئيس الغرفة — إظهار البطاقة بجانب الشريط الرئيسي';
   }
   if (category === 'promo') {
-    const p = /^(title|text|button)_(ar|en)$/.exec(base);
+    const p = /^(title|text|button)_(ar|en)$/.exec(key);
     if (p) return `بانر DCC EXPO — ${{ title: 'العنوان', text: 'النص', button: 'نص الزر' }[p[1] as 'title' | 'text' | 'button']}${suffix}`;
     if (base === 'link') return 'بانر DCC EXPO — رابط الزر (مسار داخل الموقع يبدأ بـ / أو رابط كامل)';
     if (base === 'image') return 'بانر DCC EXPO — الصورة (اختياري)';

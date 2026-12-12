@@ -60,12 +60,8 @@ export function onSiteChange(cb: () => void) {
   return () => { window.removeEventListener(SITE_CHANGED, cb); bc?.close(); };
 }
 
-/** Language of the page the request comes from (/ar/... or /en/...); the API answers its messages in it. */
-export function currentLang(): 'ar' | 'en' {
-  if (typeof window === 'undefined') return 'ar';
-  const m = /^\/(ar|en)(\/|$)/.exec(window.location.pathname);
-  return m ? (m[1] as 'ar' | 'en') : document.documentElement.lang === 'en' ? 'en' : 'ar';
-}
+export { currentLang } from './lang';
+import { currentLang } from './lang';
 
 /** Fired when a call that needs the signed-in account is refused with 401 (the session cookie ran out): the auth context re-checks the session. */
 export const SESSION_EXPIRED_EVENT = 'auth:expired';
@@ -177,7 +173,7 @@ async function parse(res: Response) {
       : fromProxy && res.status >= 500 ? (currentLang() === 'ar' ? 'تعذّر الوصول إلى الخادم، حاول لاحقاً' : 'The server could not be reached, try again later')
       : '';
     if (typeof m === 'string' && /^File too large$/i.test(m)) throw new ApiError(res.status, fillLimits(DICT[currentLang()]['ul.server413']));
-    throw new ApiError(res.status, Array.isArray(m) ? m.join(' • ') : (fromProxy && generic) || m || res.statusText || 'Error');
+    throw new ApiError(res.status, Array.isArray(m) ? m.join(' • ') : (fromProxy && generic) || m || res.statusText || (currentLang() === 'ar' ? 'حدث خطأ غير متوقع، حاول مرة أخرى' : 'An unexpected error occurred, please try again'));
   }
   return data;
 }
@@ -372,7 +368,7 @@ export async function downloadStream(path: string, params: Q, fileName: string, 
       try {
         const res = await fetch(url, { credentials: 'include', headers: { 'X-Lang': currentLang() } });
         if (!res.ok) await parse(res);
-        if (!res.body) throw new ApiError(500, 'The browser could not read the download.');
+        if (!res.body) throw new ApiError(500, currentLang() === 'ar' ? 'تعذّر على المتصفح قراءة الملف المنزَّل، أعد المحاولة' : 'The browser could not read the download, please try again');
         writable = await handle.createWritable();
         const reader = res.body.getReader();
         let bytes = 0; let last = 0;

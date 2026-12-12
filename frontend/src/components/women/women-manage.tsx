@@ -16,6 +16,7 @@ import { newsCategoryLabel } from '@/lib/news-categories';
 import { ProIcon } from '@/components/site/pro-icon';
 import { useMemberRoles } from '@/lib/member-roles';
 
+import { tr } from '@/lib/lang';
 /** the committee being edited and what to do after a change (set by the committee page) */
 const AdminCtx = createContext<{ id: number; reload: () => void }>({ id: 0, reload: () => {} });
 export const WomenAdminProvider = AdminCtx.Provider;
@@ -480,7 +481,7 @@ export function NewsDialog({ onClose }: { onClose: () => void }) {
           <div className="sm:col-span-2"><Field label={tr('العنوان', 'Title')} error={errors.title}><input maxLength={255} dir={dir} className={inputCls} value={f.title} onChange={(e) => set('title', e.target.value)} /></Field></div>
           <div className="sm:col-span-2"><Field label={tr('الموضوع / ملخص قصير (اختياري)', 'Subject / short summary (optional)')} error={errors.subject}><input maxLength={500} dir={dir} className={inputCls} value={f.subject} onChange={(e) => set('subject', e.target.value)} /></Field></div>
           <Field label={tr('لغة الخبر', 'News language')} hint={tr('يظهر الخبر في الصفحة بنفس لغته', 'It shows on the page in its own language')}>
-            <select className={inputCls} value={f.language} onChange={(e) => set('language', e.target.value)}><option value="ar">العربية</option><option value="en">English</option></select>
+            <select className={inputCls} value={f.language} onChange={(e) => set('language', e.target.value)}><option value="ar">العربية</option><option value="en">{tr('الإنجليزية', 'English')}</option></select>
           </Field>
           <Field label={tr('من يراه؟', 'Who can see it?')}>
             <select className={inputCls} value={f.visibility} onChange={(e) => set('visibility', e.target.value)}><option value="public">{tr('الجميع', 'Everyone')}</option><option value="members">{tr('الأعضاء المسجلون فقط', 'Registered members only')}</option></select>

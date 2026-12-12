@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { Button, Field, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 
+import { tr } from '@/lib/lang';
 interface Row { id: number; category: string; key: string; valueType: string; value: unknown }
 export interface FooterField {
   /** setting key; a pair (Arabic + English) uses key_ar / key_en */
@@ -99,7 +100,7 @@ export function FooterTextsEditor({ category, fields, noteAr, noteEn }: { catego
               : (
                 <div className="mt-1 grid gap-3 md:grid-cols-2">
                   <Field label="العربية">{input(f, rk(f.category ?? category, `${f.key}_ar`), 'rtl')}</Field>
-                  <Field label="English">{input(f, rk(f.category ?? category, `${f.key}_en`), 'ltr')}</Field>
+                  <Field label={tr('الإنجليزية', 'English')}>{input(f, rk(f.category ?? category, `${f.key}_en`), 'ltr')}</Field>
                 </div>
               )}
           </div>

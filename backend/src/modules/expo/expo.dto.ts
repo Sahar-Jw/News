@@ -22,9 +22,9 @@ export class CreateExpoItemDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) personEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) placeAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) placeEn?: string | null;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'startsAt must be a valid date-time' }) startsAt?: string | null;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'endsAt must be a valid date-time' }) endsAt?: string | null;
-  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'website must start with http:// or https://' }) @MaxLength(500) website?: string | null;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'وقت البداية غير صالح، اختر التاريخ والوقت من الحقل' }) startsAt?: string | null;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'وقت النهاية غير صالح، اختر التاريخ والوقت من الحقل' }) endsAt?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'رابط الموقع غير صالح، يجب أن يبدأ بـ http:// أو https://' }) @MaxLength(500) website?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number | null;
   /** position of an exhibitor on the floor plan image, percent (0-100) */
   @blankToNull() @IsOptional() @Type(() => Number) @Min(0) @Max(100) mapX?: number | null;
@@ -44,9 +44,9 @@ export class UpdateExpoItemDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) personEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) placeAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) placeEn?: string | null;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'startsAt must be a valid date-time' }) startsAt?: string | null;
-  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'endsAt must be a valid date-time' }) endsAt?: string | null;
-  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'website must start with http:// or https://' }) @MaxLength(500) website?: string | null;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'وقت البداية غير صالح، اختر التاريخ والوقت من الحقل' }) startsAt?: string | null;
+  @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'وقت النهاية غير صالح، اختر التاريخ والوقت من الحقل' }) endsAt?: string | null;
+  @blankToNull() @IsOptional() @Matches(/^https?:\/\/\S+$/i, { message: 'رابط الموقع غير صالح، يجب أن يبدأ بـ http:// أو https://' }) @MaxLength(500) website?: string | null;
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number | null;
   /** position of an exhibitor on the floor plan image, percent (0-100) */
   @blankToNull() @IsOptional() @Type(() => Number) @Min(0) @Max(100) mapX?: number | null;
@@ -79,7 +79,7 @@ export class ApplyDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(190) company?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) jobTitle?: string | null;
   @IsEmail() @MaxLength(190) email: string;
-  @IsString() @Matches(/^[+0-9()\-\s]{6,30}$/, { message: 'phone must contain 6–30 digits, spaces, + ( ) or -' }) phone: string;
+  @IsString() @Matches(/^[+0-9()\-\s]{6,30}$/, { message: 'رقم الهاتف غير صالح: اكتب من 6 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(100) country?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(100) city?: string | null;
   /** business field (exhibitor, visitor) */

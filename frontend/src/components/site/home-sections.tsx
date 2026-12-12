@@ -334,7 +334,7 @@ export function HeroSlider() {
   return (
     <section id="sec-hero" className="mx-auto max-w-7xl px-4 pt-4" aria-roledescription="carousel">
       {/* with the chairman's word card the slider takes three quarters of the row and the card one quarter (stacked on smaller screens) */}
-      <div className={chairman ? 'grid gap-4 lg:grid-cols-4' : ''}>
+      <div className={chairman ? 'grid gap-4 lg:grid-cols-4 lg:items-start' : ''}>
       <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className={`relative h-[240px] overflow-hidden rounded-3xl bg-secondary/5 shadow-card ring-1 ring-line sm:h-[340px] md:h-auto md:min-h-[320px] md:aspect-[1248/460] ${chairman ? 'lg:col-span-3 lg:aspect-[932/460]' : ''}`}>
         {slides.map((sl, k) => (
           <div key={k} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
@@ -367,7 +367,7 @@ export function HeroSlider() {
           </div>
         )}
       </div>
-      {chairman && <div className="lg:min-h-0"><ChairmanCard data={chairman} /></div>}
+      {chairman && <div className="lg:min-h-0 lg:self-stretch"><ChairmanCard data={chairman} /></div>}
       </div>
     </section>
   );

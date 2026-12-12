@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/lang';
 import { useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -45,7 +46,7 @@ export function PagesAdmin({ slug }: { slug: StaticSlug }) {
       api<{ data: PageRow[] }>('/admin/pages', { params: { limit: 'all' }, cache: 'no-store' }).then((result) => {
         if (!active) return;
         const found = result.data.find((row) => row.slug === slug);
-        if (!found) throw new Error('The About page has not been initialized.');
+        if (!found) throw new Error(tr('صفحة «عن الغرفة» غير مهيأة بعد، شغّل ترحيل قاعدة البيانات أولاً', 'The About page has not been initialized, run the database migration first'));
         setPage(found);
         setDraft({ titleAr: found.titleAr, titleEn: found.titleEn, bodyAr: found.bodyAr, bodyEn: found.bodyEn, sideTextAr: found.sideTextAr ?? '', sideTextEn: found.sideTextEn ?? '' });
       }).catch((error: unknown) => { if (active) setLoadErr(error instanceof Error ? error.message : String(error)); })
@@ -55,7 +56,7 @@ export function PagesAdmin({ slug }: { slug: StaticSlug }) {
         if (!active) return;
         const ar = result.data.find((row) => row.key === `${slug}_ar`);
         const en = result.data.find((row) => row.key === `${slug}_en`);
-        if (!ar || !en) throw new Error(`The ${slug} page settings have not been initialized.`);
+        if (!ar || !en) throw new Error(tr(`إعدادات الصفحة (${slug}) غير مهيأة بعد، شغّل ترحيل قاعدة البيانات أولاً`, `The ${slug} page settings have not been initialized, run the database migration first`));
         setSettings([ar, en]);
         const a = ar.value ?? {};
         const e = en.value ?? {};
@@ -72,7 +73,7 @@ export function PagesAdmin({ slug }: { slug: StaticSlug }) {
     setBusy(true);
     try {
       if (slug === 'about') {
-        if (!page) throw new Error('The About page is not loaded.');
+        if (!page) throw new Error(tr('لم يتم تحميل صفحة «عن الغرفة»، أعد تحميل الصفحة', 'The About page is not loaded, reload the page'));
         // multipart: the picture travels with the texts
         const fd = new FormData();
         fd.set('titleAr', draft.titleAr.trim());
@@ -89,11 +90,11 @@ export function PagesAdmin({ slug }: { slug: StaticSlug }) {
         setPhoto(null);
         setDropPhoto(false);
       } else {
-        if (settings.length !== 2) throw new Error(`The ${slug} page settings are not loaded.`);
+        if (settings.length !== 2) throw new Error(tr(`لم يتم تحميل إعدادات الصفحة (${slug})، أعد تحميل الصفحة`, `The ${slug} page settings are not loaded, reload the page`));
         const byKey = new Map(settings.map((row) => [row.key, row]));
         const ar = byKey.get(`${slug}_ar`);
         const en = byKey.get(`${slug}_en`);
-        if (!ar || !en) throw new Error(`The ${slug} page settings are incomplete.`);
+        if (!ar || !en) throw new Error(tr(`إعدادات الصفحة (${slug}) ناقصة، شغّل ترحيل قاعدة البيانات أولاً`, `The ${slug} page settings are incomplete, run the database migration first`));
         await api(`/admin/settings/${ar.id}`, { method: 'PATCH', body: { value: { title: draft.titleAr.trim(), body: draft.bodyAr } } });
         await api(`/admin/settings/${en.id}`, { method: 'PATCH', body: { value: { title: draft.titleEn.trim(), body: draft.bodyEn } } });
       }

@@ -12,6 +12,7 @@ import { Col, DataTable } from '@/components/admin/data-table';
 import { DynamicForm, FieldDef, FieldOption, PublicForm, isShown } from '@/components/site/dynamic-form';
 import { FileCell, FilePreviewModal, FileThumb, fileSize, type SubFile } from '@/components/admin/submission-files';
 
+import { tr } from '@/lib/lang';
 interface Status { key: string; ar: string; en?: string; color?: string }
 interface Cat { key: string; ar: string; en?: string }
 interface Hook { name: string; url: string; secret?: string; events: string[]; enabled: boolean; hasSecret?: boolean; keepSecret?: boolean }
@@ -98,7 +99,7 @@ function FieldEditor({ fields, onChange }: { fields: FieldDef[]; onChange: (f: F
               <input dir="ltr" className={inputCls} placeholder={L('العنوان بالإنكليزية', 'Label (English)')} value={f.labelEn ?? ''} maxLength={300} onChange={(e) => upd(i, { labelEn: e.target.value })} />
               <span className="flex items-center gap-1">
                 <Button size="sm" variant="ghost" type="button" aria-label="up" onClick={() => set(move(fields, i, -1))}>↑</Button>
-                <Button size="sm" variant="ghost" type="button" aria-label="down" onClick={() => set(move(fields, i, 1))}>↓</Button>
+                <Button size="sm" variant="ghost" type="button" aria-label={tr('نقل للأسفل', 'Move down')} onClick={() => set(move(fields, i, 1))}>↓</Button>
                 <Button size="sm" variant="danger" type="button" onClick={() => remove(i)}>{L('حذف', 'Delete')}</Button>
               </span>
             </div>

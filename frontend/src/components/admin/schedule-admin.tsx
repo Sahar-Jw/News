@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { RequirePerm } from '@/components/admin/guard';
 import { dayName, defaultSchedule, readSchedule, type Schedule } from '@/lib/one-stop-schedule';
 
+import { tr } from '@/lib/lang';
 interface Row { id: number; key: string; category: string; value: unknown }
 
 /** Opening hours of the One-Stop window: the weekly reception hours, holidays and temporary changes (one JSON setting: one_stop.schedule). */
@@ -25,7 +26,7 @@ export function ScheduleAdmin() {
     api<{ data: Row[] }>('/admin/settings', { params: { category: 'one_stop', limit: 'all' }, cache: 'no-store' })
       .then(({ data }) => {
         const row = data.find((r) => r.key === 'schedule');
-        if (!row) throw new Error('Missing one_stop.schedule setting; run the migrations.');
+        if (!row) throw new Error(tr('إعداد جدول النافذة الواحدة غير موجود، شغّل ترحيل قاعدة البيانات أولاً', 'The one-stop schedule setting is missing, run the database migration first'));
         setRowId(row.id);
         setSc(readSchedule(typeof row.value === 'string' ? safeParse(row.value) : row.value) ?? defaultSchedule());
       })

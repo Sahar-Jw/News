@@ -1,7 +1,8 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Response } from 'express';
 import { QueryFailedError } from 'typeorm';
-import { localizeAny } from '../i18n/messages';
+import { localize, localizeAny } from '../i18n/messages';
+import type { ValidationFail } from '../i18n/validation';
 import { requestLang } from '../i18n/request-lang';
 import { uploadLimits } from '../upload-limits';
 
@@ -37,6 +38,29 @@ function multerCode(message: unknown): 'size' | 'count' | 'field' | 'other' | nu
   return null;
 }
 
+/** What each HTTP status means for the visitor and what to do next (Arabic first; English for X-Lang: en). Used when the exception carries no readable message of its own. */
+const STATUS_TEXT: Record<number, [string, string]> = {
+  400: ['الطلب غير صالح، تحقق من البيانات المدخلة وأعد المحاولة', 'The request is not valid, check the data you entered and try again'],
+  401: ['يلزم تسجيل الدخول للمتابعة، سجّل الدخول ثم أعد المحاولة', 'You need to sign in to continue, sign in and try again'],
+  403: ['ليست لديك صلاحية لتنفيذ هذا الإجراء، تواصل مع مدير النظام إن كنت تحتاجه', 'You do not have permission to do this, contact the administrator if you need it'],
+  404: ['العنصر أو الصفحة المطلوبة غير موجودة، ربما حُذفت أو تغيّر رابطها', 'The item or page you asked for does not exist, it may have been deleted or its link changed'],
+  405: ['هذا الإجراء غير مسموح على هذا العنوان', 'This action is not allowed on this address'],
+  408: ['استغرق الطلب وقتاً أطول من المسموح، تحقق من الاتصال وأعد المحاولة', 'The request took too long, check your connection and try again'],
+  409: ['تعارض مع بيانات موجودة، راجع القيم المدخلة (قد تكون مكررة)', 'This conflicts with existing data, check the values you entered (they may be duplicated)'],
+  413: ['حجم الملف أو الطلب أكبر من المسموح، صغّره وأعد المحاولة', 'The file or request is larger than allowed, make it smaller and try again'],
+  415: ['نوع الملف غير مدعوم، استخدم صيغة مسموحة (مثل JPG أو PNG أو PDF)', 'This file type is not supported, use an allowed format (such as JPG, PNG or PDF)'],
+  422: ['تعذّر معالجة البيانات المرسلة، راجع الحقول وأعد المحاولة', 'The data could not be processed, review the fields and try again'],
+  429: ['أرسلت طلبات كثيرة خلال وقت قصير، انتظر دقيقة ثم أعد المحاولة', 'Too many requests in a short time, wait a minute and try again'],
+  500: ['حدث خطأ غير متوقع في الخادم ولم يكتمل الطلب، حاول مرة أخرى بعد قليل، وإن تكرر الخطأ فأبلغ مدير النظام', 'An unexpected server error stopped the request, try again in a moment; if it keeps happening tell the administrator'],
+  502: ['الخادم لا يستجيب حالياً، حاول بعد قليل', 'The server is not responding right now, try again shortly'],
+  503: ['الخدمة غير متاحة مؤقتاً، حاول بعد قليل', 'The service is temporarily unavailable, try again shortly'],
+  504: ['انتهت مهلة انتظار الخادم، حاول مرة أخرى', 'The server took too long to answer, try again'],
+};
+const ARABIC = /[\u0600-\u06FF]/;
+const statusText = (status: number, lang: 'ar' | 'en'): string => (STATUS_TEXT[status] ?? STATUS_TEXT[status >= 500 ? 500 : 400])[lang === 'en' ? 1 : 0];
+/** framework messages that mean a bad id / parameter in the address (ParseIntPipe & co.) */
+const BAD_PARAM = /(numeric string|uuid|boolean string|enum) .*expected|^Validation failed \(/i;
+
 /** Unified error body; never leaks internals or filesystem paths (SRS 21). */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -51,7 +75,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = ctx.getRequest();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message: string | string[] = 'حدث خطأ غير متوقع';
+    let message: string | string[] = STATUS_TEXT[500][0];
     let error = 'Internal Server Error';
 
     if (exception instanceof HttpException) {
@@ -91,14 +115,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     const lang = requestLang(req);
+    const fails = exception instanceof HttpException ? ((exception as any).validationFails as ValidationFail[] | undefined) : undefined;
     const mc = status === 413 || status === 400 ? multerCode(message) : null;
     if (mc) message = uploadMessage(mc, lang);
     else if (exception?.name === 'MulterError' && status === 413) message = uploadMessage('size', lang);
 
-    if (status === 429) message = 'تم تجاوز عدد المحاولات المسموح، حاول لاحقاً';
+    if (status === 429) message = statusText(429, 'ar');
+    // framework / library messages are English only ("Forbidden resource", "Cannot GET /x", "Unexpected token } in JSON"): replace them with a sentence that says what happened and what to do
+    const first = Array.isArray(message) ? String(message[0] ?? '') : String(message ?? '');
+    if (!fails && first && !ARABIC.test(first)) {
+      message = BAD_PARAM.test(first) ? 'المعرّف أو القيمة في العنوان غير صالحة' : /JSON|entity\.parse/i.test(first) || exception?.type === 'entity.parse.failed' ? 'تعذّرت قراءة البيانات المرسلة، أعد تحميل الصفحة وحاول من جديد' : statusText(status, 'ar');
+    }
 
     // every message above is written in Arabic; English clients (X-Lang: en) get the English text
-    message = localizeAny(message, lang);
+    if (fails?.length) message = lang === 'en' ? fails.map((f) => f.en ?? localize(f.ar, 'en')) : fails.map((f) => f.ar);
+    else if (lang === 'en' && message === statusText(status, 'ar')) message = statusText(status, 'en');
+    else message = localizeAny(message, lang);
 
     res.status(status).json({ statusCode: status, error, message, timestamp: new Date().toISOString() });
   }

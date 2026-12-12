@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
 import { Button, Field, Modal, inputCls } from '@/components/ui/ui';
 
+import { tr } from '@/lib/lang';
 export interface Doctor {
   id: string; active: boolean;
   specialtyAr: string; specialtyEn: string; nameAr: string; nameEn: string;
@@ -35,13 +36,13 @@ export function useMedicalManage() {
 
   const patch = async (key: string, value: unknown) => {
     const row = rows[key] ?? (await load())[key];
-    if (!row) throw new Error(`setting medical.${key} not found - run the migrations first`);
+    if (!row) throw new Error(tr(`إعداد المركز الطبي (${key}) غير موجود، شغّل ترحيل قاعدة البيانات أولاً`, `The medical center setting (${key}) is missing, run the database migration first`));
     await api(`/admin/settings/${row.id}`, { method: 'PATCH', body: { value } });
   };
   /** read the doctors fresh, let `change` return the new list, write it */
   const changeDoctors = async (change: (list: Doctor[]) => Doctor[]) => {
     const map = await load();
-    if (!map.doctors) throw new Error('setting medical.doctors not found - run the migrations first');
+    if (!map.doctors) throw new Error(tr('إعداد الأطباء غير موجود، شغّل ترحيل قاعدة البيانات أولاً', 'The doctors setting is missing, run the database migration first'));
     await api(`/admin/settings/${map.doctors.id}`, { method: 'PATCH', body: { value: change(normDoctors(map.doctors.value)) } });
   };
   return { mayUpdate, patch, changeDoctors };

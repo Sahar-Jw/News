@@ -7,6 +7,7 @@ import { Button, Field, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { BRANDED_DESTINATIONS, isValidBrandedLink, readBrandedPageLinks, type BrandedPageLink, type BrandedPageLinks } from '@/lib/branded-page-links';
 
+import { tr } from '@/lib/lang';
 interface SettingRow { id: number; key: string; value: BrandedPageLinks | null }
 interface LinkDraft extends BrandedPageLink { uid: number }
 interface Draft { navigation: LinkDraft[]; footer: LinkDraft[] }
@@ -36,7 +37,7 @@ export function BrandedPageLinksAdmin({ page }: { page: 'expo' | 'women' }) {
     api<{ data: SettingRow[] }>('/admin/settings', { params: { category: page, limit: 'all' }, cache: 'no-store' })
       .then(({ data }) => {
         const row = data.find((item) => item.key === 'page_links');
-        if (!row) throw new Error(`Missing ${page}.page_links setting; run the site settings migration.`);
+        if (!row) throw new Error(tr(`إعداد روابط الصفحات (${page}) غير موجود، شغّل ترحيل إعدادات الموقع أولاً`, `The page links setting (${page}) is missing, run the site settings migration first`));
         if (!active) return;
         setSettingId(row.id);
         setDraft(withIds(readBrandedPageLinks(row.value, page)));

@@ -1,4 +1,6 @@
 'use client';
+import { currentLang } from '@/lib/lang';
+import { friendlyError } from '@/lib/error-text';
 import { createContext, useCallback, useContext, useState } from 'react';
 
 type Kind = 'ok' | 'err';
@@ -8,6 +10,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<{ id: number; msg: string; kind: Kind }[]>([]);
   const push = useCallback((msg: string, kind: Kind = 'ok') => {
     const id = Date.now() + Math.random();
+    // an error text that is English-only (a browser or library message) is replaced by a sentence in the page language
+    if (kind === 'err') msg = friendlyError(msg, currentLang());
     setItems((s) => [...s, { id, msg, kind }]);
     setTimeout(() => setItems((s) => s.filter((x) => x.id !== id)), 4500);
   }, []);

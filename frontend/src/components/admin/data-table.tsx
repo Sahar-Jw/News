@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { Button, Center, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 
+import { tr } from '@/lib/lang';
 export interface Col<T> {
   /** also the export key understood by the API */
   key: string;
@@ -132,7 +133,7 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
       const cell = (c: Col<T>, r: T) => String(c.text ? c.text(r) : (r as any)[c.key] ?? '').replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m] as string));
       const html = `<html dir="${dir}" lang="${lang}"><head><meta charset="utf-8"><title>${exportName}</title><style>body{font-family:Cairo,Tahoma,Arial,sans-serif;padding:16px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:5px 7px;text-align:start}th{background:#eee}</style></head><body><h3>${exportName}</h3><table><thead><tr><th>#</th>${cols.map((c) => `<th>${c.label}</th>`).join('')}</tr></thead><tbody>${all.data.map((r, i) => `<tr><td>${i + 1}</td>${cols.map((c) => `<td>${cell(c, r)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
       const w = window.open('', '_blank');
-      if (!w) return toast('Popup blocked', 'err');
+      if (!w) return toast(tr('منع المتصفح فتح النافذة، اسمح بالنوافذ المنبثقة لهذا الموقع', 'Popup blocked, allow pop-ups for this site'), 'err');
       w.document.write(html);
       w.document.close();
       w.focus();

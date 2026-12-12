@@ -10,6 +10,7 @@ import { readExpoMenu } from '@/lib/expo-menu';
 import { EXPO_FOOTER_FIELDS, FooterTextsEditor, WOMEN_FOOTER_FIELDS } from '@/components/admin/footer-texts-editor';
 import { EXPO_PREVIEW, FooterPreview, NavPreview, WOMEN_PREVIEW, type PreviewEntry } from '@/components/admin/nav-preview';
 
+import { tr } from '@/lib/lang';
 interface Row { id: number; key: string; value: unknown }
 type Part = 'navigation' | 'footer';
 type DragPage = { part: Part; slug: string };
@@ -46,7 +47,7 @@ export function WomenMenuAdmin({ site = 'women' }: { site?: 'women' | 'expo' }) 
     api<{ data: Row[] }>('/admin/settings', { params: { category: site, limit: 'all' }, cache: 'no-store' })
       .then(({ data }) => {
         const row = data.find((item) => item.key === 'page_links');
-        if (!row) throw new Error(`Missing ${site}.page_links setting; apply the site settings migration.`);
+        if (!row) throw new Error(tr(`إعداد روابط الصفحات (${site}) غير موجود، شغّل ترحيل إعدادات الموقع أولاً`, `The page links setting (${site}) is missing, run the site settings migration first`));
         if (!active) return;
         setSettingId(row.id);
         const loaded = readMenu(row.value);

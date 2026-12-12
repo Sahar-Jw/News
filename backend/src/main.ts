@@ -6,6 +6,7 @@ import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { validationException } from './common/i18n/validation';
 import { createPublicCache } from './common/middleware/public-cache';
 import { applyPasswordReset } from './database/password-reset';
 import { DataSource } from 'typeorm';
@@ -58,6 +59,7 @@ async function bootstrap() {
       transform: true,
       transformOptions: { enableImplicitConversion: false },
       stopAtFirstError: true,
+      exceptionFactory: validationException, // field labels, limits and what to do, in the visitor's language (the filter picks it)
     }),
   );
   app.enableShutdownHooks();
