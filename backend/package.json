@@ -60,7 +60,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.15",
+    "@nestjs/cli": "^12.0.13",
     "@types/bcryptjs": "^2.4.6",
     "@types/compression": "^1.7.5",
     "@types/cookie-parser": "^1.4.7",
