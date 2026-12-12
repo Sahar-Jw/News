@@ -14,8 +14,7 @@ import { HeroButtonsEditor } from '@/components/admin/hero-buttons-editor';
 import { MedicalDoctorsEditor } from '@/components/admin/medical-doctors-editor';
 import { HomeOrderEditor } from '@/components/admin/home-order-editor';
 import { PageSelect } from '@/components/admin/page-select';
-import { useChairmanCard } from '@/components/site/chairman-card';
-import { HERO_SIZE, readImageSize } from '@/lib/hero-size';
+import { HERO_SIZE, heroSizeProblem, readImageSize } from '@/lib/hero-size';
 
 interface Row { id: number; category: string; key: string; valueType: 'text' | 'number' | 'boolean' | 'url' | 'color' | 'file' | 'json'; value: any; fileUrl?: string }
 const SETTINGS_PAGE_SIZE = 20;
@@ -73,7 +72,6 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
   const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
-  const heroShared = useChairmanCard() !== null; // the chairman's word card is shown next to the slider -> the slider has only 3/4 of the row
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const [query, setQuery] = useState('');
@@ -112,14 +110,14 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
   };
 
   /** Checks the chosen file on the spot (type, size) so the reason is shown right here instead of a failed upload. */
-  /** The size a hero slide picture must have, and the sentence that says why (depends on whether the chairman's word card shares the row). */
+  /** The size a hero slide picture should have, in words (the hero is as wide as the page, whatever else is on it). */
   const heroRule = (arLang: boolean) => {
-    const need = heroShared ? HERO_SIZE.withCard : HERO_SIZE.full;
-    const size = arLang ? `${need.w}×${need.h} بكسل (العرض × الارتفاع)` : `${need.w}×${need.h} px (width × height)`;
-    const why = heroShared
-      ? (arLang ? 'الشريط الرئيسي يشغل ثلاثة أرباع الصف لأن بطاقة «كلمة رئيس الغرفة» ظاهرة بجانبه' : 'the slider takes three quarters of the row because the “Chairman’s word” card is shown next to it')
-      : (arLang ? 'الشريط الرئيسي يشغل كامل عرض الصف لأن بطاقة «كلمة رئيس الغرفة» مخفية' : 'the slider takes the whole row because the “Chairman’s word” card is hidden');
-    return { need, size, why };
+    const { w, h, minW } = HERO_SIZE;
+    const size = arLang ? `${w}×${h} بكسل (العرض × الارتفاع)` : `${w}×${h} px (width × height)`;
+    const why = arLang
+      ? `الشريط الرئيسي يملأ عرض الصفحة كاملاً، وبطاقة «كلمة رئيس الغرفة» تظهر فوقه، لذلك يُفضَّل ${size} (نسبة 3.2 : 1) وبعرض لا يقل عن ${minW} بكسل`
+      : `the slider fills the whole page width and the “Chairman’s word” card sits on top of it, so ${size} (ratio 3.2 : 1) is best and the width must be at least ${minW} px`;
+    return { need: HERO_SIZE, size, why };
   };
 
   /** Checks the chosen file on the spot (type, size, and for a hero slide the exact picture size) so the reason is shown right here instead of a failed upload. */
@@ -130,13 +128,13 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
     let problem = !okType ? t(isIcon ? 's.fileTypeIco' : 's.fileType') : file.size === 0 ? t('s.fileEmpty') : file.size > UL.imageBytes ? t('s.fileTooBig') : '';
     if (!problem && isHeroImage(edit)) {
       const arLang = lang === 'ar';
-      const { need, size, why } = heroRule(arLang);
+      const { size } = heroRule(arLang);
       const got = await readImageSize(file);
-      if (!got) problem = arLang ? 'تعذّرت قراءة أبعاد الصورة' : 'The picture size could not be read';
-      else if (got.w !== need.w || got.h !== need.h) {
-        problem = arLang
-          ? `حجم الصورة غير مناسب (${got.w}×${got.h}): ${why}، لذلك يجب أن تكون الصورة ${size} بالضبط.`
-          : `Wrong picture size (${got.w}×${got.h}): ${why}, so the picture must be exactly ${size}.`;
+      if (!got) problem = arLang ? 'تعذّرت قراءة أبعاد الصورة، جرّب صورة أخرى بصيغة JPG أو PNG أو WebP' : 'The picture size could not be read, try another JPG, PNG or WebP picture';
+      else {
+        const bad = heroSizeProblem(got);
+        if (bad === 'tooSmall') problem = arLang ? `الصورة صغيرة (${got.w}×${got.h}): عرضها أقل من ${HERO_SIZE.minW} بكسل وستبدو غير واضحة على الشاشات الكبيرة. استخدم صورة بحجم ${size}.` : `The picture is too small (${got.w}×${got.h}): it is narrower than ${HERO_SIZE.minW} px and would look blurry on big screens. Use a ${size} picture.`;
+        else if (bad === 'badRatio') problem = arLang ? `شكل الصورة غير مناسب (${got.w}×${got.h}): نسبتها بعيدة عن نسبة الشريط الرئيسي (3.2 : 1) وسيُقصّ منها الكثير. استخدم صورة بحجم ${size}.` : `The picture shape does not fit (${got.w}×${got.h}): its ratio is far from the slider's (3.2 : 1), so a lot of it would be cut. Use a ${size} picture.`;
       }
     }
     if (problem) { setFileErr(`${file.name}: ${problem}`); setPickerKey((k) => k + 1); return; }
@@ -431,7 +429,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
                   {(newFile || (edit.value && !removeSaved)) && <Button type="button" size="sm" variant="danger" disabled={busy} onClick={deleteFile}>{t('app.delete')}</Button>}
                 </div>
                 {isHeroImage(edit) && (() => { const r = heroRule(lang === 'ar'); return <p className="rounded-lg bg-primary/5 px-3 py-2 text-sm leading-7 text-secondary">{lang === 'ar' ? `الحجم المطلوب لصورة الشريحة: ${r.size} — ${r.why}.` : `Required slide picture size: ${r.size} — ${r.why}.`}</p>; })()}
-                <FilePicker key={pickerKey} label={t('s.upload')} hint={isHeroImage(edit) ? `${t('s.imageHint')} · ${heroRule(lang === 'ar').need.w}×${heroRule(lang === 'ar').need.h}` : t('s.imageHint')} accept={edit.key === 'favicon' ? 'image/png,image/jpeg,image/webp,image/gif,.ico' : 'image/png,image/jpeg,image/webp,image/gif'} onChange={(files) => chooseFile(files?.[0])} />
+                <FilePicker key={pickerKey} label={t('s.upload')} hint={isHeroImage(edit) ? `${t('s.imageHint')} · ${HERO_SIZE.w}×${HERO_SIZE.h}` : t('s.imageHint')} accept={edit.key === 'favicon' ? 'image/png,image/jpeg,image/webp,image/gif,.ico' : 'image/png,image/jpeg,image/webp,image/gif'} onChange={(files) => chooseFile(files?.[0])} />
                 {fileErr && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fileErr}</p>}
               </div>
             ) : isPageLink(edit) ? (

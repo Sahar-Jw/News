@@ -296,8 +296,9 @@ export function ShortcutsGrid() {
 }
 
 /**
- * Home hero: clean card. The picture is always shown whole (never cropped), over a soft blurred copy of itself; the title, the description
- * and the slide's button (a page chosen in Settings, with its own text) sit in a plain strip under the picture so nothing covers the image.
+ * Home hero: as wide as the page (edge to edge). The picture fills it (1920x600 is the size to upload); the title, the description and the slide's
+ * button (a page chosen in Settings, with its own text) sit at the bottom-start corner. The chairman's word card floats over the opposite corner
+ * (end side, top) as clear glass and never covers the text; on phones and tablets it comes under the hero.
  */
 export function HeroSlider() {
   const { s, loc, img } = useSite();
@@ -332,29 +333,39 @@ export function HeroSlider() {
     else { const [path, hash] = cur.link.split('#'); button = <Link href={`${href(path || '/')}${hash ? `#${hash}` : ''}`} className={btnCls}>{label}{arrow}</Link>; }
   }
   return (
-    <section id="sec-hero" className="mx-auto max-w-7xl px-4 pt-4" aria-roledescription="carousel">
-      {/* with the chairman's word card the slider takes three quarters of the row and the card one quarter (stacked on smaller screens) */}
-      <div className={chairman ? 'grid gap-4 lg:grid-cols-4 lg:items-start' : ''}>
-      <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className={`relative h-[240px] overflow-hidden rounded-3xl bg-secondary/5 shadow-card ring-1 ring-line sm:h-[340px] md:h-auto md:min-h-[320px] md:aspect-[1248/460] ${chairman ? 'lg:col-span-3 lg:aspect-[932/460]' : ''}`}>
+    <section id="sec-hero" className="w-full" aria-roledescription="carousel">
+      <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="relative h-[240px] w-full overflow-hidden bg-secondary/5 sm:h-[340px] lg:h-[clamp(380px,31vw,640px)]">
         {slides.map((sl, k) => (
           <div key={k} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-            <FitImage plain src={sl.image} alt={sl.title} />
+            {sl.image
+              ? <img src={fileUrl(sl.image)} alt={sl.title} loading={k === 0 ? 'eager' : 'lazy'} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover object-center" />
+              : <FitImage src={sl.image} alt={sl.title} />}
           </div>
         ))}
         {/* soft shade at the bottom only, so the text and the dots stay readable while the picture stays whole */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent" aria-hidden="true" />
         {(cur.title || cur.desc || button) && (
-          <div key={i} className="hero-in absolute inset-x-0 bottom-0 px-5 pb-11 text-white md:px-10 md:pb-12">
+          <div key={i} className="hero-in absolute inset-x-0 bottom-0">
+           <div className={`mx-auto max-w-7xl px-5 pb-11 text-white md:px-8 md:pb-12 ${chairman ? 'lg:[padding-inline-end:calc(clamp(190px,15.5vw,280px)+3rem)]' : ''}`}>
             {cur.title && <h2 className="hero-desc max-w-3xl text-lg font-extrabold leading-snug drop-shadow sm:text-xl md:text-3xl">{cur.title}</h2>}
             {cur.desc && <p className="hero-desc mt-1 line-clamp-2 max-w-2xl text-sm leading-7 text-white/90 drop-shadow md:text-base">{cur.desc}</p>}
             {button && <div className="hero-desc mt-3">{button}</div>}
+           </div>
+          </div>
+        )}
+        {/* large screens: the chairman's word card floats over the end-side top corner, inside the page's content width */}
+        {chairman && (
+          <div className="pointer-events-none absolute inset-0 z-20 hidden lg:block">
+            <div className="relative mx-auto h-full max-w-7xl px-4">
+              <div className="pointer-events-auto absolute end-4 top-6 max-h-[calc(100%-3rem)] w-[clamp(190px,15.5vw,280px)]"><ChairmanCard data={chairman} glass /></div>
+            </div>
           </div>
         )}
         {many && (
           <>
             {/* the arrows are image files fixed to the physical left / right edge; in Arabic the left one goes forward, in English backward */}
-            <HeroArrow side="left" onClick={() => go(rtl ? 1 : -1)} label={rtl ? t('app.next') : t('app.prev')} />
-            <HeroArrow side="right" onClick={() => go(rtl ? -1 : 1)} label={rtl ? t('app.prev') : t('app.next')} />
+            <HeroArrow side="left" onClick={() => go(rtl ? 1 : -1)} label={rtl ? t('app.next') : t('app.prev')} avoidCard={!!chairman && rtl} />
+            <HeroArrow side="right" onClick={() => go(rtl ? -1 : 1)} label={rtl ? t('app.prev') : t('app.next')} avoidCard={!!chairman && !rtl} />
           </>
         )}
         {many && (
@@ -367,17 +378,17 @@ export function HeroSlider() {
           </div>
         )}
       </div>
-      {chairman && <div className="lg:min-h-0 lg:self-stretch"><ChairmanCard data={chairman} /></div>}
-      </div>
+      {/* phones and tablets: the card comes under the hero */}
+      {chairman && <div className="mx-auto max-w-7xl px-4 pt-4 lg:hidden"><ChairmanCard data={chairman} /></div>}
     </section>
   );
 }
 
 /** Arrow of the home hero: a round button holding an <img> (SVG file from /public/icons), on the physical left / right edge. */
-function HeroArrow({ side, onClick, label }: { side: 'left' | 'right'; onClick: () => void; label: string }) {
+function HeroArrow({ side, onClick, label, avoidCard = false }: { side: 'left' | 'right'; onClick: () => void; label: string; /** the chairman's word card floats on this side: on large screens the arrow moves in, next to the card */ avoidCard?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label}
-      className={`absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 ring-1 ring-white/40 backdrop-blur-sm transition hover:bg-black/60 active:scale-95 md:h-11 md:w-11 ${side === 'left' ? 'left-2 md:left-4' : 'right-2 md:right-4'}`}>
+      className={`absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 ring-1 ring-white/40 backdrop-blur-sm transition hover:bg-black/60 active:scale-95 md:h-11 md:w-11 ${side === 'left' ? 'left-2 md:left-4' : 'right-2 md:right-4'} ${avoidCard ? (side === 'left' ? 'lg:left-[calc(max(0px,(100%_-_80rem)/2)_+_2rem_+_clamp(190px,15.5vw,280px))]' : 'lg:right-[calc(max(0px,(100%_-_80rem)/2)_+_2rem_+_clamp(190px,15.5vw,280px))]') : ''}`}>
       <img src={side === 'left' ? '/icons/chevron-left.svg' : '/icons/chevron-right.svg'} alt="" aria-hidden="true" width={24} height={24} draggable={false} className="h-5 w-5 md:h-6 md:w-6" />
     </button>
   );
