@@ -1,43 +1,58 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { useEffect, useRef, useState } from 'react';
-import { api, getActiveApiRequests } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
 import { HUBS, hubUrl, normalizeNavUrl, resolveHub } from '@/lib/hubs-meta';
 import { Center, Spinner } from '@/components/ui/ui';
 import { RequirePerm } from '@/components/admin/guard';
-import { SettingsEditor } from '@/components/admin/settings-editor';
-import { AdsAdmin } from '@/components/admin/ads-admin';
-import { AppointmentsAdmin } from '@/components/admin/appointments-admin';
-import { BoardAdmin } from '@/components/admin/board-admin';
-import { MemberRolesAdmin } from '@/components/admin/member-roles-admin';
-import { CommitteesAdmin } from '@/components/admin/committees-admin';
-import { CoursesAdmin } from '@/components/admin/courses-admin';
-import { CustomersAdmin } from '@/components/admin/customers-admin';
-import { DatesDashboard } from '@/components/admin/dates-dashboard';
-import { DocumentsAdmin, PressAdmin } from '@/components/admin/documents-admin';
-import { ExpoAdmin } from '@/components/admin/expo-admin';
-import { ExpoSettingsAdmin } from '@/components/admin/expo-settings-admin';
-import { FaqsAdmin } from '@/components/admin/faqs-admin';
-import { StatisticsAdmin } from '@/components/admin/statistics-admin';
-import { FooterAdmin } from '@/components/admin/footer-admin';
-import { GalleryAdmin } from '@/components/admin/gallery-admin';
-import { G2tContent, G2tPackages, G2tSpaces } from '@/components/admin/get2trade-admin';
-import { IncubatorProjectsAdmin } from '@/components/admin/incubator-projects-admin';
-import { MediaNewsAdmin } from '@/components/admin/media-news-admin';
-import { VideoNewsAdmin } from '@/components/admin/video-news-admin';
-import { MembershipContent } from '@/components/admin/membership-admin';
-import { NavAdmin } from '@/components/admin/nav-admin';
-import { OccasionsAdmin } from '@/components/admin/occasions-admin';
-import { PagesAdmin } from '@/components/admin/pages-admin';
-import { ScheduleAdmin } from '@/components/admin/schedule-admin';
-import { ServicesAdmin } from '@/components/admin/services-admin';
-import { SubscribersAdmin } from '@/components/admin/subscribers-admin';
-import { BackupsAdmin, FormSubmissionsAdmin, FormsBuilderAdmin } from '@/components/admin/forms-admin';
-import { TrainersAdmin } from '@/components/admin/trainers-admin';
-import { WomenMenuAdmin } from '@/components/admin/women-menu-admin';
+
+/**
+ * Every screen of the settings is its own downloadable piece, fetched when its tab is first opened (and kept by the browser afterwards).
+ * Before, all ~40 screens were one big file that had to download and run before the settings page could react to a single click.
+ */
+function ScreenLoading() {
+  return <Center><Spinner className="h-8 w-8" /></Center>;
+}
+const SettingsEditor = dynamic(() => import('@/components/admin/settings-editor').then((m) => m.SettingsEditor), { ssr: false, loading: () => <ScreenLoading /> });
+const AdsAdmin = dynamic(() => import('@/components/admin/ads-admin').then((m) => m.AdsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const AppointmentsAdmin = dynamic(() => import('@/components/admin/appointments-admin').then((m) => m.AppointmentsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const BoardAdmin = dynamic(() => import('@/components/admin/board-admin').then((m) => m.BoardAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const BoardOrderAdmin = dynamic(() => import('@/components/admin/board-order-admin').then((m) => m.BoardOrderAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const MemberRolesAdmin = dynamic(() => import('@/components/admin/member-roles-admin').then((m) => m.MemberRolesAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const CommitteesAdmin = dynamic(() => import('@/components/admin/committees-admin').then((m) => m.CommitteesAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const CoursesAdmin = dynamic(() => import('@/components/admin/courses-admin').then((m) => m.CoursesAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const CustomersAdmin = dynamic(() => import('@/components/admin/customers-admin').then((m) => m.CustomersAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const DatesDashboard = dynamic(() => import('@/components/admin/dates-dashboard').then((m) => m.DatesDashboard), { ssr: false, loading: () => <ScreenLoading /> });
+const DocumentsAdmin = dynamic(() => import('@/components/admin/documents-admin').then((m) => m.DocumentsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const PressAdmin = dynamic(() => import('@/components/admin/documents-admin').then((m) => m.PressAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const ExpoAdmin = dynamic(() => import('@/components/admin/expo-admin').then((m) => m.ExpoAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const ExpoSettingsAdmin = dynamic(() => import('@/components/admin/expo-settings-admin').then((m) => m.ExpoSettingsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const FaqsAdmin = dynamic(() => import('@/components/admin/faqs-admin').then((m) => m.FaqsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const StatisticsAdmin = dynamic(() => import('@/components/admin/statistics-admin').then((m) => m.StatisticsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const FooterAdmin = dynamic(() => import('@/components/admin/footer-admin').then((m) => m.FooterAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const GalleryAdmin = dynamic(() => import('@/components/admin/gallery-admin').then((m) => m.GalleryAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const G2tContent = dynamic(() => import('@/components/admin/get2trade-admin').then((m) => m.G2tContent), { ssr: false, loading: () => <ScreenLoading /> });
+const G2tPackages = dynamic(() => import('@/components/admin/get2trade-admin').then((m) => m.G2tPackages), { ssr: false, loading: () => <ScreenLoading /> });
+const G2tSpaces = dynamic(() => import('@/components/admin/get2trade-admin').then((m) => m.G2tSpaces), { ssr: false, loading: () => <ScreenLoading /> });
+const IncubatorProjectsAdmin = dynamic(() => import('@/components/admin/incubator-projects-admin').then((m) => m.IncubatorProjectsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const MediaNewsAdmin = dynamic(() => import('@/components/admin/media-news-admin').then((m) => m.MediaNewsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const VideoNewsAdmin = dynamic(() => import('@/components/admin/video-news-admin').then((m) => m.VideoNewsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const MembershipContent = dynamic(() => import('@/components/admin/membership-admin').then((m) => m.MembershipContent), { ssr: false, loading: () => <ScreenLoading /> });
+const NavAdmin = dynamic(() => import('@/components/admin/nav-admin').then((m) => m.NavAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const OccasionsAdmin = dynamic(() => import('@/components/admin/occasions-admin').then((m) => m.OccasionsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const PagesAdmin = dynamic(() => import('@/components/admin/pages-admin').then((m) => m.PagesAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const ScheduleAdmin = dynamic(() => import('@/components/admin/schedule-admin').then((m) => m.ScheduleAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const ServicesAdmin = dynamic(() => import('@/components/admin/services-admin').then((m) => m.ServicesAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const SubscribersAdmin = dynamic(() => import('@/components/admin/subscribers-admin').then((m) => m.SubscribersAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const BackupsAdmin = dynamic(() => import('@/components/admin/forms-admin').then((m) => m.BackupsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const FormSubmissionsAdmin = dynamic(() => import('@/components/admin/forms-admin').then((m) => m.FormSubmissionsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const FormsBuilderAdmin = dynamic(() => import('@/components/admin/forms-admin').then((m) => m.FormsBuilderAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const TrainersAdmin = dynamic(() => import('@/components/admin/trainers-admin').then((m) => m.TrainersAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const WomenMenuAdmin = dynamic(() => import('@/components/admin/women-menu-admin').then((m) => m.WomenMenuAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 
 /** what each tab shows: "<hub>.<tab>" (the data about hubs and tabs - names, permissions - lives in lib/hubs-meta.ts) */
 const SCREENS: Record<string, () => React.ReactNode> = {
@@ -57,7 +72,7 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   'media.news': () => <MediaNewsAdmin />, 'media.press': () => <PressAdmin />, 'media.video': () => <VideoNewsAdmin />, 'gallery.gallery': () => <GalleryAdmin />,
   'occasions.events': () => <OccasionsAdmin view="events" />, 'agenda.events': () => <OccasionsAdmin view="agenda" />,
   'women.content': () => <CommitteesAdmin kind="women" />,
-  'women.roles': () => <MemberRolesAdmin scope="women" />, 'board.positions': () => <MemberRolesAdmin scope="board" />, 'committees.roles': () => <MemberRolesAdmin scope="committee" />,
+  'women.roles': () => <MemberRolesAdmin scope="women" />, 'board.positions': () => <MemberRolesAdmin scope="board" />, 'board.order': () => <BoardOrderAdmin />, 'committees.roles': () => <MemberRolesAdmin scope="committee" />,
   'women.links': () => <WomenMenuAdmin />,
   'about.about': () => <PagesAdmin slug="about" />, 'privacy.privacy': () => <PagesAdmin slug="privacy" />, 'terms.terms': () => <PagesAdmin slug="terms" />, 'faq.faqs': () => <FaqsAdmin />,
   'subscribers.subscribers': () => <SubscribersAdmin />, 'ads.ads': () => <AdsAdmin />,
@@ -83,29 +98,6 @@ function Hub() {
     if (r) { const q = new URLSearchParams(sp.toString()); q.set('page', r.hub); if (r.tab) q.set('tab', r.tab); router.replace(href(`/admin/settings?${q.toString()}`)); }
   }, [rawPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Moving between settings pages / tabs is a client-side change of the address (buttons, not links) on the very same route: the site's loader
-  // only reacts to clicked links and to requests that run long, so a screen that was quick to open (or that fetches after a moment) showed
-  // nothing at all. Here every switch shows the spinner until the new screen's own requests have finished (at least a short moment, so it does
-  // not blink; never longer than 12 s). The new screen is already mounted (hidden) meanwhile, so its requests are running.
-  const viewKey = `${sp.get('page') ?? ''}.${sp.get('tab') ?? ''}`;
-  const firstView = useRef(true);
-  const [switching, setSwitching] = useState(false);
-  useEffect(() => {
-    if (firstView.current) { firstView.current = false; return; }
-    setSwitching(true);
-    const started = Date.now();
-    let dead = false;
-    let timer: number | undefined;
-    const check = () => {
-      if (dead) return;
-      if (getActiveApiRequests() === 0 && Date.now() - started >= 350) { setSwitching(false); return; }
-      timer = window.setTimeout(check, 80);
-    };
-    timer = window.setTimeout(check, 150); // let the new screen start its requests before looking whether any is running
-    const giveUp = window.setTimeout(() => setSwitching(false), 12000);
-    return () => { dead = true; window.clearTimeout(timer); window.clearTimeout(giveUp); };
-  }, [viewKey]);
-
   // every entry is named like its page in the main menu (Arabic and English): rename the menu item and the entry follows
   const [menuNames, setMenuNames] = useState<Record<string, { ar?: string; en?: string }>>({});
   useEffect(() => {
@@ -127,7 +119,13 @@ function Hub() {
 
   const hub = hubs.find((h) => h.key === sp.get('page'));
   const tab = hub ? hub.tabs.find((x) => x.key === sp.get('tab')) ?? hub.tabs[0] : undefined;
-  const go = (url: string) => router.push(href(url));
+  // Switching page / tab only changes the address' query on the very same route. router.push() asked the server for the page again and the screen
+  // stayed as it was until the answer came (a click that "did nothing"); the browser's own pushState is understood by Next (useSearchParams follows
+  // it at once) and needs no server. The new tab appears in the same moment as the click.
+  const go = (url: string) => {
+    const full = href(url).replace(/^([^?#]*[^/?#])(\?|#|$)/, '$1/$2'); // the site's addresses end with a slash
+    if (full !== window.location.pathname + window.location.search) window.history.pushState(null, '', full);
+  };
 
   const content = () => {
     if (!hub || !tab) return null;
@@ -188,8 +186,7 @@ function Hub() {
             )}
 
             {/* each screen keeps its own permission check; its own title is hidden here because the tab already names it */}
-            {switching && <Center><div className="flex flex-col items-center gap-3"><Spinner className="h-8 w-8" /><span className="text-sm">{t('app.loading')}</span></div></Center>}
-            {tab && <div className={switching ? 'hidden' : undefined} aria-busy={switching}><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}
+            {tab && <div><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}
           </section>
         </>
       )}

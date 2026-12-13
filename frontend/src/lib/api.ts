@@ -53,6 +53,24 @@ function announceSiteChange() {
     bc.close();
   } catch { /* old browsers: the tab refreshes when it regains focus */ }
 }
+// ---------------------------------------------------------------------------------------------------------------------------
+// Public reads are remembered for a few seconds (and shared while they are on their way): going back to a page, opening the same
+// list from two places, or the header and the page asking for the same settings costs ONE request, and the page appears at once
+// instead of behind a loader. Only anonymous visitors (a signed-in person may see members-only records), only GET /public/*.
+// Everything is forgotten when anything is changed (this tab, another tab, or any write) so edits show up immediately.
+// ---------------------------------------------------------------------------------------------------------------------------
+const READ_TTL_MS = 20_000;
+const readCache = new Map<string, { at: number; data: unknown }>();
+const readInflight = new Map<string, Promise<unknown>>();
+const MAX_CACHED_READS = 120;
+export function clearReadCache() { readCache.clear(); readInflight.clear(); }
+if (typeof window !== 'undefined') {
+  // registered when this file loads, i.e. BEFORE any page registers its own listener, so a page that reloads after a change gets fresh data
+  window.addEventListener(SITE_CHANGED, clearReadCache);
+  try { const bc = new BroadcastChannel(SITE_CHANNEL); bc.onmessage = clearReadCache; } catch { /* unsupported */ }
+}
+const clone = <T,>(v: T): T => (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)));
+
 export function onSiteChange(cb: () => void) {
   window.addEventListener(SITE_CHANGED, cb);
   let bc: BroadcastChannel | null = null;
@@ -208,7 +226,7 @@ function sendWithProgress(url: string, init: { method: string; headers: Record<s
   });
 }
 
-type ApiOpts = { method?: string; params?: Q; body?: any; form?: FormData; cache?: RequestCache; _retried?: boolean; _key?: string; /** a background call (a refresh nobody asked for): never makes the loader appear */ quiet?: boolean };
+type ApiOpts = { method?: string; params?: Q; body?: any; form?: FormData; cache?: RequestCache; _retried?: boolean; _key?: string; /** a background call (a refresh nobody asked for): never makes the loader appear */ quiet?: boolean; /** skip the short memory cache of public reads (the answer must be the latest) */ fresh?: boolean };
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Safe "add": one press of a button must never create two records, even on a slow or dropped connection.
@@ -248,7 +266,7 @@ function signature(path: string, opts: ApiOpts): string {
 
 export function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   const method = (opts.method ?? 'GET').toUpperCase();
-  if (method === 'GET') return request<T>(path, opts);
+  if (method === 'GET') return readPublic<T>(path, opts);
   const track = <R,>(p: Promise<R>): Promise<R> => { setSaving(1); return p.finally(() => setSaving(-1)); };
   // sign-in has its own rules (cookies), and the call repeated after a silent renewal is the same call, not a new one
   if (method !== 'POST' || opts._retried || path.startsWith('/auth/')) return track(request<T>(path, opts));
@@ -296,6 +314,25 @@ async function withEditorImages(opts: ApiOpts): Promise<ApiOpts> {
   return opts;
 }
 
+/** GET: public reads of an anonymous visitor go through the short memory cache above; everything else is asked every time. */
+function readPublic<T>(path: string, opts: ApiOpts): Promise<T> {
+  if (typeof window === 'undefined' || !path.startsWith('/public/') || sessionHint.has() || opts.fresh) return request<T>(path, opts);
+  const key = `${currentLang()}|${path}${qs(opts.params)}`;
+  const hit = readCache.get(key);
+  if (hit && Date.now() - hit.at < READ_TTL_MS) return Promise.resolve(clone(hit.data as T));
+  const running = readInflight.get(key);
+  if (running) return (running as Promise<T>).then(clone);
+  const p = request<T>(path, opts).then((data) => {
+    if (readInflight.get(key) === p) { // not cleared by a change while it was on its way
+      if (readCache.size >= MAX_CACHED_READS) readCache.delete(readCache.keys().next().value as string);
+      readCache.set(key, { at: Date.now(), data });
+    }
+    return data;
+  }).finally(() => { if (readInflight.get(key) === p) readInflight.delete(key); });
+  readInflight.set(key, p);
+  return p.then(clone);
+}
+
 async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   const headers: Record<string, string> = { 'X-Lang': currentLang() };
   if (opts._key) headers['Idempotency-Key'] = opts._key;
@@ -318,7 +355,7 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
       ? await sendWithProgress(url, { method: opts.method ?? 'POST', headers, body: opts.form as FormData }, bytes)
       : await fetch(url, { method: opts.method ?? 'GET', headers, body, credentials: 'include', cache: opts.cache ?? 'no-store', signal: ctrl.signal }); // never serve a stale list after an add / edit
     const out = await parse(res);
-    if ((opts.method ?? 'GET') !== 'GET' && path.startsWith('/admin/')) announceSiteChange();
+    if ((opts.method ?? 'GET') !== 'GET') { clearReadCache(); if (path.startsWith('/admin/')) announceSiteChange(); }
     return out;
   } catch (e) {
     if (e instanceof ApiError && e.status === 401 && typeof window !== 'undefined') {

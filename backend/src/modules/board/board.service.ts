@@ -16,7 +16,7 @@ import { FileStorageService } from '../files/file-storage.service';
 import { MemberRolesService } from '../member-roles/member-roles.service';
 import { Matcher, personMatcher } from '../../common/utils/name-match';
 import { mentionedNews, mergeNews } from '../news/news-mentions';
-import { BoardAdminQueryDto, CreateBoardMemberDto, UpdateBoardMemberDto } from './board.dto';
+import { BoardAdminQueryDto, CreateBoardMemberDto, ReorderBoardDto, UpdateBoardMemberDto } from './board.dto';
 
 /**
  * Board of directors: news rows of the main category BOARD_MEMBER. Name = news title, bio = news body, photo = news image;
@@ -113,6 +113,27 @@ export class BoardService {
       await this.storage.remove(newPath);
       throw e;
     }
+  }
+
+  /**
+   * Saves the manual order of the members: `ids` is the wanted order (first = top). The public page sorts by position first and by this
+   * order second, so only the order inside each position matters. Everything or nothing: an unknown id changes nothing.
+   */
+  async reorder(ids: number[], actor: AuthUser) {
+    const unique = [...new Set(ids)];
+    const all = await this.store.list(CC.BOARD_MEMBER);
+    const known = new Set(all.map((r) => r.id));
+    if (unique.some((id) => !known.has(id))) throw new NotFoundException('بعض الأعضاء غير موجودين');
+    const current = new Map(all.map((r) => [r.id, sortOf(r)]));
+    let changed = 0;
+    for (let i = 0; i < unique.length; i++) {
+      const next = (i + 1) * 10;
+      if (current.get(unique[i]) === next) continue;
+      await this.store.update(unique[i], { x: { sortOrder: next } });
+      changed++;
+    }
+    if (changed) await this.audit.log({ category: 'board', action: 'update', description: 'تغيير ترتيب عرض أعضاء المجلس', actorId: actor.id, entityType: 'board_members', details: { ids: unique } });
+    return { updated: changed };
   }
 
   async remove(id: number, actor: AuthUser) {

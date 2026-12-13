@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { perRequest, uploadLimits } from '../../common/upload-limits';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -7,7 +7,7 @@ import { CurrentUser, Permissions, Public } from '../../common/decorators';
 import { AuthUser } from '../../common/types';
 import { BulkDeleteDto } from '../news/news.dto';
 import { LinkNewsDto } from '../committees/committees.dto';
-import { BoardAdminQueryDto, CreateBoardMemberDto, UpdateBoardMemberDto } from './board.dto';
+import { BoardAdminQueryDto, CreateBoardMemberDto, ReorderBoardDto, UpdateBoardMemberDto } from './board.dto';
 import { BoardService } from './board.service';
 
 /** one picture in the multipart field "photo" */
@@ -42,6 +42,13 @@ export class BoardAdminController {
   @UseInterceptors(upload())
   create(@Body() dto: CreateBoardMemberDto, @UploadedFile() photo: Express.Multer.File | undefined, @CurrentUser() u: AuthUser) {
     return this.service.create(dto, photo, u);
+  }
+
+  /** the order the members show in, inside each position (declared before ":id") */
+  @Put('order')
+  @Permissions(PERM.BOARD_UPDATE)
+  reorder(@Body() dto: ReorderBoardDto, @CurrentUser() u: AuthUser) {
+    return this.service.reorder(dto.ids, u);
   }
 
   @Post('bulk-delete')

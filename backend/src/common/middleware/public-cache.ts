@@ -6,14 +6,21 @@ import { clearTtlCaches } from '../utils/ttl-cache';
  * A burst of visitors hitting the same page costs ONE database round-trip per TTL instead of one per visitor.
  *
  *  - only GET, only visitors without a token (logged-in users may see members-only records and are never cached)
- *  - only 200 responses, only the routes in CACHEABLE (not the article page: it counts views; not /home: it shuffles
+ *  - only 200 responses, only the routes in CACHEABLE (menus, footer, lists and pages of every section; not the article page: it counts views; not /home: it shuffles
  *    its random sections on every load, so its queries are cached in the service instead, see ttl-cache.ts)
  *  - the key includes the language header, so Arabic and English never mix
  *  - the whole cache is dropped as soon as ANY write request succeeds, so admin edits show up immediately
  *    (the TTL only covers scheduled publishing and other instances)
  *  - bounded in entries and bytes; the cached body is the final JSON the client would have received
  */
-const CACHEABLE = /^\/api\/public\/(settings|news|categories|search|sections\/[^/]+|cities|countries|ads|gallery(\/\d+)?|occasions(\/\d+)?)\/?$/;
+const CACHEABLE = new RegExp(
+  '^/api/public/(' + [
+    'settings', 'news', 'categories', 'search', 'site-search', 'cities', 'countries', 'ads', 'nav', 'footer', 'member-roles', 'statistics', 'expo', 'faqs', 'get2trade', 'incubator', 'membership',
+    'sections/[^/]+', 'gallery(/(categories|years|\\d+))?', 'occasions(/(feed|facets|\\d+))?',
+    'board(/\\d+)?', 'committees(/women|/\\d+)?', 'documents(/(years|counts|issuers|\\d+))?', 'services(/\\d+)?', 'pages(/[^/]+)?', 'forms/[^/]+',
+    'training/(courses|filters)',
+  ].join('|') + ')/?$',
+);
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const MAX_ENTRIES = 500;
 const MAX_BODY_BYTES = 512 * 1024;

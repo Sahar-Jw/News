@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AdminListQueryDto } from '../../common/dto/list-query.dto';
 
 // multipart/form-data: every value is a string
@@ -42,4 +42,9 @@ export class UpdateBoardMemberDto {
 
 export class BoardAdminQueryDto extends AdminListQueryDto {
   @IsOptional() @IsString() @Matches(POS) position?: string;
+}
+
+/** the members in the order they should show (first = top): the manual order inside each position */
+export class ReorderBoardDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) ids: number[];
 }

@@ -8,7 +8,6 @@ import { useToast } from '@/components/ui/toast';
 import { Center, Spinner } from '@/components/ui/ui';
 import { BoardMemberDialog } from '@/components/admin/board-admin';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
-import { CategoryNews } from '@/components/site/category-news';
 import { useMemberRoles } from '@/lib/member-roles';
 
 interface Member { id: number; position: string; name: string; termLabel: string; photoUrl: string | null }
@@ -140,7 +139,6 @@ export default function BoardPage() {
           })}
         </div>
       )}
-      <CategoryNews category="board" className="mt-10 !px-0 !pb-0" />
     </div>
   );
 }

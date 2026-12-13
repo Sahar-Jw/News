@@ -47,7 +47,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh();
+    // A visitor who never signed in on this browser (no sign-in flag) and is on a public page needs no answer to render: the public pages
+    // appear at once, and the account is checked quietly a moment later (it covers a sign-in whose flag was cleared). Signed-in people and the
+    // account / admin pages ask straight away, as before.
+    const accountPage = /^\/(ar|en)\/(admin|login|profile|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname);
+    if (sessionHint.has() || accountPage) { refresh(); return; }
+    setLoading(false);
+    const id = window.setTimeout(() => { api<Me>('/auth/me', { quiet: true }).then(setMe).catch(() => undefined); }, 2500);
+    return () => window.clearTimeout(id);
   }, [refresh]);
 
   // remember (as a plain flag) that this browser has a sign-in, so an expired short cookie is renewed silently instead of showing "login required"

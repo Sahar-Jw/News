@@ -4,17 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { getActiveApiRequests, markUserAction, msUntilSlowRequest, subscribeToApiRequests } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { PageLoaderOverlay } from '@/components/ui/page-loader';
 import { BRAND_DEFAULTS, brandOf, type Brand } from '@/lib/branded';
 
 type PendingNavigation = { target: string; arrived: boolean };
 
-/** A clicked link: the full-screen loader appears only if the new page has still not arrived after this long (ms). */
-const NAV_DELAY = 700;
+/** A clicked link: a slim bar at the top (never a full-screen loader, the old page stays usable) appears only if the new page is this late (ms). */
+const NAV_DELAY = 1200;
 /** A request somebody is waiting for (started right after a click / submit / change) counts as slow after this long (ms)... */
-const WAITING_SLOW = 500;
+const WAITING_SLOW = 800;
 /** ...a request the page started by itself, after this long (ms). Faster ones never show anything. */
-const IDLE_SLOW = 1500;
+const IDLE_SLOW = 3000;
 /** Once it appeared it stays at least this long (ms), so it does not blink. */
 const MIN_VISIBLE = 400;
 /** A link whose page never arrives does not keep the full-screen loader for ever (ms). */
@@ -31,7 +30,7 @@ function locationKey(pathname: string, search: string) {
 /**
  * One loader for the whole app (public site and admin). It shows ONLY when something is really taking long - never because
  * a page opened or a request merely started:
- *  - PAGE LOADER (full screen): a link was clicked and the new page has not arrived after NAV_DELAY. It goes away the moment the page arrives.
+ *  - SLIM BAR (top, nothing blocked): a link was clicked and the new page is very late (NAV_DELAY). There is no full-screen loader between pages.
  *  - SMALL (a thin bar + a small badge at the top, never blocks anything): a server request is slow - WAITING_SLOW after a click / submit / change
  *    (a save, a delete, an upload, a filter), IDLE_SLOW for what the page loads by itself. Dialogs, buttons and messages stay usable.
  * Background refreshes (api option `quiet`) never trigger it.
@@ -138,8 +137,14 @@ export function NavigationLoader() {
   const brand = brandOf(pathname);
   if (brand) return pending !== null && !slow ? null : <BrandedBar brand={brand} />;
 
-  // moving to another page that is late
-  if (pending !== null && navLate) return <PageLoaderOverlay label={t('app.loadingPage')} delay={0} />;
+  // moving to another page that is very late: only the slim bar, no full-screen loader and no badge (the page the visitor is on stays in place)
+  if (pending !== null && navLate && !slow) {
+    return (
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[90]" role="status" aria-live="polite" aria-busy="true" aria-label={t('app.loadingPage')}>
+        <div dir="ltr" className="h-1 w-full overflow-hidden bg-primary/15"><div className="loader-bar h-full w-1/3 rounded-full bg-primary" /></div>
+      </div>
+    );
+  }
 
   // a slow request on the current page (save, delete, upload, filter, data ...): small, and the page stays usable.
   // pointer-events-none = clicks go straight through; z-[90] = below the messages (toasts are z-[300]).
