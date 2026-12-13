@@ -26,7 +26,7 @@ export function ScheduleAdmin() {
     api<{ data: Row[] }>('/admin/settings', { params: { category: 'one_stop', limit: 'all' }, cache: 'no-store' })
       .then(({ data }) => {
         const row = data.find((r) => r.key === 'schedule');
-        if (!row) throw new Error(tr('إعداد جدول النافذة الواحدة غير موجود، شغّل ترحيل قاعدة البيانات أولاً', 'The one-stop schedule setting is missing, run the database migration first'));
+        if (!row) throw new Error(tr('إعداد جدول مركز خدمة التجار غير موجود، شغّل ترحيل قاعدة البيانات أولاً', 'The Merchant Service Center schedule setting is missing, run the database migration first'));
         setRowId(row.id);
         setSc(readSchedule(typeof row.value === 'string' ? safeParse(row.value) : row.value) ?? defaultSchedule());
       })

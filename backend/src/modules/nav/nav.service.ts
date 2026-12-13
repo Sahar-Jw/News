@@ -7,8 +7,8 @@ import { SaveNavDto } from './nav.dto';
 import { NavGroup, NavItem } from './nav.entity';
 
 type LinkLike = { url: string; isActive?: boolean; newTab?: boolean; custom?: boolean };
-/** identity of a link: its address and how it opens. The names (Arabic / English) are the part the editor MAY change. */
-const linkKey = (i: LinkLike) => [i.url.trim(), i.isActive ?? true, i.newTab ?? false].join('\u0001');
+/** identity of a link: its address and how it opens. The names (Arabic / English) and the visibility (isActive) are what the editor MAY change. */
+const linkKey = (i: LinkLike) => [i.url.trim(), i.newTab ?? false].join('\u0001');
 
 @Injectable()
 export class NavService {

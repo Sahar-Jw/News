@@ -36,7 +36,7 @@ const EXTRA_PAGES: PageOption[] = [
   { url: '/board', titleAr: 'مجلس الإدارة', titleEn: 'Board', group: null },
   { url: '/training', titleAr: 'مركز التدريب', titleEn: 'Training center', group: null },
   { url: '/incubator', titleAr: 'حاضنة الأعمال', titleEn: 'Business incubator', group: null },
-  { url: '/one-stop', titleAr: 'النافذة الواحدة', titleEn: 'One-stop shop', group: null },
+  { url: '/one-stop', titleAr: 'مركز خدمة التجار', titleEn: 'Merchant Service Center', group: null },
   { url: '/membership', titleAr: 'الانتساب', titleEn: 'Membership', group: null },
   { url: '/medical', titleAr: 'المركز الطبي', titleEn: 'Medical center', group: null },
   { url: '/faq', titleAr: 'الأسئلة الشائعة', titleEn: 'FAQ', group: null },

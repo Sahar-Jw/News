@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { Center } from '@/components/ui/ui';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card } from '@/components/site/cards';
-import { AgendaSection, WomenCommitteeSection, BreakingTicker, Company, Experts, FeaturedCarousel, GallerySection, HeroSlider, MedicalExpoRow, Partners, RegularNews, SectionWrap, ServicesGrid, ShortcutsGrid, StatsRow, SubscribeSection, TeamSlider, Testimonials } from '@/components/site/home-sections';
+import { AboutRow, AgendaSection, WomenCommitteeSection, BreakingTicker, Company, Experts, FeaturedCarousel, GallerySection, HeroSlider, MedicalExpoRow, Partners, RegularNews, SectionWrap, ServicesGrid, ShortcutsGrid, StatsRow, SubscribeSection, TeamSlider, Testimonials } from '@/components/site/home-sections';
 import { AdMiddle } from '@/components/site/ad-slot';
 import { SECTION_ORDER_KEYS } from '@/components/site/sections-meta';
 import { useSite } from '@/components/site/site-context';
@@ -61,6 +61,7 @@ export default function HomePage() {
   const render = (k: string) => {
     switch (k) {
       case 'hero': return <HeroSlider key={k} />;
+      case 'about': return <AboutRow key={k} code={k} title={title(k)} />;
       case 'shortcuts': return <SectionWrap key={k} code={k} title={title(k)} compact><ShortcutsGrid /></SectionWrap>;
       case 'medical': return <MedicalExpoRow key={k} code={k} title={title(k)} />;
       case 'featured': return home.featured.length ? <SectionWrap key={k} code={k} title={title(k)}><FeaturedCarousel items={home.featured} /></SectionWrap> : null;

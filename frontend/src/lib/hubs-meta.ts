@@ -32,7 +32,7 @@ const homeTab = (id: HomeTabId, ar: string, en: string): HubTabMeta => ({ key: i
 
 export const HUBS: HubMeta[] = [
   { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، ترتيب الأقسام، الاختصارات وبانر DCC EXPO', hintEn: 'Hero slider, section order, shortcuts and DCC EXPO banner / slider', icon: '⌂', color: '#0f6b4a', nav: ['/'],
-    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), homeTab('banner', 'Expo', 'Expo'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
+    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الموقع', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), homeTab('banner', 'Expo', 'Expo'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
   {
     key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & menu', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية', hintEn: 'Logo, colours, contact details, footer and main menu', icon: '✦', color: '#b8892b',
     tabs: [settings(['identity', 'other']), settings(['uploads'], 'حدود الرفع', 'Upload limits', 'uploads'), { key: 'footer', ar: 'التذييل', en: 'Footer', perms: ['footer.read'] }, { key: 'menu', ar: 'القائمة الرئيسية', en: 'Main menu', perms: ['nav.read'] }],
@@ -73,7 +73,7 @@ export const HUBS: HubMeta[] = [
     tabs: [{ key: 'bookings', ar: 'الطلبات', en: 'Requests', perms: ['get2trade.read', 'forms.submissions.read'] }, { key: 'spaces', ar: 'المساحات', en: 'Spaces', perms: ['get2trade.read'] }, { key: 'packages', ar: 'الباقات', en: 'Packages', perms: ['get2trade.read'] }, { key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['get2trade.read'] }],
   },
   {
-    key: 'services', ar: 'الخدمات والمواعيد', en: 'Services & appointments', hintAr: 'النافذة الواحدة والخدمات والمواعيد والعملاء', hintEn: 'One-stop window, services, appointments and customers', icon: '☰', color: '#0e7490', nav: ['/one-stop'],
+    key: 'services', ar: 'الخدمات والمواعيد', en: 'Services & appointments', hintAr: 'مركز خدمة التجار والخدمات والمواعيد والعملاء', hintEn: 'Merchant Service Center, services, appointments and customers', icon: '☰', color: '#0e7490', nav: ['/one-stop'],
     tabs: [
       { key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'hours', ar: 'أوقات الدوام', en: 'Opening hours', perms: ['settings.read'] }, { key: 'dates', ar: 'المواعيد', en: 'Appointments', perms: ['appointments.read'] },
       { key: 'dashboard', ar: 'لوحة المواعيد', en: 'Appointments dashboard', perms: ['appointments.dashboard'] }, { key: 'customers', ar: 'العملاء', en: 'Customers', perms: ['customers.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['services.read', 'forms.submissions.read'] }, settings(['services']),

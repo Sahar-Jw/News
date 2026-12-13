@@ -5,14 +5,15 @@ const CATEGORY_AR: Record<string, string> = {
   contact: 'التواصل',
   social: 'وسائل التواصل الاجتماعي',
   hero: 'الشريط الرئيسي',
-  chairman: 'بطاقة كلمة رئيس الغرفة (بجانب الشريط الرئيسي)',
+  about: 'شريط «عن الموقع» (الصفحة الرئيسية)',
+  chairman: 'بطاقة كلمة رئيس الغرفة (بجانب شريط «عن الموقع»)',
   sections_home: 'أقسام الصفحة الرئيسية',
   appearance: 'المظهر',
   labels: 'النصوص',
   pages: 'الصفحات',
   appointments: 'المواعيد',
   shortcuts: 'الاختصارات السريعة',
-  one_stop: 'النافذة الواحدة',
+  one_stop: 'مركز خدمة التجار',
   training: 'مركز التدريب',
   promo: 'DCC EXPO',
   media: 'المركز الإعلامي',
@@ -109,6 +110,7 @@ const BASE_AR: Record<string, string> = {
 
 const HOME_SECTION_AR: Record<string, string> = {
   hero: 'الرئيسية',
+  about: 'عن الموقع',
   subscribe: 'الاشتراك في النشرة',
   medical: 'المركز الطبي',
   featured: 'الأخبار المميزة',
@@ -137,7 +139,7 @@ const EXPO_AR: Record<string, string> = {
 };
 
 const ONE_STOP_AR: Record<string, string> = {
-  contact_phone: 'هاتف النافذة الواحدة', contact_email: 'بريد النافذة الواحدة', contact_address: 'عنوان النافذة الواحدة', contact_map_url: 'رابط موقع النافذة الواحدة على الخريطة',
+  contact_phone: 'هاتف مركز خدمة التجار', contact_email: 'بريد مركز خدمة التجار', contact_address: 'عنوان مركز خدمة التجار', contact_map_url: 'رابط موقع مركز خدمة التجار على الخريطة',
   fees_note: 'ملاحظة تحت جدول الرسوم', eservices: 'نص قسم «الخدمات الإلكترونية (قريباً)»',
 };
 
@@ -169,7 +171,7 @@ const MEDICAL_AR: Record<string, string> = {
 };
 
 const HOME_SECTION_EN: Record<string, string> = {
-  hero: 'Hero slider', subscribe: 'Newsletter subscription', medical: 'Medical center', featured: 'Featured news', news: 'Latest news', team: 'Our team',
+  hero: 'Hero slider', about: 'About us', subscribe: 'Newsletter subscription', medical: 'Medical center', featured: 'Featured news', news: 'Latest news', team: 'Our team',
   services: 'Our services', testimonials: 'Testimonials', partners: 'Our partners', experts: 'Our experts', statistics: 'Our statistics', company: 'Partner companies',
   contact: 'Contact us', shortcuts: 'Quick links', agenda: 'Chamber agenda', women: 'Women Business Committee', gallery: 'Photo & video gallery',
 };
@@ -207,11 +209,18 @@ export function keyLabel(category: string, key: string, lang: string): string {
   if (category === 'expo' && EXPO_AR[base]) return `${EXPO_AR[base]}${suffix}`;
   if (category === 'one_stop' && ONE_STOP_AR[base]) return `${ONE_STOP_AR[base]}${suffix}`;
   if (category === 'women' && WOMEN_AR[base]) return `${WOMEN_AR[base]}${suffix}`;
+  if (category === 'about') {
+    const s = /^slide(\d+)_(title|text)$/.exec(base);
+    if (s) return `الشريحة ${s[1]} — ${s[2] === 'title' ? 'العنوان' : 'النص'}${suffix}`;
+    if (key === 'visible') return 'شريط «عن الموقع» — إظهار الشريط';
+    if (key === 'autoplay') return 'شريط «عن الموقع» — تقليب الشرائح تلقائياً';
+    if (key === 'interval_seconds') return 'شريط «عن الموقع» — مدة بقاء الشريحة (ثوانٍ، من 3 إلى 60)';
+  }
   if (category === 'chairman') {
     const p = /^(title|description)_(ar|en)$/.exec(key);
     if (p) return `كلمة رئيس الغرفة — ${p[1] === 'title' ? 'العنوان' : 'الوصف'}${p[2] === 'ar' ? ' (عربي)' : ' (إنجليزي)'}`;
     if (key === 'image') return 'كلمة رئيس الغرفة — الصورة';
-    if (key === 'visible') return 'كلمة رئيس الغرفة — إظهار البطاقة بجانب الشريط الرئيسي';
+    if (key === 'visible') return 'كلمة رئيس الغرفة — إظهار البطاقة بجانب شريط «عن الموقع»';
   }
   if (category === 'promo') {
     const p = /^(title|text|button)_(ar|en)$/.exec(key);

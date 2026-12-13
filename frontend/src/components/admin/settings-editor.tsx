@@ -115,8 +115,8 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
     const { w, h, minW } = HERO_SIZE;
     const size = arLang ? `${w}×${h} بكسل (العرض × الارتفاع)` : `${w}×${h} px (width × height)`;
     const why = arLang
-      ? `الشريط الرئيسي يملأ عرض الصفحة كاملاً، وبطاقة «كلمة رئيس الغرفة» تظهر فوقه، لذلك يُفضَّل ${size} (نسبة 3.2 : 1) وبعرض لا يقل عن ${minW} بكسل`
-      : `the slider fills the whole page width and the “Chairman’s word” card sits on top of it, so ${size} (ratio 3.2 : 1) is best and the width must be at least ${minW} px`;
+      ? `الشريط الرئيسي يملأ عرض الصفحة كاملاً، لذلك يُفضَّل ${size} (نسبة 3.2 : 1) وبعرض لا يقل عن ${minW} بكسل`
+      : `the slider fills the whole page width, so ${size} (ratio 3.2 : 1) is best and the width must be at least ${minW} px`;
     return { need: HERO_SIZE, size, why };
   };
 
@@ -296,7 +296,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
     const bySection = new Map<string, Row[]>();
     const rest: Row[] = [];
     for (const r of visibleRows) {
-      const sl = r.category === 'hero' ? /^slide(\d+)_/.exec(r.key) : null;
+      const sl = r.category === 'hero' || r.category === 'about' ? /^slide(\d+)_/.exec(r.key) : null;
       if (sl) slides.set(Number(sl[1]), [...(slides.get(Number(sl[1])) ?? []), r]);
       else if (r.category === 'sections_home') { const c = sectionCodeOf(r.key); bySection.set(c, [...(bySection.get(c) ?? []), r]); }
       else rest.push(r);
@@ -309,8 +309,11 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
       [...slides.entries()].sort((a, b) => a[0] - b[0]).forEach(([n, list]) => out.push(...rowsBlock(`home:hero:slide${n}`, ar ? `الشريحة ${n}` : `Slide ${n}`, list, n === first, ar ? 'الصورة والعنوان والوصف بالعربية والإنجليزية' : 'Picture, title and description in Arabic and English')));
       out.push(...panelBlock('part:hero_buttons'));
       out.push(...rowsBlock('home:hero:title', ar ? 'عنوان قسم الشريط الرئيسي' : 'Hero section title', bySection.get('hero') ?? []));
+    } else if (homeTab === 'about') {
+      out.push(...rowsBlock('home:about:options', ar ? 'شريط «عن الموقع»' : 'About slider', rest, true, ar ? 'يظهر تحت الشريط الرئيسي بعرض 3/4 الصف، وبطاقة كلمة رئيس الغرفة في الربع الباقي. اكتب في كل شريحة عنواناً ونصاً (وصف الموقع وأهدافه…)، والشريحة الفارغة لا تظهر.' : 'Shown under the hero slider on 3/4 of the row, with the chairman’s word card in the remaining quarter. Write a title and a text on each slide (what the site is, its goals…); an empty slide is not shown.'));
+      [...slides.entries()].sort((a, b) => a[0] - b[0]).forEach(([n, list]) => out.push(...rowsBlock(`home:about:slide${n}`, ar ? `الشريحة ${n}` : `Slide ${n}`, list, n === first, ar ? 'العنوان والنص بالعربية والإنجليزية' : 'Title and text in Arabic and English')));
     } else if (homeTab === 'chairman') {
-      out.push(...rowsBlock('home:chairman', ar ? 'بطاقة كلمة رئيس الغرفة' : 'Chairman’s word card', rest, true, ar ? 'الصورة والعنوان والوصف، وإظهار البطاقة بجانب الشريط الرئيسي (ربع المساحة). تفتح البطاقة قائمة الأخبار التي تحمل عبارة «كلمة رئيس الغرفة»' : 'Picture, title, description and the switch of the card next to the hero slider (a quarter of the row). It opens the news that contain «كلمة رئيس الغرفة»'));
+      out.push(...rowsBlock('home:chairman', ar ? 'بطاقة كلمة رئيس الغرفة' : 'Chairman’s word card', rest, true, ar ? 'الصورة والعنوان والوصف، وإظهار البطاقة بجانب شريط «عن الموقع» (ربع المساحة). تفتح البطاقة قائمة الأخبار التي تحمل عبارة «كلمة رئيس الغرفة»' : 'Picture, title, description and the switch of the card next to the About slider (a quarter of the row). It opens the news that contain «كلمة رئيس الغرفة»'));
     } else if (homeTab === 'shortcuts') {
       out.push(...panelBlock('part:shortcuts'));
       out.push(...rowsBlock('home:shortcuts:texts', ar ? 'عنوان القسم ونصوصه' : 'Section title & texts', bySection.get('shortcuts') ?? []));

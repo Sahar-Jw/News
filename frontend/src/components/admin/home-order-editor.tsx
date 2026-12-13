@@ -11,12 +11,13 @@ interface Item { code: string; orderId?: number; visId?: number; visible: boolea
 
 /**
  * Parts of the home page that are not sections of their own but still need a show / hide switch. Each one is a boolean setting row;
- * it is listed right after the section it belongs to (`after`), or at the very top. Hidden = gone from the page (the hero slider
- * then takes the whole row when its card is hidden). A switch only appears when its row exists (see the migration that adds them).
+ * it is listed right after the section it belongs to (`after`), or at the very top. Hidden = gone from the page (the About slider
+ * then takes the whole row when the chairman's card is hidden). A switch only appears when its row exists (see the migration that adds them).
  */
 const EXTRAS = [
   { code: 'breaking', after: '__top', category: 'sections_home', key: 'breaking_visible', ar: 'شريط الأخبار العاجلة (أعلى الصفحة)', en: 'Breaking news ticker (top of the page)' },
-  { code: 'chairman', after: 'hero', category: 'chairman', key: 'visible', ar: 'بطاقة كلمة رئيس الغرفة (بجانب الشريط الرئيسي)', en: 'Chairman’s word card (next to the hero slider)' },
+  { code: 'chairman', after: 'about', category: 'chairman', key: 'visible', ar: 'بطاقة كلمة رئيس الغرفة (بجانب شريط «عن الموقع»)', en: 'Chairman’s word card (next to the About slider)' },
+  { code: 'aboutSlider', after: 'about', category: 'about', key: 'visible', ar: 'شريط «عن الموقع» (3/4 الصف)', en: 'About slider (3/4 of the row)' },
   { code: 'expo', after: 'medical', category: 'promo', key: 'visible', ar: 'بانر DCC EXPO', en: 'DCC EXPO banner' },
 ] as const;
 

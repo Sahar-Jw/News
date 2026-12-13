@@ -1,5 +1,6 @@
 import { DEFAULT_APPOINTMENT_STATUSES, statusSettingRows } from '../modules/appointments/appointment-statuses';
 import { EXPO_NEW_SETTINGS } from './expo-settings';
+import { ABOUT_SETTINGS } from './about-defaults';
 import { MEDICAL_SETTINGS } from './medical-defaults';
 import { Language, PERM, SpecialCategory, NEWS_CREATE_PERMISSIONS, NEWS_DELETE_PERMISSIONS, NEWS_READ_PERMISSIONS, NEWS_UPDATE_PERMISSIONS } from '../common/constants';
 import { SettingValueType } from '../modules/settings/site-setting.entity';
@@ -76,6 +77,7 @@ const s = (category: string, key: string, type: SettingValueType, value: string 
 
 export const HOME_SECTIONS: { code: string; titleAr: string; titleEn: string }[] = [
   { code: 'hero', titleAr: 'الرئيسية', titleEn: 'Home' },
+  { code: 'about', titleAr: 'عن الموقع', titleEn: 'About us' },
   { code: 'shortcuts', titleAr: 'اختصارات سريعة', titleEn: 'Quick links' },
   { code: 'medical', titleAr: 'المركز الطبي', titleEn: 'Medical Center' },
   { code: 'featured', titleAr: 'الأخبار المميزة', titleEn: 'Featured News' },
@@ -116,7 +118,7 @@ export const NAV_DEFAULTS: { ar: string; en: string; items: { ar: string; en: st
     { ar: 'معرض الصور', en: 'Image gallery', url: '/gallery' },
   ] },
   { ar: 'الخدمات', en: 'Services', items: [
-    { ar: 'النافذة الواحدة', en: 'One-stop window', url: '/one-stop' },
+    { ar: 'مركز خدمة التجار', en: 'Merchant Service Center', url: '/one-stop' },
     { ar: 'القرارات والتعاميم', en: 'Decisions & circulars', url: '/documents' },
     { ar: 'المكتبة والأرشيف الرقمي', en: 'Library & digital archive', url: '/library' },
     { ar: 'الأسئلة الشائعة', en: 'FAQ', url: '/faq' },
@@ -354,6 +356,8 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('chairman', 'visible', 'boolean', 'true'), s('chairman', 'image', 'file'),
   s('chairman', 'title_ar', 'text', 'كلمة رئيس الغرفة'), s('chairman', 'title_en', 'text', "Chairman's word"),
   s('chairman', 'description_ar', 'text'), s('chairman', 'description_en', 'text'),
+  // About slider next to the chairman's word card (section order / visibility are in sections_home -> about_*)
+  ...ABOUT_SETTINGS.map(([k, type, v]) => s('about', k, type, v)),
   // medical-center slider of the home page (section order / visibility are in sections_home -> medical_*)
   ...MEDICAL_SETTINGS.map(([k, type, v]) => s('medical', k, type, v)),
   // Media Kit (shown on the media center only when "kit_enabled" is on)

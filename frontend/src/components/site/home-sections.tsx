@@ -13,6 +13,7 @@ import { useSite } from './site-context';
 import { MedicalHomeCard, useMedicalInfo } from './medical-home-card';
 import { MoreLink } from './more-link';
 import { ChairmanCard, useChairmanCard } from './chairman-card';
+import { AboutSlider, useAboutSlides } from './about-slider';
 
 export { BreakingTicker } from './breaking-ticker';
 export { SubscribeSection } from './subscribe-section';
@@ -297,8 +298,8 @@ export function ShortcutsGrid() {
 
 /**
  * Home hero: as wide as the page (edge to edge). The picture fills it (1920x600 is the size to upload); the title, the description and the slide's
- * button (a page chosen in Settings, with its own text) sit at the bottom-start corner. The chairman's word card floats over the opposite corner
- * (end side, top) as clear glass and never covers the text; on phones and tablets it comes under the hero.
+ * button (a page chosen in Settings, with its own text) sit at the bottom-start corner. The chairman's word card is no longer on the hero:
+ * it sits in the About row under it (see AboutRow).
  */
 export function HeroSlider() {
   const { s, loc, img } = useSite();
@@ -310,7 +311,6 @@ export function HeroSlider() {
       has: !!(s('hero', `slide${n}_image`) || s('hero', `slide${n}_title_ar`) || s('hero', `slide${n}_title_en`)),
     }))
     .filter((x) => x.has);
-  const chairman = useChairmanCard();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const many = slides.length > 1;
@@ -346,26 +346,18 @@ export function HeroSlider() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent" aria-hidden="true" />
         {(cur.title || cur.desc || button) && (
           <div key={i} className="hero-in absolute inset-x-0 bottom-0">
-           <div className={`mx-auto max-w-7xl px-5 pb-11 text-white md:px-8 md:pb-12 ${chairman ? 'lg:[padding-inline-end:calc(clamp(190px,15.5vw,280px)+3rem)]' : ''}`}>
+           <div className="mx-auto max-w-7xl px-5 pb-11 text-white md:px-8 md:pb-12">
             {cur.title && <h2 className="hero-desc max-w-3xl text-lg font-extrabold leading-snug drop-shadow sm:text-xl md:text-3xl">{cur.title}</h2>}
             {cur.desc && <p className="hero-desc mt-1 line-clamp-2 max-w-2xl text-sm leading-7 text-white/90 drop-shadow md:text-base">{cur.desc}</p>}
             {button && <div className="hero-desc mt-3">{button}</div>}
            </div>
           </div>
         )}
-        {/* large screens: the chairman's word card floats over the end-side top corner, inside the page's content width */}
-        {chairman && (
-          <div className="pointer-events-none absolute inset-0 z-20 hidden lg:block">
-            <div className="relative mx-auto h-full max-w-7xl px-4">
-              <div className="pointer-events-auto absolute end-4 top-6 max-h-[calc(100%-3rem)] w-[clamp(190px,15.5vw,280px)]"><ChairmanCard data={chairman} glass /></div>
-            </div>
-          </div>
-        )}
         {many && (
           <>
             {/* the arrows are image files fixed to the physical left / right edge; in Arabic the left one goes forward, in English backward */}
-            <HeroArrow side="left" onClick={() => go(rtl ? 1 : -1)} label={rtl ? t('app.next') : t('app.prev')} avoidCard={!!chairman && rtl} />
-            <HeroArrow side="right" onClick={() => go(rtl ? -1 : 1)} label={rtl ? t('app.prev') : t('app.next')} avoidCard={!!chairman && !rtl} />
+            <HeroArrow side="left" onClick={() => go(rtl ? 1 : -1)} label={rtl ? t('app.next') : t('app.prev')} />
+            <HeroArrow side="right" onClick={() => go(rtl ? -1 : 1)} label={rtl ? t('app.prev') : t('app.next')} />
           </>
         )}
         {many && (
@@ -378,17 +370,36 @@ export function HeroSlider() {
           </div>
         )}
       </div>
-      {/* phones and tablets: the card comes under the hero */}
-      {chairman && <div className="mx-auto max-w-7xl px-4 pt-4 lg:hidden"><ChairmanCard data={chairman} /></div>}
     </section>
   );
 }
 
+/**
+ * Home row under the hero: the About slider (3/4 of the row: text slides written in Settings -> Home page -> About) next to the chairman's word
+ * card (1/4, a plain solid card). One of the two alone takes the whole row; with neither, the section is not shown. It is the home section
+ * `about` (order / visibility / title in Settings -> Home page).
+ */
+export function AboutRow({ code, title }: { code: string; title: string }) {
+  const about = useAboutSlides();
+  const chairman = useChairmanCard();
+  if (!about && !chairman) return null;
+  const both = !!about && !!chairman;
+  const cards = (
+    <Reveal className={`grid items-stretch gap-5 ${both ? 'lg:grid-cols-4' : ''}`}>
+      {about && <div className={`h-full ${both ? 'lg:col-span-3' : ''}`}><AboutSlider {...about} /></div>}
+      {chairman && <div className={`h-full ${both ? 'lg:col-span-1' : 'mx-auto w-full max-w-3xl'}`}><ChairmanCard data={chairman} layout={both ? 'auto' : 'row'} /></div>}
+    </Reveal>
+  );
+  // without a written slide there is no "About" to title: the chairman's card stands alone, without the section heading
+  if (!about) return <section id={`sec-${code}`} className="relative mx-auto max-w-7xl scroll-mt-20 px-4 py-8 md:py-10">{cards}</section>;
+  return <SectionWrap code={code} title={title}>{cards}</SectionWrap>;
+}
+
 /** Arrow of the home hero: a round button holding an <img> (SVG file from /public/icons), on the physical left / right edge. */
-function HeroArrow({ side, onClick, label, avoidCard = false }: { side: 'left' | 'right'; onClick: () => void; label: string; /** the chairman's word card floats on this side: on large screens the arrow moves in, next to the card */ avoidCard?: boolean }) {
+function HeroArrow({ side, onClick, label }: { side: 'left' | 'right'; onClick: () => void; label: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label}
-      className={`absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 ring-1 ring-white/40 backdrop-blur-sm transition hover:bg-black/60 active:scale-95 md:h-11 md:w-11 ${side === 'left' ? 'left-2 md:left-4' : 'right-2 md:right-4'} ${avoidCard ? (side === 'left' ? 'lg:left-[calc(max(0px,(100%_-_80rem)/2)_+_2rem_+_clamp(190px,15.5vw,280px))]' : 'lg:right-[calc(max(0px,(100%_-_80rem)/2)_+_2rem_+_clamp(190px,15.5vw,280px))]') : ''}`}>
+      className={`absolute top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 ring-1 ring-white/40 backdrop-blur-sm transition hover:bg-black/60 active:scale-95 md:h-11 md:w-11 ${side === 'left' ? 'left-2 md:left-4' : 'right-2 md:right-4'}`}>
       <img src={side === 'left' ? '/icons/chevron-left.svg' : '/icons/chevron-right.svg'} alt="" aria-hidden="true" width={24} height={24} draggable={false} className="h-5 w-5 md:h-6 md:w-6" />
     </button>
   );

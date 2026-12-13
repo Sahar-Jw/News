@@ -16,7 +16,7 @@ const SITE: Record<string, Label | null> = {
   membership: ['الخدمات', 'Services'], news: ['الأخبار', 'News'], occasions: ['الفعاليات', 'Events'],
   'occasions/current': ['الفعاليات الحالية', 'Current events'], 'occasions/exhibitions': ['المعارض', 'Exhibitions'],
   'occasions/previous': ['الفعاليات السابقة', 'Previous events'], 'occasions/upcoming': ['الفعاليات القادمة', 'Upcoming events'],
-  'one-stop': ['النافذة الواحدة', 'One-stop window'], privacy: ['سياسة الخصوصية', 'Privacy policy'], profile: ['حسابي', 'My profile'],
+  'one-stop': ['مركز خدمة التجار', 'Merchant Service Center'], privacy: ['سياسة الخصوصية', 'Privacy policy'], profile: ['حسابي', 'My profile'],
   register: ['إنشاء حساب', 'Create account'], 'reset-password': ['إعادة تعيين كلمة المرور', 'Reset password'], search: ['البحث', 'Search'],
   services: ['الخدمات', 'Services'], sitemap: ['خريطة الموقع', 'Sitemap'], subscribe: ['النشرة البريدية', 'Newsletter'],
   'subscribe/preferences': ['إدارة الاشتراك', 'Manage subscription'], 'subscribe/unsubscribe': ['إلغاء الاشتراك', 'Unsubscribe'],
