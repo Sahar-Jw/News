@@ -19,7 +19,7 @@ export function PageManageBar({ show, settingsUrl, children }: { show: boolean; 
     <div className="mb-6 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3" data-manage-bar>
       <span className="text-xs font-bold text-primary">⚙ {t('mg.bar')}:</span>
       {children}
-      {settingsUrl && <Link href={href(settingsUrl)} className={ghost}>{t('mg.settings')}</Link>}
+      {settingsUrl && <Link prefetch={false} href={href(settingsUrl)} className={ghost}>{t('mg.settings')}</Link>}
     </div>
   );
 }
@@ -31,7 +31,7 @@ export function ManageBtn({ onClick, tone = 'solid', children }: { onClick: () =
 /** A bar button that opens another screen (e.g. a tab of the Settings hub). */
 export function ManageLink({ to, tone = 'ghost', children }: { to: string; tone?: 'solid' | 'ghost'; children: React.ReactNode }) {
   const { href } = useI18n();
-  return <Link href={href(to)} className={tone === 'solid' ? solid : ghost}>{children}</Link>;
+  return <Link prefetch={false} href={href(to)} className={tone === 'solid' ? solid : ghost}>{children}</Link>;
 }
 
 /** Small edit / delete buttons under one card (render nothing when the person may do neither). */

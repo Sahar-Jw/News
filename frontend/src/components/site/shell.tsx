@@ -337,7 +337,7 @@ export function Navbar() {
   return (
     <header className={`no-print sticky top-0 z-40 border-b border-accent/35 backdrop-blur-xl transition-shadow duration-300 ${scrolled ? 'shadow-card' : ''}`} style={{ background: 'var(--header-bg, color-mix(in srgb, var(--canvas) 88%, transparent))' }}>
       <div className={`mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 transition-all duration-300 xl:flex-nowrap xl:gap-x-4 ${scrolled ? 'py-1' : 'py-2.5'}`}>
-        <Link href={href('/')} className="flex min-w-0 max-w-full shrink items-center gap-3 xl:min-w-[9rem]">
+        <Link prefetch={false} href={href('/')} className="flex min-w-0 max-w-full shrink items-center gap-3 xl:min-w-[9rem]">
           {/* round logo with a 2px white border; it grows smoothly when hovered (and sits above the header content while doing so) */}
           {logo && <img src={logo} alt="" className={`relative z-10 shrink-0 origin-center rounded-full border-2 border-white bg-white object-cover shadow-md ring-1 ring-accent/50 transition-[width,height,transform,box-shadow] duration-300 ease-out hover:scale-125 hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:scale-100 ${scrolled ? 'h-9 w-9' : 'h-10 w-10'}`} />}
           <div className="min-w-0">
@@ -348,7 +348,7 @@ export function Navbar() {
         </Link>
 
         <div className="ms-auto flex shrink-0 items-center gap-2 xl:hidden">
-          {me && <Link href={href('/profile')} aria-label={t('site.profile')} className="flex items-center rounded-full border border-line bg-white p-1 transition hover:border-primary">{avatar}</Link>}
+          {me && <Link prefetch={false} href={href('/profile')} aria-label={t('site.profile')} className="flex items-center rounded-full border border-line bg-white p-1 transition hover:border-primary">{avatar}</Link>}
           <button type="button" className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white" onClick={() => setMenu((open) => !open)} aria-label={t('app.menu')} aria-expanded={menu} aria-controls={menuPanelId}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className={`transition-transform duration-300 ${menu ? 'rotate-90' : ''}`}>{menu ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
           </button>
@@ -357,11 +357,11 @@ export function Navbar() {
         <div id={menuPanelId} data-open={menu} className="grid w-full grid-rows-[0fr] -translate-y-2 opacity-0 pointer-events-none invisible transition-[grid-template-rows,opacity,transform,visibility] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] delay-[0ms,0ms,0ms,350ms] data-[open=true]:grid-rows-[1fr] data-[open=true]:translate-y-0 data-[open=true]:opacity-100 data-[open=true]:pointer-events-auto data-[open=true]:visible data-[open=true]:delay-[0ms] xl:contents xl:translate-y-0 xl:opacity-100 xl:pointer-events-auto xl:visible xl:transition-none">
           <div className="min-h-0 max-h-[calc(100dvh-5rem)] overflow-y-auto overflow-x-hidden overscroll-contain pb-3 xl:contents xl:max-h-none xl:overflow-visible xl:pb-0">
         <nav onClick={(e) => { if (window.matchMedia('(max-width: 1279px)').matches && (e.target as HTMLElement).closest('a')) setMenu(false); }} className="flex w-full flex-col gap-1 xl:ms-auto xl:w-auto xl:shrink-0 xl:flex-row xl:items-center xl:gap-1">
-          <Link href={href('/')} className={`w-full rounded-full px-3.5 py-2 text-start text-sm font-semibold transition duration-200 hover:bg-primary/10 hover:text-primary xl:w-auto ${isHome ? 'bg-primary/10 text-primary ring-1 ring-primary/15' : 'text-ink/80'}`}>{t('site.home')}</Link>
+          <Link prefetch={false} href={href('/')} className={`w-full rounded-full px-3.5 py-2 text-start text-sm font-semibold transition duration-200 hover:bg-primary/10 hover:text-primary xl:w-auto ${isHome ? 'bg-primary/10 text-primary ring-1 ring-primary/15' : 'text-ink/80'}`}>{t('site.home')}</Link>
 
           {groups.map((g) => (g.single && g.items[0] ? <NavSingle key={g.key} item={g.items[0]} href={href} pathname={pathname} /> : <NavDropdown key={g.key} label={g.label} items={g.items} href={href} />))}
 
-          <Link href={href('/contact')} className={`w-full rounded-full px-3.5 py-2 text-start text-sm font-semibold transition duration-200 hover:bg-primary/10 hover:text-primary xl:w-auto ${/\/contact\/?$/.test(pathname) ? 'bg-primary/10 text-primary ring-1 ring-primary/15' : 'text-ink/80'}`}>{t('contact.title')}</Link>
+          <Link prefetch={false} href={href('/contact')} className={`w-full rounded-full px-3.5 py-2 text-start text-sm font-semibold transition duration-200 hover:bg-primary/10 hover:text-primary xl:w-auto ${/\/contact\/?$/.test(pathname) ? 'bg-primary/10 text-primary ring-1 ring-primary/15' : 'text-ink/80'}`}>{t('contact.title')}</Link>
 
 
           {me && <AdminMenu label={t('adm.admin')} groups={[{ key: 'content', label: t('adm.content'), items: manageItems }, { key: 'security', label: t('adm.security'), items: securityItems }]} href={href} />}

@@ -18,11 +18,11 @@ function Card({ m, tools, posLabel }: { m: Member; tools?: React.ReactNode; posL
   const { href } = useI18n();
   return (
     <div className="flex w-56 flex-col items-center gap-2">
-      <Link href={href(`/board/${m.id}`)} className="group relative flex h-72 w-full flex-col items-center overflow-hidden rounded-3xl bg-white px-4 pb-5 pt-8 text-center shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1.5 hover:shadow-lift hover:ring-accent/70">
+      <Link prefetch={false} href={href(`/board/${m.id}`)} className="group relative flex h-72 w-full flex-col items-center overflow-hidden rounded-3xl bg-white px-4 pb-5 pt-8 text-center shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1.5 hover:shadow-lift hover:ring-accent/70">
         <span className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/10 to-transparent" aria-hidden="true" />
         <span className="relative flex h-32 w-32 shrink-0 items-center justify-center rounded-full bg-white p-1 ring-2 ring-accent/70 transition duration-300 group-hover:ring-4">
           {m.photoUrl
-            ? <img src={fileUrl(m.photoUrl)} alt="" loading="lazy" className="h-full w-full rounded-full object-cover" />
+            ? <img src={fileUrl(m.photoUrl, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full rounded-full object-cover" />
             : <span className="flex h-full w-full items-center justify-center rounded-full bg-primary/10 text-4xl text-primary" aria-hidden="true">👤</span>}
         </span>
         <h3 className="mt-4 line-clamp-2 min-h-[3rem] text-base font-extrabold leading-6 text-secondary transition group-hover:text-primary">{m.name}</h3>

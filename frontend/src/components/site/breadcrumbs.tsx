@@ -92,7 +92,7 @@ export function Breadcrumbs({ scope = 'site', className = '' }: { scope?: 'site'
         {items.map((c, i) => (
           <li key={i} className="flex items-center">
             {i > 0 && <span aria-hidden="true" className="mx-1.5">›</span>}
-            {c.to ? <Link href={href(c.to)} className="hover:text-primary">{c.label}</Link> : <span aria-current="page" className="max-w-[60vw] truncate text-ink">{c.label}</span>}
+            {c.to ? <Link prefetch={false} href={href(c.to)} className="hover:text-primary">{c.label}</Link> : <span aria-current="page" className="max-w-[60vw] truncate text-ink">{c.label}</span>}
           </li>
         ))}
       </ol>

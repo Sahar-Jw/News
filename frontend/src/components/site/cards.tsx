@@ -156,7 +156,7 @@ export function NewsCard({ n }: { n: Card }) {
       {/* one side: the whole picture on a plain background (never cropped); the other side: the information */}
       <div className="relative aspect-[3/4] max-h-96 w-full shrink-0 overflow-hidden bg-gray-50 sm:aspect-auto sm:max-h-none sm:min-h-[16rem] sm:w-[42%]">
         {n.images[0]
-          ? <img src={fileUrl(n.images[0])} alt={n.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
+          ? <img src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 640px) 100vw, 42vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
           : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
         {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
       </div>
