@@ -1,11 +1,11 @@
-FROM node:22.23.4-alpine AS build
+FROM node:26.15.0-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22.23.4-alpine
+FROM node:26.15.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 # su-exec: the entrypoint fixes the volume's owner, then runs the API as the unprivileged "node" user
