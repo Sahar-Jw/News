@@ -7,7 +7,7 @@ import { removedChanges } from '../audit/audit-snapshot';
 import { AuditService } from '../audit/audit.service';
 import { ContentStore, Rec, isActive, pick, s } from '../content/content.store';
 import { byVisible, filterByCf, matches, pageRows } from '../content/mem';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, ATTACHMENT_BOX } from '../files/file-storage.service';
 import { DOCUMENT_KINDS, DocumentKind, OFFICIAL_DOCUMENT_KINDS, SUBTYPES_OF_KIND } from './document.entity';
 import { } from '../../common/constants';
 import type { DocUploads } from './documents.controller';
@@ -86,7 +86,7 @@ export class DocumentsService {
     try {
       const pdf = pdfFile ? await this.storage.savePdf(pdfFile, 'documents') : null;
       if (pdf) saved.push(pdf);
-      const images = await this.storage.saveImages(imageFiles, 'documents');
+      const images = await this.storage.saveImages(imageFiles, 'documents', ATTACHMENT_BOX);
       saved.push(...images);
       const r = await this.store.create(docCode(dto.kind), {
         title: dto.titleAr.trim(), body: dto.summaryAr?.trim() || null, pdf, images,
@@ -120,7 +120,7 @@ export class DocumentsService {
     let newPdf: string | null = null;
     try {
       if (pdfFile) newPdf = await this.storage.savePdf(pdfFile, 'documents');
-      added.push(...(await this.storage.saveImages(imageFiles, 'documents')));
+      added.push(...(await this.storage.saveImages(imageFiles, 'documents', ATTACHMENT_BOX)));
       const r = await this.store.update(id, {
         code: dto.kind !== undefined ? docCode(dto.kind) : undefined, title: dto.titleAr?.trim(), body: dto.summaryAr === undefined ? undefined : dto.summaryAr?.trim() || null,
         pdf: newPdf ?? (dropPdf ? null : undefined), images: [...keep, ...added],

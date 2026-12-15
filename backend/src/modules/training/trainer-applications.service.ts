@@ -7,7 +7,7 @@ import { applyColumnFilters } from '../../common/utils/column-filters';
 import { adminPage, paged } from '../../common/utils/pagination';
 import { escapeLike } from '../../common/utils/text';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, ATTACHMENT_BOX } from '../files/file-storage.service';
 import { MailService } from '../mail/mail.service';
 import { SiteSetting } from '../settings/site-setting.entity';
 import { TrainerApplicationsAdminQueryDto, TrainerApplyDto, UpdateTrainerApplicationDto } from './training.dto';
@@ -37,7 +37,7 @@ export class TrainerApplicationsService {
     return this.storage.saveDocument(f, TRAINERS_FOLDER);
   }
   private saveCertificate(f: Express.Multer.File) {
-    return /^image\//.test(f.mimetype) ? this.storage.saveImage(f, TRAINERS_FOLDER, 1800) : this.storage.saveDocument(f, TRAINERS_FOLDER);
+    return /^image\//.test(f.mimetype) ? this.storage.saveImage(f, TRAINERS_FOLDER, ATTACHMENT_BOX) : this.storage.saveDocument(f, TRAINERS_FOLDER);
   }
 
   async apply(dto: TrainerApplyDto, cv: Express.Multer.File | undefined, certificates: Express.Multer.File[]) {

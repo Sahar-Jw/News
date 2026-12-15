@@ -315,7 +315,7 @@ export class CommitteesService {
 
   async addActivity(committeeId: number, dto: CreateActivityDto, image: Express.Multer.File | undefined, actor: AuthUser) {
     const c = await this.mustFind(committeeId);
-    const path = image ? await this.storage.saveImage(image, 'committees', 1600) : null;
+    const path = image ? await this.storage.saveImage(image, 'committees') : null;
     try {
       const r = await this.store.create(activityCode(dto.kind), {
         title: dto.titleAr.trim(), body: sanitizeRichText(dto.bodyAr), images: path ? [path] : [],
@@ -346,7 +346,7 @@ export class CommitteesService {
         dto.endDate === undefined ? (cur.x.endDate as string | null) ?? null : dto.endDate,
       )
       : { eventDate: undefined, endDate: undefined };
-    const newPath = image ? await this.storage.saveImage(image, 'committees', 1600) : null;
+    const newPath = image ? await this.storage.saveImage(image, 'committees') : null;
     const oldPath = cur.images[0] ?? null;
     try {
       const r = await this.store.update(id, {

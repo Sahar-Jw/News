@@ -7,7 +7,7 @@ import { applyColumnFilters } from '../../common/utils/column-filters';
 import { adminPage, paged } from '../../common/utils/pagination';
 import { escapeLike, sanitizeRichText } from '../../common/utils/text';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, ATTACHMENT_BOX } from '../files/file-storage.service';
 import { MailService } from '../mail/mail.service';
 import { ContactApplicantDto, SaveFormDto, SubmissionsQueryDto, SubmitFormDto, UpdateSubmissionDto } from './forms.dto';
 import { FormDefinition, FormSubmission, FormSubmissionFile, FormSubmissionMessage } from './forms.entity';
@@ -16,7 +16,7 @@ import { Get2TradeService } from '../get2trade/get2trade.service';
 import { TrainingService } from '../training/training.service';
 import { decryptValue, encryptValue, encryptionEnabled } from './forms-crypto';
 import { SubAction, allowedSlugs, pagesOf } from './form-pages';
-import { DEFAULT_STATUSES, DISPLAY_TYPES, FieldDef, cleanAnswers, cleanCategories, cleanFields, cleanIntegrations, cleanStatuses, displayValue, isValidSlug } from './field-schema';
+import { DEFAULT_STATUSES, DISPLAY_TYPES, FieldDef, checkAnswers, fieldsFail, cleanCategories, cleanFields, cleanIntegrations, cleanStatuses, displayValue, isValidSlug } from './field-schema';
 
 export const FORMS_FOLDER = 'private/forms';
 export const SENSITIVE_PERM = 'forms.submissions.sensitive';
@@ -214,20 +214,24 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private async saveUpload(field: FieldDef, file: Express.Multer.File): Promise<string> {
+  private async saveUpload(field: FieldDef, file: Express.Multer.File, lang: 'ar' | 'en' = 'ar'): Promise<string> {
     const kinds = field.fileKinds ?? ['image', 'pdf', 'doc'];
-    if (file.size > (field.maxSizeMb ?? 5) * 1024 * 1024) throw new BadRequestException(`الملف "${file.originalname}" يتجاوز ${field.maxSizeMb ?? 5} ميغابايت`);
+    const name = (lang === 'en' && field.labelEn) || field.labelAr;
+    const fail = (ar: string, en: string) => fieldsFail({ [field.key]: lang === 'en' ? en : ar });
+    const notAllowed = () => fail(`نوع الملف "${file.originalname}" غير مسموح في "${name}"`, `The file type of "${file.originalname}" is not allowed in "${name}"`);
+    if (!file.size) throw fail(`الملف "${file.originalname}" فارغ`, `The file "${file.originalname}" is empty`);
+    if (file.size > (field.maxSizeMb ?? 5) * 1024 * 1024) throw fail(`الملف "${file.originalname}" يتجاوز ${field.maxSizeMb ?? 5} ميغابايت`, `The file "${file.originalname}" is larger than ${field.maxSizeMb ?? 5} MB`);
     const isPdf = file.buffer.subarray(0, 5).toString('latin1') === '%PDF-';
     if (isPdf) {
-      if (!kinds.includes('pdf') && !kinds.includes('doc')) throw new BadRequestException(`نوع الملف "${file.originalname}" غير مسموح في "${field.labelAr}"`);
+      if (!kinds.includes('pdf') && !kinds.includes('doc')) throw notAllowed();
       return this.storage.savePdf(file, FORMS_FOLDER);
     }
     if (this.storage.detectImage(file.buffer)) {
-      if (!kinds.includes('image')) throw new BadRequestException(`نوع الملف "${file.originalname}" غير مسموح في "${field.labelAr}"`);
-      return this.storage.saveImage(file, FORMS_FOLDER, 1800);
+      if (!kinds.includes('image')) throw notAllowed();
+      return this.storage.saveImage(file, FORMS_FOLDER, ATTACHMENT_BOX);
     }
     if (kinds.includes('doc') && this.storage.detectDocument(file.buffer, file.originalname)) return this.storage.saveDocument(file, FORMS_FOLDER);
-    throw new BadRequestException(`نوع الملف "${file.originalname}" غير مسموح في "${field.labelAr}"`);
+    throw notAllowed();
   }
 
   private parseJson(raw: string | undefined): Record<string, any> {
@@ -252,7 +256,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     if (!dto.data) throw new BadRequestException('بيانات النموذج غير صالحة');
     const ctxInput = this.parseJson(dto.context);
     const fields = await this.withSourcedOptions(form.fields);
-    const { answers, fileFields } = cleanAnswers(fields, input, lang);
+    const { answers, fileFields, errors: fieldErrors } = checkAnswers(fields, input, lang);
 
     const roleValue = (role: string) => {
       const f = form.fields.find((x) => x.role === role);
@@ -274,14 +278,17 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     }
     for (const ff of fileFields) {
       const n = byField.get(ff.key)?.length ?? 0;
-      if (ff.required && n === 0) throw new BadRequestException(`الحقل "${(lang === 'en' && ff.labelEn) || ff.labelAr}" مطلوب`);
-      if (n > (ff.maxFiles ?? 1)) throw new BadRequestException(`الحد الأقصى ${ff.maxFiles ?? 1} من الملفات في "${(lang === 'en' && ff.labelEn) || ff.labelAr}"`);
+      const name = (lang === 'en' && ff.labelEn) || ff.labelAr;
+      if (ff.required && n === 0) fieldErrors[ff.key] = lang === 'en' ? `"${name}" is required` : `الحقل "${name}" مطلوب`;
+      else if (n > (ff.maxFiles ?? 1)) fieldErrors[ff.key] = lang === 'en' ? `At most ${ff.maxFiles ?? 1} file(s) are allowed in "${name}"` : `الحد الأقصى ${ff.maxFiles ?? 1} من الملفات في "${name}"`;
     }
+    // every problem (answers and files) is reported together, each under its own input
+    if (Object.keys(fieldErrors).length) throw fieldsFail(fieldErrors);
 
     const saved: { fieldKey: string; originalName: string; path: string; size: number }[] = [];
     try {
       for (const ff of fileFields) {
-        for (const f of byField.get(ff.key) ?? []) saved.push({ fieldKey: ff.key, originalName: (f.originalname || 'file').slice(0, 255), path: await this.saveUpload(ff, f), size: f.size });
+        for (const f of byField.get(ff.key) ?? []) saved.push({ fieldKey: ff.key, originalName: (f.originalname || 'file').slice(0, 255), path: await this.saveUpload(ff, f, lang), size: f.size });
       }
     } catch (e) {
       await this.storage.removeMany(saved.map((s) => s.path));

@@ -7,7 +7,7 @@ import { applyColumnFilters } from '../../common/utils/column-filters';
 import { adminPage, paged } from '../../common/utils/pagination';
 import { escapeLike, sanitizeRichText } from '../../common/utils/text';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, ATTACHMENT_BOX } from '../files/file-storage.service';
 import { MailService } from '../mail/mail.service';
 import { CC } from '../../common/content-categories';
 import { ContentStore, Rec, pick } from '../content/content.store';
@@ -84,7 +84,7 @@ export class MembershipService {
   // ---------------------------------------------------------------- public: apply
   /** Store one uploaded document: pictures are validated and compressed, PDF/DOC/DOCX are checked by content. Everything goes to the private area. */
   private async saveUpload(f: Express.Multer.File) {
-    return /^image\//.test(f.mimetype) ? this.storage.saveImage(f, MEMBERSHIP_FOLDER, 1800) : this.storage.saveDocument(f, MEMBERSHIP_FOLDER);
+    return /^image\//.test(f.mimetype) ? this.storage.saveImage(f, MEMBERSHIP_FOLDER, ATTACHMENT_BOX) : this.storage.saveDocument(f, MEMBERSHIP_FOLDER);
   }
 
   async apply(dto: ApplyDto, uploads: Express.Multer.File[]) {

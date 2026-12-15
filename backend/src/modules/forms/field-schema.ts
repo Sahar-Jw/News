@@ -22,6 +22,8 @@ export interface FieldDef {
   options?: FieldOption[];
   min?: number;
   max?: number;
+  /** number: whole numbers only */
+  integer?: boolean;
   minLength?: number;
   maxLength?: number;
   /** personal / confidential: hidden from staff without forms.submissions.sensitive, encrypted at rest when FORMS_ENCRYPTION_KEY is set */
@@ -72,6 +74,20 @@ const PHONE_RE = /^[+()\d][\d\s().\-+]{4,29}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const RESERVED_KEYS = ['__proto__', 'constructor', 'prototype', 'consent', 'website'];
 
+/**
+ * A 400 that also says WHICH input each message belongs to ({ inputKey: message }). The exception filter sends it as `fields`, so the
+ * form can show every message under its own input instead of one line at the top.
+ */
+export function fieldsFail(fields: Record<string, string>): BadRequestException {
+  return new BadRequestException({ statusCode: 400, error: 'Bad Request', message: Object.values(fields), fields });
+}
+/** the text of a BadRequestException thrown by the checks below */
+const textOf = (e: unknown): string => {
+  const r: any = (e as any)?.getResponse?.();
+  const m = typeof r === 'string' ? r : Array.isArray(r?.message) ? r.message[0] : r?.message;
+  return String(m ?? (e as Error)?.message ?? '');
+};
+
 const str = (v: unknown, max: number, what: string, required = false): string | undefined => {
   if (v === undefined || v === null || v === '') {
     if (required) throw new BadRequestException(`${what} مطلوب`);
@@ -98,10 +114,16 @@ export function cleanFields(input: unknown): FieldDef[] {
   if (input.length > MAX_FIELDS) throw new BadRequestException(`الحد الأقصى ${MAX_FIELDS} حقلاً`);
   const out: FieldDef[] = [];
   const seen = new Set<string>();
+  // every problem is collected (not only the first), keyed by the input, so the builder can mark all the inputs that need fixing at once
+  const errors: Record<string, string> = {};
+  const fail = (key: string, msg: string) => { if (!errors[key]) errors[key] = msg; };
+  let at = 0;
   for (const raw of input) {
-    if (!raw || typeof raw !== 'object') throw new BadRequestException('حقل غير صالح');
+    at++;
+    if (!raw || typeof raw !== 'object') { fail(`#${at}`, `الحقل رقم ${at} غير صالح`); continue; }
     const r = raw as Record<string, any>;
     const key = String(r.key ?? '');
+    try {
     if (!KEY_RE.test(key) || RESERVED_KEYS.includes(key)) throw new BadRequestException(`معرّف الحقل "${key}" غير صالح (أحرف إنكليزية صغيرة وأرقام و _ ويبدأ بحرف)`);
     if (seen.has(key)) throw new BadRequestException(`معرّف الحقل "${key}" مكرر`);
     seen.add(key);
@@ -149,13 +171,15 @@ export function cleanFields(input: unknown): FieldDef[] {
       const max = num(r.max, 'الحد الأعلى');
       if (min !== undefined) f.min = min;
       if (max !== undefined) f.max = max;
-      if (min !== undefined && max !== undefined && min > max) throw new BadRequestException('الحد الأدنى أكبر من الأعلى');
+      if (min !== undefined && max !== undefined && min > max) throw new BadRequestException(`الحد الأدنى أكبر من الأعلى في \"${key}\"`);
+      if (r.integer) f.integer = true;
     }
     if (['text', 'textarea'].includes(type)) {
       const minLength = num(r.minLength, 'الحد الأدنى للطول');
       const maxLength = num(r.maxLength, 'الحد الأعلى للطول');
       if (minLength !== undefined) f.minLength = Math.max(0, Math.floor(minLength));
       if (maxLength !== undefined) f.maxLength = Math.min(20000, Math.max(1, Math.floor(maxLength)));
+      if (f.minLength !== undefined && f.maxLength !== undefined && f.minLength > f.maxLength) throw new BadRequestException(`الحد الأدنى للطول أكبر من الأعلى في \"${key}\"`);
       if (type === 'text' && r.threeParts) f.threeParts = true;
     }
     if (type === 'date' && r.notPast) f.notPast = true;
@@ -172,7 +196,12 @@ export function cleanFields(input: unknown): FieldDef[] {
       f.showIf = { key: k, equals: str(String(r.showIf.equals ?? ''), 100, 'قيمة شرط الإظهار') ?? '' };
     }
     out.push(f);
+    } catch (e) {
+      if (!(e instanceof BadRequestException)) throw e;
+      fail(KEY_RE.test(key) ? key : `#${at}`, textOf(e));
+    }
   }
+  if (Object.keys(errors).length) throw fieldsFail(errors);
   // a condition may only look at an earlier field that exists (no loops, no dangling references)
   const index = new Map(out.map((f, i) => [f.key, i]));
   out.forEach((f, i) => {
@@ -181,7 +210,8 @@ export function cleanFields(input: unknown): FieldDef[] {
       if (at === undefined || at >= i || DISPLAY_TYPES.includes(out[at].type)) throw new BadRequestException(`شرط الإظهار في "${f.key}" يجب أن يشير إلى حقل سابق`);
     }
   });
-  if (out.filter((f) => f.role === 'email').length > 1) throw new BadRequestException('حقل واحد فقط بدور البريد الإلكتروني');
+  const mails = out.filter((f) => f.role === 'email');
+  if (mails.length > 1) throw fieldsFail({ [mails[1].key]: 'حقل واحد فقط بدور البريد الإلكتروني' });
   return out;
 }
 
@@ -240,14 +270,17 @@ export function isVisible(f: FieldDef, answers: Record<string, any>): boolean {
   return Array.isArray(v) ? v.includes(f.showIf.equals) : String(v ?? '') === f.showIf.equals;
 }
 
-/** Validates one value against its field; returns the cleaned value (undefined = empty). Throws a message naming the field. */
+/** Validates one value against its field; returns the cleaned value (undefined = empty). Throws a message naming the field, in the visitor's language. */
 function validateValue(f: FieldDef, raw: unknown, lang: 'ar' | 'en' = 'ar'): any {
-  const name = lang === 'en' && f.labelEn ? f.labelEn : f.labelAr; // the error names the field in the visitor's language
-  const empty = raw === undefined || raw === null || raw === '' || (Array.isArray(raw) && raw.length === 0);
+  const en = lang === 'en';
+  const t = (ar: string, e: string) => (en ? e : ar);
+  const name = en && f.labelEn ? f.labelEn : f.labelAr; // the error names the field in the visitor's language
+  const bad = (ar: string, e: string) => new BadRequestException(t(ar, e));
+  const empty = raw === undefined || raw === null || raw === '' || (Array.isArray(raw) && raw.length === 0) || (typeof raw === 'string' && !raw.trim());
   if (empty) {
-    if (f.required && f.type !== 'checkbox') throw new BadRequestException(`الحقل "${name}" مطلوب`);
+    if (f.required && f.type !== 'checkbox') throw bad(`الحقل "${name}" مطلوب`, `"${name}" is required`);
     if (f.type === 'checkbox') {
-      if (f.required) throw new BadRequestException(`الحقل "${name}" مطلوب`);
+      if (f.required) throw bad(`الحقل "${name}" مطلوب`, `"${name}" is required`);
       return false;
     }
     return undefined;
@@ -255,58 +288,59 @@ function validateValue(f: FieldDef, raw: unknown, lang: 'ar' | 'en' = 'ar'): any
   switch (f.type) {
     case 'text':
     case 'textarea': {
-      if (typeof raw !== 'string') throw new BadRequestException(`قيمة "${name}" غير صالحة`);
+      if (typeof raw !== 'string') throw bad(`قيمة "${name}" غير صالحة`, `The value of "${name}" is not valid`);
       const s = raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
       const max = f.maxLength ?? (f.type === 'text' ? 300 : 5000);
-      if (s.length > max) throw new BadRequestException(`"${name}" أطول من ${max} حرفاً`);
-      if (f.minLength && s.length < f.minLength) throw new BadRequestException(`"${name}" أقصر من ${f.minLength} أحرف`);
-      if (f.threeParts && (s.match(/\S+/g) ?? []).length < 3) throw new BadRequestException(`اكتب الاسم الثلاثي في "${name}"`);
+      if (s.length > max) throw bad(`"${name}" أطول من ${max} حرفاً`, `"${name}" is longer than ${max} characters`);
+      if (f.minLength && s.length < f.minLength) throw bad(`"${name}" أقصر من ${f.minLength} أحرف`, `"${name}" is shorter than ${f.minLength} characters`);
+      if (f.threeParts && (s.match(/\S+/g) ?? []).length < 3) throw bad(`اكتب الاسم الثلاثي في "${name}"`, `Enter the three-part name in "${name}"`);
       return s;
     }
     case 'number': {
       const n = typeof raw === 'number' ? raw : Number(String(raw).trim());
-      if (!Number.isFinite(n)) throw new BadRequestException(`"${name}" يجب أن يكون رقماً`);
-      if (f.min !== undefined && n < f.min) throw new BadRequestException(`"${name}" أقل من ${f.min}`);
-      if (f.max !== undefined && n > f.max) throw new BadRequestException(`"${name}" أكبر من ${f.max}`);
+      if (!Number.isFinite(n)) throw bad(`"${name}" يجب أن يكون رقماً`, `"${name}" must be a number`);
+      if (f.integer && !Number.isInteger(n)) throw bad(`"${name}" يجب أن يكون رقماً صحيحاً بلا كسور`, `"${name}" must be a whole number`);
+      if (f.min !== undefined && n < f.min) throw bad(`"${name}" أقل من ${f.min}`, `"${name}" is less than ${f.min}`);
+      if (f.max !== undefined && n > f.max) throw bad(`"${name}" أكبر من ${f.max}`, `"${name}" is greater than ${f.max}`);
       return n;
     }
     case 'email': {
       const s = String(raw).trim();
-      if (s.length > 190 || !EMAIL_RE.test(s)) throw new BadRequestException(`البريد في "${name}" غير صالح`);
+      if (s.length > 190 || !EMAIL_RE.test(s)) throw bad(`البريد في "${name}" غير صالح`, `The e-mail in "${name}" is not valid`);
       return s.toLowerCase();
     }
     case 'phone': {
       const s = String(raw).trim();
-      if (!PHONE_RE.test(s)) throw new BadRequestException(`رقم الهاتف في "${name}" غير صالح`);
+      if (!PHONE_RE.test(s) || (s.match(/\d/g) ?? []).length < 6) throw bad(`رقم الهاتف في "${name}" غير صالح`, `The phone number in "${name}" is not valid`);
       return s;
     }
     case 'url': {
       const s = String(raw).trim();
       let u: URL;
-      try { u = new URL(s); } catch { throw new BadRequestException(`الرابط في "${name}" غير صالح`); }
-      if (!['http:', 'https:'].includes(u.protocol) || s.length > 500) throw new BadRequestException(`الرابط في "${name}" غير صالح`);
+      try { u = new URL(s); } catch { throw bad(`الرابط في "${name}" غير صالح`, `The link in "${name}" is not valid`); }
+      if (!['http:', 'https:'].includes(u.protocol) || s.length > 500) throw bad(`الرابط في "${name}" غير صالح`, `The link in "${name}" is not valid`);
       return s;
     }
     case 'date': {
       const s = String(raw).trim();
-      if (!DATE_RE.test(s) || Number.isNaN(new Date(s).getTime())) throw new BadRequestException(`التاريخ في "${name}" غير صالح`);
-      if (f.notPast && s < new Date().toISOString().slice(0, 10)) throw new BadRequestException(`التاريخ في "${name}" لا يمكن أن يكون في الماضي`);
+      if (!DATE_RE.test(s) || Number.isNaN(new Date(s).getTime())) throw bad(`التاريخ في "${name}" غير صالح`, `The date in "${name}" is not valid`);
+      if (f.notPast && s < new Date().toISOString().slice(0, 10)) throw bad(`التاريخ في "${name}" لا يمكن أن يكون في الماضي`, `The date in "${name}" cannot be in the past`);
       return s;
     }
     case 'select':
     case 'radio': {
       const s = String(raw);
-      if (!f.options?.some((o) => o.value === s)) throw new BadRequestException(`خيار غير صالح في "${name}"`);
+      if (!f.options?.some((o) => o.value === s)) throw bad(`خيار غير صالح في "${name}"`, `Invalid choice in "${name}"`);
       return s;
     }
     case 'multiselect': {
       const arr = Array.isArray(raw) ? raw.map(String) : [String(raw)];
-      if (new Set(arr).size !== arr.length || arr.some((v) => !f.options?.some((o) => o.value === v))) throw new BadRequestException(`خيار غير صالح في "${name}"`);
+      if (new Set(arr).size !== arr.length || arr.some((v) => !f.options?.some((o) => o.value === v))) throw bad(`خيار غير صالح في "${name}"`, `Invalid choice in "${name}"`);
       return arr;
     }
     case 'checkbox': {
       const on = raw === true || raw === 'true' || raw === 'on' || raw === '1' || raw === 1;
-      if (f.required && !on) throw new BadRequestException(`الحقل "${name}" مطلوب`);
+      if (f.required && !on) throw bad(`الحقل "${name}" مطلوب`, `"${name}" is required`);
       return on;
     }
     default:
@@ -314,10 +348,21 @@ function validateValue(f: FieldDef, raw: unknown, lang: 'ar' | 'en' = 'ar'): any
   }
 }
 
-/** Walks the form's fields (never the submitted keys): unknown keys are ignored, hidden fields are skipped, every value is checked. File fields are checked by the caller. */
+/**
+ * Walks the form's fields (never the submitted keys): unknown keys are ignored, hidden fields are skipped, every value is checked.
+ * File fields are checked by the caller. ALL the problems are reported together, each one under its input key (see fieldsFail).
+ */
 export function cleanAnswers(fields: FieldDef[], input: Record<string, any>, lang: 'ar' | 'en' = 'ar'): CleanAnswers {
+  const r = checkAnswers(fields, input, lang);
+  if (Object.keys(r.errors).length) throw fieldsFail(r.errors);
+  return { answers: r.answers, fileFields: r.fileFields };
+}
+
+/** Same walk, but the problems are returned instead of thrown, so the caller can add its own (the files) before answering. */
+export function checkAnswers(fields: FieldDef[], input: Record<string, any>, lang: 'ar' | 'en' = 'ar'): CleanAnswers & { errors: Record<string, string> } {
   const answers: Record<string, any> = {};
   const fileFields: FieldDef[] = [];
+  const errors: Record<string, string> = {};
   for (const f of fields) {
     if (DISPLAY_TYPES.includes(f.type)) continue;
     if (!isVisible(f, answers)) continue;
@@ -325,10 +370,15 @@ export function cleanAnswers(fields: FieldDef[], input: Record<string, any>, lan
       fileFields.push(f);
       continue;
     }
-    const v = validateValue(f, Object.prototype.hasOwnProperty.call(input, f.key) ? input[f.key] : undefined, lang);
-    if (v !== undefined) answers[f.key] = v;
+    try {
+      const v = validateValue(f, Object.prototype.hasOwnProperty.call(input, f.key) ? input[f.key] : undefined, lang);
+      if (v !== undefined) answers[f.key] = v;
+    } catch (e) {
+      if (!(e instanceof BadRequestException)) throw e;
+      errors[f.key] = textOf(e);
+    }
   }
-  return { answers, fileFields };
+  return { answers, fileFields, errors };
 }
 
 /** Readable text of one value, for the e-mails and the Excel export */

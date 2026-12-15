@@ -151,7 +151,7 @@ export class TrainingService {
     await this.checkTrainer(dto.trainerId);
     if (dto.endDate && dto.endDate < dto.startDate) throw new BadRequestException('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
     if (dto.startTime && dto.endTime && dto.endTime <= dto.startTime) throw new BadRequestException('وقت النهاية يجب أن يكون بعد وقت البداية');
-    const path = image ? await this.storage.saveImage(image, 'courses', 1200) : null;
+    const path = image ? await this.storage.saveImage(image, 'courses') : null;
     try {
       const x = this.xOf(dto);
       const r = await this.store.create(CC.COURSE, { title: dto.nameAr.trim(), images: path ? [path] : [], x: { ...x, kind: x.kind ?? 'course', registrationClosed: x.registrationClosed ?? false, isActive: x.isActive ?? true } });
@@ -173,7 +173,7 @@ export class TrainingService {
     const st = dto.startTime !== undefined ? dto.startTime : (cur.x.startTime ?? null);
     const et = dto.endTime !== undefined ? dto.endTime : (cur.x.endTime ?? null);
     if (st && et && et <= st) throw new BadRequestException('وقت النهاية يجب أن يكون بعد وقت البداية');
-    const newPath = image ? await this.storage.saveImage(image, 'courses', 1200) : null;
+    const newPath = image ? await this.storage.saveImage(image, 'courses') : null;
     const oldPath = cur.images[0] ?? null;
     try {
       const r = await this.store.update(id, { title: dto.nameAr?.trim(), images: newPath ? [newPath] : dto.removeImage ? [] : undefined, x: this.xOf(dto) });

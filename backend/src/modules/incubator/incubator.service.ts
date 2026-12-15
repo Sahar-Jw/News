@@ -83,7 +83,7 @@ export class IncubatorService {
   }
 
   async createProject(dto: CreateProjectDto, image: Express.Multer.File | undefined, actor: AuthUser) {
-    const path = image ? await this.storage.saveImage(image, 'incubator', 1200) : null;
+    const path = image ? await this.storage.saveImage(image, 'incubator') : null;
     try {
       const x = this.xOf(dto);
       const r = await this.store.create(CC.INCUBATOR_PROJECT, { title: dto.nameAr.trim(), body: this.storyOf(dto) ?? null, images: path ? [path] : [], x: { ...x, status: x.status ?? 'incubated', sortOrder: x.sortOrder ?? 0, isActive: x.isActive ?? true } });
@@ -98,7 +98,7 @@ export class IncubatorService {
   async updateProject(id: number, dto: UpdateProjectDto, image: Express.Multer.File | undefined, actor: AuthUser) {
     const cur = await this.store.get(id, CC.INCUBATOR_PROJECT);
     if (!cur) throw new NotFoundException('المشروع غير موجود');
-    const newPath = image ? await this.storage.saveImage(image, 'incubator', 1200) : null;
+    const newPath = image ? await this.storage.saveImage(image, 'incubator') : null;
     const oldPath = cur.images[0] ?? null;
     try {
       const r = await this.store.update(id, { title: dto.nameAr?.trim(), body: this.storyOf(dto), images: newPath ? [newPath] : dto.removeImage ? [] : undefined, x: this.xOf(dto) });

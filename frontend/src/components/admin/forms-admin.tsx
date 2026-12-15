@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, download, downloadStream } from '@/lib/api';
+import { api, ApiError, download, downloadStream } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { mayOnForms, type SubAction } from '@/lib/form-pages';
 import { useI18n } from '@/lib/i18n';
@@ -53,8 +53,48 @@ function tidy(fields: FieldDef[]): FieldDef[] {
   });
 }
 
+const optNum = (v: string): number | undefined => (v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Number(v));
+/** a type that is checked by its own format, whatever the manager types */
+const AUTO_CHECKED: Record<string, [string, string]> = {
+  email: ['يُتحقَّق تلقائياً من صيغة البريد الإلكتروني', 'The e-mail format is checked automatically'],
+  phone: ['يُتحقَّق تلقائياً من صيغة رقم الهاتف', 'The phone number format is checked automatically'],
+  url: ['يُتحقَّق تلقائياً من صحة الرابط (http / https)', 'The link is checked automatically (http / https)'],
+};
+
+/**
+ * Everything that is wrong with the inputs of a form, per input key. Checked in the browser before saving (the server checks again),
+ * so a new input can never be saved half-finished: no label, a list without options, a minimum above the maximum ...
+ */
+function problems(fields: FieldDef[], L: (ar: string, en: string) => string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const add = (k: string, m: string) => { (out[k] ??= []).push(m); };
+  for (const f of fields) {
+    const layout = LAYOUT_TYPES.includes(f.type);
+    if (!f.labelAr.trim()) add(f.key, layout ? L('اكتب النص بالعربية', 'Enter the text in Arabic') : L('اكتب عنوان الحقل بالعربية (هذا ما يراه الزائر)', 'Enter the input label in Arabic (what the visitor sees)'));
+    if (OPTION_TYPES.includes(f.type) && !f.optionsSource) {
+      const opts = f.options ?? [];
+      if (!opts.length) add(f.key, L('أضف خياراً واحداً على الأقل', 'Add at least one option'));
+      opts.forEach((o, k) => { if (!o.ar.trim()) add(f.key, L(`نص الخيار رقم ${k + 1} فارغ`, `Option ${k + 1} is empty`)); });
+      const names = opts.map((o) => o.ar.trim()).filter(Boolean);
+      if (new Set(names).size !== names.length) add(f.key, L('يوجد خياران بالنص نفسه', 'Two options have the same text'));
+    }
+    if (f.type === 'number') {
+      if (f.min !== undefined && f.max !== undefined && f.min > f.max) add(f.key, L('الحد الأدنى أكبر من الحد الأعلى', 'The minimum is greater than the maximum'));
+    }
+    if (f.type === 'text' || f.type === 'textarea') {
+      if (f.maxLength !== undefined && f.maxLength < 1) add(f.key, L('الحد الأعلى للأحرف يجب أن يكون 1 أو أكثر', 'The maximum characters must be 1 or more'));
+      if (f.minLength !== undefined && f.maxLength !== undefined && f.minLength > f.maxLength) add(f.key, L('الحد الأدنى للأحرف أكبر من الحد الأعلى', 'The minimum characters is greater than the maximum'));
+    }
+    if (f.type === 'file') {
+      if (!f.fileKinds?.length) add(f.key, L('اختر نوع ملف واحد على الأقل (صور / PDF / Word)', 'Choose at least one file type (images / PDF / Word)'));
+      if ((f.maxSizeMb ?? 5) < 1 || (f.maxSizeMb ?? 5) > 10) add(f.key, L('حجم الملف بين 1 و 10 ميغابايت', 'File size must be between 1 and 10 MB'));
+    }
+  }
+  return out;
+}
+
 /** Add, delete and edit the inputs of a form; each input has a type, a label (Arabic / English), required or not, and its options when it is a choice. */
-function FieldEditor({ fields, onChange }: { fields: FieldDef[]; onChange: (f: FieldDef[]) => void }) {
+function FieldEditor({ fields, onChange, errors = {}, serverErrors = {}, showErrors = false }: { fields: FieldDef[]; onChange: (f: FieldDef[]) => void; /** what is wrong, per input key (shown once a save was tried) */ errors?: Record<string, string[]>; /** what the server refused, per input key */ serverErrors?: Record<string, string>; showErrors?: boolean }) {
   const L = useL();
   const confirm = useConfirm();
   const { lang } = useI18n();
@@ -67,6 +107,12 @@ function FieldEditor({ fields, onChange }: { fields: FieldDef[]; onChange: (f: F
     if (OPTION_TYPES.includes(type)) f.options = [{ value: 'option_1', ar: '' }];
     if (type === 'file') { f.fileKinds = ['pdf', 'image']; f.maxFiles = 1; f.maxSizeMb = 5; }
     set([...fields, f]);
+    // bring the new input into view with the cursor in its label, so it is filled in straight away
+    requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>(`[data-input-card="${f.key}"]`);
+      card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      card?.querySelector<HTMLInputElement>('input[placeholder]')?.focus({ preventScroll: true });
+    });
   };
   const changeType = (i: number, type: string) => {
     const f = fields[i];
@@ -88,14 +134,17 @@ function FieldEditor({ fields, onChange }: { fields: FieldDef[]; onChange: (f: F
       {fields.map((f, i) => {
         const layout = LAYOUT_TYPES.includes(f.type);
         const locked = !!f.role; // identifies the applicant: its kind of input cannot change
+        const msgs = [...(showErrors ? errors[f.key] ?? [] : []), ...(serverErrors[f.key] && !(errors[f.key] ?? []).includes(serverErrors[f.key]) ? [serverErrors[f.key]] : [])];
+        const bad = msgs.length > 0;
+        const emptyLabel = showErrors && !f.labelAr.trim();
         return (
-          <div key={f.key} className="space-y-2 rounded-2xl border border-line bg-white p-3">
+          <div key={f.key} data-input-card={f.key} className={`space-y-2 rounded-2xl border bg-white p-3 ${bad ? 'border-red-400 ring-2 ring-red-100' : 'border-line'}`}>
             <div className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto]">
               <select className={inputCls} aria-label={L('نوع الحقل', 'Input type')} value={f.type} disabled={locked && !IDENTITY_ROLE_TYPES.includes(f.type)} onChange={(e) => changeType(i, e.target.value)}
                 title={locked ? L('هذا الحقل يحدد هوية المتقدم: يمكن تغيير نوعه بين نص وبريد وهاتف فقط', 'Identifies the applicant: its type can only change between text, e-mail and phone') : undefined}>
                 {TYPES.filter((t) => !locked || IDENTITY_ROLE_TYPES.includes(t[0])).map((t) => <option key={t[0]} value={t[0]}>{t[lang === 'ar' ? 1 : 2]}</option>)}
               </select>
-              <input className={inputCls} placeholder={L('العنوان بالعربية', 'Label (Arabic)')} value={f.labelAr} maxLength={300} onChange={(e) => upd(i, { labelAr: e.target.value })} />
+              <input className={`${inputCls}${emptyLabel ? ' !border-red-500' : ''}`} placeholder={L('العنوان بالعربية', 'Label (Arabic)')} aria-invalid={emptyLabel} value={f.labelAr} maxLength={300} onChange={(e) => upd(i, { labelAr: e.target.value })} />
               <input dir="ltr" className={inputCls} placeholder={L('العنوان بالإنكليزية', 'Label (English)')} value={f.labelEn ?? ''} maxLength={300} onChange={(e) => upd(i, { labelEn: e.target.value })} />
               <span className="flex items-center gap-1">
                 <Button size="sm" variant="ghost" type="button" aria-label="up" onClick={() => set(move(fields, i, -1))}>↑</Button>
@@ -104,6 +153,22 @@ function FieldEditor({ fields, onChange }: { fields: FieldDef[]; onChange: (f: F
               </span>
             </div>
             {!layout && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.required} onChange={(e) => upd(i, { required: e.target.checked })} />{L('مطلوب', 'Required')}</label>}
+            {AUTO_CHECKED[f.type] && <p className="text-xs text-emerald-700">✓ {L(AUTO_CHECKED[f.type][0], AUTO_CHECKED[f.type][1])}</p>}
+            {f.type === 'number' && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <label className="flex items-center gap-2">{L('أقل قيمة', 'Min')}<input type="number" dir="ltr" className="w-24 rounded-lg border border-line px-2 py-1" value={f.min ?? ''} onChange={(e) => upd(i, { min: optNum(e.target.value) })} /></label>
+                <label className="flex items-center gap-2">{L('أعلى قيمة', 'Max')}<input type="number" dir="ltr" className="w-24 rounded-lg border border-line px-2 py-1" value={f.max ?? ''} onChange={(e) => upd(i, { max: optNum(e.target.value) })} /></label>
+                <label className="flex items-center gap-1"><input type="checkbox" checked={!!f.integer} onChange={(e) => upd(i, { integer: e.target.checked || undefined })} />{L('أرقام صحيحة فقط', 'Whole numbers only')}</label>
+              </div>
+            )}
+            {(f.type === 'text' || f.type === 'textarea') && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <label className="flex items-center gap-2">{L('أقل عدد أحرف', 'Min characters')}<input type="number" min={0} dir="ltr" className="w-24 rounded-lg border border-line px-2 py-1" value={f.minLength ?? ''} onChange={(e) => upd(i, { minLength: optNum(e.target.value) })} /></label>
+                <label className="flex items-center gap-2">{L('أعلى عدد أحرف', 'Max characters')}<input type="number" min={1} max={20000} dir="ltr" className="w-24 rounded-lg border border-line px-2 py-1" placeholder={f.type === 'text' ? '300' : '5000'} value={f.maxLength ?? ''} onChange={(e) => upd(i, { maxLength: optNum(e.target.value) })} /></label>
+                {f.type === 'text' && <label className="flex items-center gap-1"><input type="checkbox" checked={!!f.threeParts} onChange={(e) => upd(i, { threeParts: e.target.checked || undefined })} />{L('اسم ثلاثي', 'Three-part name')}</label>}
+              </div>
+            )}
+            {f.type === 'date' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f.notPast} onChange={(e) => upd(i, { notPast: e.target.checked || undefined })} />{L('لا يُقبل تاريخ في الماضي', 'No dates in the past')}</label>}
             {f.optionsSource && <p className="text-xs text-gray-500">{L('خيارات هذه القائمة تأتي من سجلات النظام (المساحات / الباقات)، لا تُكتب هنا.', 'The options of this list come from the system records (spaces / packages); they are not typed here.')}</p>}
             {OPTION_TYPES.includes(f.type) && !f.optionsSource && (
               <div className="space-y-2">
@@ -127,8 +192,10 @@ function FieldEditor({ fields, onChange }: { fields: FieldDef[]; onChange: (f: F
                   <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={!!f.fileKinds?.includes(k)} onChange={(e) => upd(i, { fileKinds: e.target.checked ? [...(f.fileKinds ?? []), k] : (f.fileKinds ?? []).filter((x) => x !== k) })} />{name}</label>
                 ))}
                 <label className="flex items-center gap-2">{L('عدد الملفات', 'Files')}<input type="number" min={1} max={10} className="w-16 rounded-lg border border-line px-2 py-1" value={f.maxFiles ?? 1} onChange={(e) => upd(i, { maxFiles: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} /></label>
+                <label className="flex items-center gap-2">{L('الحجم الأقصى (MB)', 'Max size (MB)')}<input type="number" min={1} max={10} className="w-16 rounded-lg border border-line px-2 py-1" value={f.maxSizeMb ?? 5} onChange={(e) => upd(i, { maxSizeMb: Math.min(10, Math.max(1, Number(e.target.value) || 5)) })} /></label>
               </div>
             )}
+            {bad && <ul role="alert" className="space-y-0.5 rounded-lg bg-red-50 p-2 text-xs font-semibold text-red-700">{msgs.map((m, k) => <li key={k}>• {m}</li>)}</ul>}
           </div>
         );
       })}
@@ -150,16 +217,41 @@ function FormDialog({ initial, onClose, onSaved }: { initial: FormDef; onClose: 
   const [fields, setFields] = useState<FieldDef[]>(initial.fields);
   const [tab, setTab] = useState<'fields' | 'try'>('fields');
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false); // a save was tried: from now on the problems are shown (and update as they are fixed)
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const canEdit = can('forms.update');
   const dirty = JSON.stringify(fields) !== JSON.stringify(initial.fields);
+  const errors = useMemo(() => problems(fields, L), [fields, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const errorKeys = fields.map((f) => f.key).filter((k) => errors[k]?.length || serverErrors[k]);
+  const edit = (next: FieldDef[]) => { setFields(next); setServerErrors({}); };
+  const jumpTo = (key: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-input-card="${key}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
 
   const save = async () => {
+    setTried(true);
+    const bad = fields.map((f) => f.key).filter((k) => errors[k]?.length);
+    if (bad.length) {
+      setTab('fields');
+      toast(L(`لا يمكن الحفظ: ${bad.length} حقل يحتاج إلى تصحيح (محدد باللون الأحمر)`, `Cannot save: ${bad.length} input(s) need fixing (marked in red)`), 'err');
+      jumpTo(bad[0]);
+      return;
+    }
     setBusy(true);
     try {
       await api(`/admin/forms/${initial.id}`, { method: 'PATCH', body: { fields: fields.map((f) => ({ ...f, labelAr: f.labelAr.trim() })) } });
       toast(L('تم الحفظ بنجاح', 'Saved'));
       onSaved();
-    } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+    } catch (e: any) {
+      const fe = e instanceof ApiError ? e.fields : undefined;
+      if (fe) {
+        // the server says which input is refused and why: it is marked on its own card
+        const known = Object.fromEntries(Object.entries(fe).filter(([k]) => fields.some((f) => f.key === k)));
+        setServerErrors(known);
+        setTab('fields');
+        const first = fields.map((f) => f.key).find((k) => known[k]);
+        if (first) jumpTo(first);
+        toast(Object.keys(known).length ? L('رفض الخادم بعض الحقول، راجع المحدد باللون الأحمر', 'The server refused some inputs, check the ones marked in red') : e.message, 'err');
+      } else toast(e.message, 'err');
+    } finally { setBusy(false); }
   };
 
   const preview: PublicForm = {
@@ -172,10 +264,13 @@ function FormDialog({ initial, onClose, onSaved }: { initial: FormDef; onClose: 
     <Modal open onClose={onClose} title={`${L('تعديل النموذج', 'Edit form')}: ${(lang === 'en' && initial.titleEn) || initial.titleAr}`} wide closeOnBackdrop={false}>
       <div className="space-y-4">
         <div className="flex flex-wrap gap-1 border-b border-line pb-2">
-          <button type="button" onClick={() => setTab('fields')} className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'fields' ? 'bg-primary text-white' : 'bg-canvas text-gray-700'}`}>{L('الحقول', 'Inputs')} ({fields.length})</button>
+          <button type="button" onClick={() => setTab('fields')} className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'fields' ? 'bg-primary text-white' : 'bg-canvas text-gray-700'}`}>{L('الحقول', 'Inputs')} ({fields.length}){tried && errorKeys.length > 0 && <b className="ms-1 rounded-full bg-red-600 px-1.5 text-[11px] text-white">{errorKeys.length}</b>}</button>
           <button type="button" onClick={() => setTab('try')} className={`rounded-lg px-3 py-1.5 text-sm ${tab === 'try' ? 'bg-primary text-white' : 'bg-canvas text-gray-700'}`}>{L('النموذج كما يراه الزائر', 'The form as visitors see it')}</button>
         </div>
-        {tab === 'fields' && (canEdit ? <FieldEditor fields={fields} onChange={setFields} /> : <p className="text-sm text-gray-500">{L('ليست لديك صلاحية تعديل النماذج.', 'You cannot edit forms.')}</p>)}
+        {tab === 'fields' && tried && errorKeys.length > 0 && (
+          <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{L(`يوجد ${errorKeys.length} حقل يحتاج إلى تصحيح قبل الحفظ، وهو محدد باللون الأحمر أدناه.`, `${errorKeys.length} input(s) need fixing before saving; they are marked in red below.`)}</p>
+        )}
+        {tab === 'fields' && (canEdit ? <FieldEditor fields={fields} onChange={edit} errors={errors} serverErrors={serverErrors} showErrors={tried} /> : <p className="text-sm text-gray-500">{L('ليست لديك صلاحية تعديل النماذج.', 'You cannot edit forms.')}</p>)}
         {tab === 'try' && (
           <div className="space-y-3">
             <p className="rounded-xl bg-amber-50 p-3 text-xs leading-6 text-amber-800">

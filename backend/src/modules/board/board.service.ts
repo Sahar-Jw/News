@@ -72,7 +72,7 @@ export class BoardService {
 
   async create(dto: CreateBoardMemberDto, photo: Express.Multer.File | undefined, actor: AuthUser) {
     await this.roles.assertKey('board', dto.position);
-    const path = photo ? await this.storage.saveImage(photo, 'board', 1200) : null;
+    const path = photo ? await this.storage.saveImage(photo, 'board') : null;
     try {
       const r = await this.store.create(CC.BOARD_MEMBER, {
         title: dto.nameAr.trim(), body: sanitizeRichText(dto.bioAr), images: path ? [path] : [],
@@ -94,7 +94,7 @@ export class BoardService {
     await this.roles.assertKey('board', dto.position);
     const cur = await this.store.get(id, CC.BOARD_MEMBER);
     if (!cur) throw new NotFoundException('العضو غير موجود');
-    const newPath = photo ? await this.storage.saveImage(photo, 'board', 1200) : null;
+    const newPath = photo ? await this.storage.saveImage(photo, 'board') : null;
     const oldPath = cur.images[0] ?? null;
     try {
       const nz = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null);

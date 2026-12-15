@@ -73,7 +73,7 @@ export class ServicesService {
   async create(dto: CreateServiceDto, files: ServiceFiles | undefined, actor: AuthUser) {
     const image = files?.image?.[0];
     const form = files?.form?.[0];
-    const path = image ? await this.storage.saveImage(image, 'services', 1200) : null;
+    const path = image ? await this.storage.saveImage(image, 'services') : null;
     let formPath: string | null = null;
     try {
       formPath = form ? await this.storage.saveDocument(form, 'services') : null;
@@ -93,7 +93,7 @@ export class ServicesService {
     if (!cur) throw new NotFoundException('الخدمة غير موجودة');
     const image = files?.image?.[0];
     const form = files?.form?.[0];
-    const newPath = image ? await this.storage.saveImage(image, 'services', 1200) : null;
+    const newPath = image ? await this.storage.saveImage(image, 'services') : null;
     const oldPath = cur.images[0] ?? null;
     const oldForm: string | null = cur.x.formFile ?? null;
     let newForm: string | null = null;

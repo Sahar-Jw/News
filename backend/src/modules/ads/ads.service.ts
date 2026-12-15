@@ -9,7 +9,7 @@ import { applyColumnFilters } from '../../common/utils/column-filters';
 import { isYmd, todayYmd } from '../../common/utils/dates';
 import { escapeLike } from '../../common/utils/text';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, HERO_WIDTH } from '../files/file-storage.service';
 import { Ad } from './ad.entity';
 import { AdsAdminQueryDto, CreateAdDto, PublicAdsQueryDto, UpdateAdDto } from './ads.dto';
 import { removedChanges } from '../audit/audit-snapshot';
@@ -66,7 +66,7 @@ export class AdsService {
     this.assertDates(dto.startDate, dto.endDate);
     if (!files?.length) throw new BadRequestException('أضف صورة واحدة على الأقل');
     if (files.length > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
-    const paths = await this.storage.saveImages(files, 'ads');
+    const paths = await this.storage.saveImages(files, 'ads', HERO_WIDTH, null);
     try {
       const saved = await this.repo.save(
         this.repo.create({
@@ -92,7 +92,7 @@ export class AdsService {
     if (keep.length + (files?.length ?? 0) < 1) throw new BadRequestException('يجب أن يحتوي الإعلان على صورة واحدة على الأقل');
     if (keep.length + (files?.length ?? 0) > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
     const removed = existing.filter((p) => !keep.includes(p));
-    const added = await this.storage.saveImages(files ?? [], 'ads');
+    const added = await this.storage.saveImages(files ?? [], 'ads', HERO_WIDTH, null);
     try {
       a.ownerCompany = dto.ownerCompany ?? a.ownerCompany;
       a.linkUrl = dto.linkUrl ?? a.linkUrl;

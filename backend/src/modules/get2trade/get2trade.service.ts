@@ -163,7 +163,7 @@ export class Get2TradeService {
   }
 
   async createSpace(dto: CreateSpaceDto, image: Express.Multer.File | undefined, actor: AuthUser) {
-    const path = image ? await this.storage.saveImage(image, 'get2trade', 1200) : null;
+    const path = image ? await this.storage.saveImage(image, 'get2trade') : null;
     try {
       const x = this.spaceX(dto);
       const r = await this.store.create(CC.G2T_SPACE, { title: dto.nameAr.trim(), body: this.spaceBody(dto) ?? null, images: path ? [path] : [], x: { ...x, kind: x.kind ?? 'office', isAvailable: x.isAvailable ?? true, isActive: x.isActive ?? true, sortOrder: x.sortOrder ?? 0 } });
@@ -178,7 +178,7 @@ export class Get2TradeService {
   async updateSpace(id: number, dto: UpdateSpaceDto, image: Express.Multer.File | undefined, actor: AuthUser) {
     const cur = await this.store.get(id, CC.G2T_SPACE);
     if (!cur) throw new NotFoundException('المساحة غير موجودة');
-    const newPath = image ? await this.storage.saveImage(image, 'get2trade', 1200) : null;
+    const newPath = image ? await this.storage.saveImage(image, 'get2trade') : null;
     const oldPath = cur.images[0] ?? null;
     try {
       const r = await this.store.update(id, { title: dto.nameAr?.trim(), body: this.spaceBody(dto), images: newPath ? [newPath] : dto.removeImage ? [] : undefined, x: this.spaceX(dto) });

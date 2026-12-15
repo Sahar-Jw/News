@@ -99,6 +99,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = ctx.getRequest();
     const lang = requestLang(req);
     let own = false; // the message below was already written in the visitor's language: leave it as it is
+    let fieldErrors: Record<string, string> | undefined; // { inputKey: message }: which input of a form each problem belongs to
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = STATUS_TEXT[500][0];
@@ -111,6 +112,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       else {
         message = (r as any).message ?? exception.message;
         error = (r as any).error ?? error;
+        const fe = (r as any).fields;
+        if (fe && typeof fe === 'object' && !Array.isArray(fe)) {
+          const pairs = Object.entries(fe).filter(([, v]) => typeof v === 'string' && v) as [string, string][];
+          if (pairs.length) { fieldErrors = Object.fromEntries(pairs); own = true; }
+        }
       }
     } else if (exception?.name === 'MulterError') {
       const tooBig = exception.code === 'LIMIT_FILE_SIZE';
@@ -164,10 +170,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     // every message above is written in Arabic; English clients (X-Lang: en) get the English text
-    if (fails?.length) message = lang === 'en' ? fails.map((f) => f.en ?? localize(f.ar, 'en')) : fails.map((f) => f.ar);
+    if (fieldErrors) {
+      fieldErrors = Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, localize(v, lang)]));
+      message = Object.values(fieldErrors);
+    } else if (fails?.length) message = lang === 'en' ? fails.map((f) => f.en ?? localize(f.ar, 'en')) : fails.map((f) => f.ar);
     else if (lang === 'en' && message === statusText(status, 'ar')) message = statusText(status, 'en');
     else if (!own) message = localizeAny(message, lang);
 
-    res.status(status).json({ statusCode: status, error, message, timestamp: new Date().toISOString() });
+    res.status(status).json({ statusCode: status, error, message, ...(fieldErrors ? { fields: fieldErrors } : {}), timestamp: new Date().toISOString() });
   }
 }

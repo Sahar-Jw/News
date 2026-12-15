@@ -114,9 +114,12 @@ function renewSession(): Promise<Renewal> {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** { inputKey: message }: when the server says which input of a form each problem belongs to, so it can be shown under that input */
+  fields?: Record<string, string>;
+  constructor(status: number, message: string, fields?: Record<string, string>) {
     super(message);
     this.status = status;
+    if (fields && Object.keys(fields).length) this.fields = fields;
   }
 }
 
@@ -169,7 +172,10 @@ async function parse(res: Response) {
     // not a JSON answer from the API (HTML page / empty body): the web server or proxy in front of it refused or failed
     const fromProxy = typeof data === 'string' || data === null;
     const readable = Array.isArray(m) ? m.filter((x) => typeof x === 'string').join(' • ') : typeof m === 'string' ? m : '';
-    throw new ApiError(res.status, (!fromProxy && readable) || statusMessage(res.status));
+    const fe = !fromProxy && data?.fields && typeof data.fields === 'object' && !Array.isArray(data.fields)
+      ? Object.fromEntries(Object.entries(data.fields as Record<string, unknown>).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>
+      : undefined;
+    throw new ApiError(res.status, (!fromProxy && readable) || statusMessage(res.status), fe);
   }
   return data;
 }

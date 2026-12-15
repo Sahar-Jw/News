@@ -32,6 +32,14 @@ const SEED_MARKER = '.seeded';
 /** Files are named with a random UUID and never rewritten, so a public copy can be cached by the browser for good. Fixed names (seed files) keep a short cache. */
 const UUID_NAME = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]+$/i;
 export const publicCacheControl = (rel: string) => (UUID_NAME.test(rel) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
+/** Every picture a user uploads is fitted inside a box of this many pixels (width and height; the shape is kept, a smaller picture is never enlarged). */
+export const IMAGE_BOX = 800;
+/** Wide pictures that are meant to fill the page (home hero slides, EXPO hero / banner, ads): only the width is limited, they are NOT shrunk to the box. */
+export const HERO_WIDTH = 1920;
+/** Scans of papers sent through application forms (membership, trainers, dynamic forms) stay readable: a bigger box than normal pictures. */
+export const ATTACHMENT_BOX = 1600;
+/** A picture that is already inside the box but heavier than this is saved again (smaller) when that really saves bytes. */
+const REENCODE_ABOVE_BYTES = 300 * 1024;
 /** The widths a picture may be asked for (?w=): a short list keeps the cache of resized copies small. */
 export const VARIANT_WIDTHS = [160, 320, 480, 640, 960, 1280, 1920];
 
@@ -63,14 +71,14 @@ export class FileStorageService implements OnModuleInit {
   private cfgInfo = '';
   private readonly seedDir: string;
   private readonly seedEnabled: boolean;
-  /** quality of a picture that had to be scaled down (JPEG / WebP); IMAGE_QUALITY=60..100, default 92 = no visible loss */
+  /** quality of a picture that had to be scaled down (JPEG / WebP); IMAGE_QUALITY=60..100, default 82 = looks the same, far fewer bytes */
   private readonly imageQuality: number;
 
   constructor(private readonly config: ConfigService) {
     this.root = path.resolve(config.get<string>('STORAGE_DIR') || './storage');
     this.seedDir = path.resolve(config.get<string>('SEED_DIR') || './storage-seed');
     this.seedEnabled = config.get<string>('S3_SEED') !== 'false';
-    this.imageQuality = Math.min(100, Math.max(60, Number(config.get<string>('IMAGE_QUALITY')) || 92));
+    this.imageQuality = Math.min(100, Math.max(60, Number(config.get<string>('IMAGE_QUALITY')) || 82));
 
     // first non-empty variable wins; the AWS_* names are what S3 providers hand out in their ".env" snippet
     const used: Record<string, string> = {}; // which variable each value came from (shown in the startup log)
@@ -294,7 +302,11 @@ export class FileStorageService implements OnModuleInit {
   }
 
   // ---------- processing ----------
-  private async processImage(file: Express.Multer.File, maxWidth: number, allowIco = false): Promise<{ buffer: Buffer; ext: string }> {
+  /**
+   * Validates one picture and makes it light: fitted inside maxWidth x maxHeight (shape kept, never enlarged; maxHeight null = only the width is limited,
+   * used for hero pictures), turned upright, and saved again at IMAGE_QUALITY. A picture that is already small AND light is stored as uploaded.
+   */
+  private async processImage(file: Express.Multer.File, maxWidth: number, allowIco = false, maxHeight: number | null = maxWidth): Promise<{ buffer: Buffer; ext: string }> {
     if (!file?.buffer?.length) throw new BadRequestException('ملف فارغ');
     if (file.size > uploadLimits.imageBytes) throw new BadRequestException(`الصورة ${file.originalname} تتجاوز ${uploadLimits.imageMb} ميغابايت`);
     if (allowIco) {
@@ -307,23 +319,34 @@ export class FileStorageService implements OnModuleInit {
     try {
       const meta = await sharp(file.buffer, { failOn: 'error' }).metadata();
       if ((meta.pages ?? 1) > 1) return { buffer: file.buffer, ext: det.ext }; // animated: stored as uploaded
-      const turned = (meta.orientation ?? 1) > 1; // phone photos carry a "rotate me" flag
-      const small = (meta.width ?? 0) <= maxWidth;
-      if (small && !turned) {
-        // Already small enough: the file is stored exactly as uploaded - no re-encoding, so the quality cannot change.
-        // (A PNG is only repacked losslessly, and only when that makes it smaller.)
+      const orientation = meta.orientation ?? 1;
+      const turned = orientation > 1; // phone photos carry a "rotate me" flag
+      // the size the picture will have once it is upright (a photo turned by 90 degrees swaps its width and height)
+      const [w, h] = orientation >= 5 ? [meta.height ?? 0, meta.width ?? 0] : [meta.width ?? 0, meta.height ?? 0];
+      const inside = w <= maxWidth && (maxHeight == null || h <= maxHeight);
+      const heavy = file.buffer.length > REENCODE_ABOVE_BYTES;
+      if (inside && !turned && !heavy) {
+        // Already small and light: stored exactly as uploaded. (A PNG is only repacked losslessly, and only when that makes it smaller.)
         if (det.ext !== 'png') return { buffer: file.buffer, ext: det.ext };
         const packed = await sharp(file.buffer, { failOn: 'error' }).png({ compressionLevel: 9 }).toBuffer();
         return { buffer: packed.length < file.buffer.length ? packed : file.buffer, ext: det.ext };
       }
-      // Too wide (or needs turning): scale it down (never up) and save it again at high quality - visually the same picture, far fewer bytes.
-      let pipe = sharp(file.buffer, { failOn: 'error' }).rotate().resize({ width: maxWidth, withoutEnlargement: true, kernel: 'lanczos3' });
-      if (det.ext === 'jpg') pipe = pipe.jpeg({ quality: this.imageQuality, mozjpeg: true, chromaSubsampling: '4:4:4' });
-      else if (det.ext === 'png') pipe = pipe.png({ compressionLevel: 9 }); // lossless: no colour reduction
+      // Too big (in pixels or in bytes) or needs turning: fit it inside the box (never up) and save it again lighter.
+      let pipe = sharp(file.buffer, { failOn: 'error' }).rotate().resize({ width: maxWidth, height: maxHeight ?? undefined, fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' });
+      let ext = det.ext;
+      if (det.ext === 'jpg') pipe = pipe.jpeg({ quality: this.imageQuality, mozjpeg: true });
+      else if (det.ext === 'png') pipe = pipe.png({ compressionLevel: 9, palette: false }); // lossless: transparency is kept
       else pipe = pipe.webp({ quality: this.imageQuality });
-      const out = await pipe.toBuffer();
-      // never make a picture bigger than the one that was sent (only possible when it only needed turning)
-      return small && out.length >= file.buffer.length && !turned ? { buffer: file.buffer, ext: det.ext } : { buffer: out, ext: det.ext };
+      let out = await pipe.toBuffer();
+      // A big PNG photo (no transparency) is many times lighter as WebP and looks the same: use it when it saves at least 30%.
+      if (det.ext === 'png' && !meta.hasAlpha && out.length > REENCODE_ABOVE_BYTES) {
+        const asWebp = await sharp(out).webp({ quality: this.imageQuality }).toBuffer();
+        if (asWebp.length < out.length * 0.7) { out = asWebp; ext = 'webp'; }
+      }
+      // never make a picture heavier than the one that was sent (only possible when it only needed turning / was already light)
+      if (inside && out.length >= file.buffer.length && ext === det.ext) return { buffer: file.buffer, ext: det.ext };
+      if (inside && !turned && out.length > file.buffer.length * 0.85) return { buffer: file.buffer, ext: det.ext }; // saved less than 15%: not worth losing quality
+      return { buffer: out, ext };
     } catch {
       throw new BadRequestException(`الصورة ${file.originalname} تالفة أو غير قابلة للمعالجة`);
     }
@@ -354,9 +377,12 @@ export class FileStorageService implements OnModuleInit {
     return rel;
   }
 
-  /** Validate + compress + store one image; returns the relative path. */
-  async saveImage(file: Express.Multer.File, folder: string, maxWidth = 1920): Promise<string> {
-    const { buffer, ext } = await this.processImage(file, maxWidth);
+  /**
+   * Validate + compress + store one image; returns the relative path.
+   * By default the picture is fitted inside 800 x 800 px. Pass `HERO_WIDTH, null` for a hero / banner picture (only the width is limited).
+   */
+  async saveImage(file: Express.Multer.File, folder: string, maxWidth = IMAGE_BOX, maxHeight: number | null = maxWidth): Promise<string> {
+    const { buffer, ext } = await this.processImage(file, maxWidth, false, maxHeight);
     return this.writeNew(folder, ext, buffer);
   }
 
@@ -370,9 +396,9 @@ export class FileStorageService implements OnModuleInit {
    * Validates ALL files first, then writes them; if any write fails everything written is removed,
    * so a failed request never leaves orphan files (SRS REL-NFR-001).
    */
-  async saveImages(files: Express.Multer.File[], folder: string, maxWidth = 1920): Promise<string[]> {
+  async saveImages(files: Express.Multer.File[], folder: string, maxWidth = IMAGE_BOX, maxHeight: number | null = maxWidth): Promise<string[]> {
     const processed: { buffer: Buffer; ext: string }[] = [];
-    for (const f of files ?? []) processed.push(await this.processImage(f, maxWidth));
+    for (const f of files ?? []) processed.push(await this.processImage(f, maxWidth, false, maxHeight));
     const written: string[] = [];
     try {
       for (const p of processed) written.push(await this.writeNew(folder, p.ext, p.buffer));

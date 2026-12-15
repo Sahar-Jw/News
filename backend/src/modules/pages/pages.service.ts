@@ -41,7 +41,7 @@ export class PagesService {
     const cur = await this.store.get(id, CC.PAGE);
     if (!cur || cur.x.slug !== 'about') throw new NotFoundException('الصفحة غير موجودة');
     if (dto.slug !== undefined && dto.slug !== 'about') throw new NotFoundException('لا يمكن تغيير رابط الصفحة الثابتة');
-    const newPath = photo ? await this.storage.saveImage(photo, 'pages', 1600) : null;
+    const newPath = photo ? await this.storage.saveImage(photo, 'pages') : null;
     const oldPath = cur.images[0] ?? null;
     try {
       const nz = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null);

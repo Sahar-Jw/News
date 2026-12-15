@@ -8,9 +8,17 @@ import { escapeLike } from '../../common/utils/text';
 import { UPLOAD_LIMITS_CATEGORY, UPLOAD_LIMIT_DEFS, UploadLimitKey, applyUploadLimits } from '../../common/upload-limits';
 import { SiteSetting } from './site-setting.entity';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, HERO_WIDTH } from '../files/file-storage.service';
 import { NavItem } from '../nav/nav.entity';
 import { SettingsListQueryDto } from './settings.dto';
+
+/**
+ * The settings whose picture is a hero / banner (fills the page width): the home hero slides, the EXPO hero and the EXPO banner / slider.
+ * They keep their width (up to 1920 px). Every other picture is fitted inside 800 x 800 px.
+ */
+const isHeroSetting = (category: string, key: string) =>
+  (category === 'hero' && /^slide\d+_image$/.test(key)) || (category === 'expo' && key === 'hero_image') || (category === 'promo' && key === 'image');
+
 
 /** Quick links under the home hero: how many there are (the home page shows up to 6). */
 export const SHORTCUT_SLOTS = 6;
@@ -204,7 +212,7 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     const s = await this.getOrFail(id);
     if (s.valueType !== 'file') throw new BadRequestException('هذا الإعداد ليس من نوع ملف');
     if (!file) throw new BadRequestException('لم يتم إرسال ملف');
-    const rel = s.key === 'favicon' ? await this.storage.saveFavicon(file, 'site') : await this.storage.saveImage(file, 'site');
+    const rel = s.key === 'favicon' ? await this.storage.saveFavicon(file, 'site') : (isHeroSetting(s.category, s.key) ? await this.storage.saveImage(file, 'site', HERO_WIDTH, null) : await this.storage.saveImage(file, 'site'));
     const old = s.value;
     try {
       s.value = rel;
