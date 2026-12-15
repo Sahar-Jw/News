@@ -28,7 +28,11 @@
     "backup:restore": "ts-node src/database/restore-backup.ts",
     "backup:restore:prod": "node dist/database/restore-backup.js",
     "backup:decrypt": "ts-node src/database/decrypt-backup.ts",
-    "backup:decrypt:prod": "node dist/database/decrypt-backup.js"
+    "backup:decrypt:prod": "node dist/database/decrypt-backup.js",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage",
+    "schema:sql": "ts-node src/database/schema-sql.ts",
+    "schema:sql:prod": "node dist/database/schema-sql.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1157.0",
@@ -65,10 +69,39 @@
     "@types/compression": "^1.7.5",
     "@types/cookie-parser": "^1.4.7",
     "@types/express": "^5.0.0",
+    "@types/jest": "^29.5.14",
     "@types/multer": "^1.4.12",
     "@types/node": "^22.0.0",
     "@types/sanitize-html": "^2.13.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "^5.6.0"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.[tj]s$": [
+        "ts-jest",
+        {
+          "tsconfig": "<rootDir>/../tsconfig.jest.json",
+          "diagnostics": false
+        }
+      ]
+    },
+    "collectCoverageFrom": [
+      "**/*.ts",
+      "!**/*.spec.ts",
+      "!**/migrations/**",
+      "!**/*.module.ts",
+      "!main.ts"
+    ],
+    "coverageDirectory": "<rootDir>/../coverage",
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(htmlparser2|domhandler|domutils|dom-serializer|domelementtype|entities)/)"
+    ]
   }
 }

@@ -6,7 +6,8 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "start": "node .next/standalone/server.js"
+    "start": "node .next/standalone/server.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ckeditor/ckeditor5-react": "^12.0.0",
@@ -27,6 +28,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.7"
   }
 }

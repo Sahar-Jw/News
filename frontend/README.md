@@ -1,15 +1,37 @@
-# News CMS Frontend (Next.js, static export)
+# News CMS Frontend (Next.js, server mode)
 
-Bilingual (Arabic RTL / English LTR) public site + admin panel for the NestJS backend. Everything is fetched in the browser from the API, so `next build` produces plain static files (`out/`) that run on cPanel shared hosting.
+Bilingual (Arabic RTL / English LTR) public site + admin panel for the NestJS backend. The app runs as a Node server (`output: 'standalone'`).
 
 ## Run
 ```bash
 npm install
-cp .env.example .env.local     # NEXT_PUBLIC_API_URL=http://localhost:3001/api
+cp .env.example .env.local     # API_URL=http://localhost:3001/api
 npm run dev                    # http://localhost:3000  (backend must be running)
 ```
-Production: `npm run build` -> upload the contents of `out/` to `public_html` (the `.htaccess` is included).
-`NEXT_PUBLIC_API_URL` is baked in at build time, so rebuild when the API URL changes.
+Production: `npm run build`, then `npm start` (or the Dockerfile). The addresses below are read **when the server starts**, so changing one only needs a restart, not a rebuild.
+
+| Variable | Meaning |
+|---|---|
+| `API_URL` | the API as the visitor's browser reaches it (also used for image and file addresses) |
+| `INTERNAL_API_URL` | optional: the API as this server reaches it, when different (e.g. `http://backend:3001/api` on the Docker network) |
+| `SITE_URL` | the public address of the website: canonical links, `/sitemap.xml`, `/robots.txt` |
+
+Checks: `npm run typecheck`, `npm test`, `npm run build`.
+
+## What is rendered on the server
+The article page (`/{lang}/news/{id}/`), static pages (`/{lang}/pages/{slug}/`) and the home page are read from the API on the server, so the content is already in the HTML that search engines and link previews receive, and visitors see it without a loading spinner. Each of these routes does the same three things:
+
+1. `page.tsx` (a server component) reads the record with `src/lib/server-api.ts` and exports `generateMetadata` (title, description, Open Graph, canonical link; articles also get `NewsArticle` JSON-LD);
+2. it hands the record to the existing client component as `initial` (`components/site/news-detail.tsx`, `static-page.tsx`, `home-view.tsx`), which keeps all interactive behaviour (edit button, slider, share, retry);
+3. **if the server cannot read the record** (API unreachable, members-only item, missing) the client component loads it in the browser exactly as before, and the page is marked `noindex`.
+
+The site shell (`(site)/layout.tsx`) also reads the settings and categories on the server, so the site title, description and icon come from Settings → branding in every page's `<title>` / `<meta>`.
+
+The visitor's IP address and browser are forwarded to the API, so the per-visitor view counter keeps counting real visitors (not the frontend server).
+
+Other pages (lists, search, forms, admin) are still client-rendered. To convert one, copy the pattern of `app/[lang]/(site)/pages/[slug]/page.tsx`.
+
+`/sitemap.xml` lists the home page, static pages and the newest 1,000 articles per language; `/robots.txt` keeps the admin and profile areas out of search engines. Both need `SITE_URL`.
 
 ## Backend settings that must match
 - `CORS_ORIGINS` = the exact origin of this site (e.g. `https://sanabilalsham.org`).

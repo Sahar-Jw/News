@@ -1,0 +1,32 @@
+# Applies to the whole repository; backend/.gitignore and frontend/.gitignore add their own rules.
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Local environment files; keep the safe templates
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx

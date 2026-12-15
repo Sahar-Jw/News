@@ -5,16 +5,38 @@ Implements the SRS "نظام إدارة الموقع الإخباري والمح
 ## Quick start
 ```bash
 npm install
-cp .env.example .env        # fill DB_*, JWT_SECRET, SEED_ADMIN_PASSWORD
+cp .env.example .env        # fill DB_*, JWT_SECRET (32+ characters), SEED_ADMIN_PASSWORD
+createdb news               # an EMPTY PostgreSQL database
 npm run build
-npm run migration:run:prod  # creates the 9 tables
-npm run seed:prod           # permissions, roles, default settings, first admin
+```
+
+Create the tables, **one** of two ways:
+
+| | Steps |
+|---|---|
+| **A. Load the SQL file** (explicit, reviewable) | `psql "$DATABASE_URL" -f sql/schema.postgres.sql` then `npm run migration:baseline:prod -- all` (records the shipped migrations as already applied) |
+| **B. Let the API create them** (first start only) | set `DB_SYNCHRONIZE=true`, start the API once (`npm run start:prod`) and stop it, then remove the setting. It is honoured **only** for a database with no tables; a database with data is never synchronized |
+
+Then:
+```bash
+npm run seed:prod           # permissions, roles, default settings, cities, first admin (idempotent, safe on every deploy)
 npm run start:prod          # http://localhost:3001/api
 ```
-> **PostgreSQL:** create an empty database first (`createdb nn`). The files in `src/database/migrations/` were written for MySQL, so generate a fresh PostgreSQL initial migration (`npm run typeorm -- migration:generate src/database/migrations/InitialSchema`) before running `migration:run`.
+After this the schema changes only through migrations (`npm run migration:run:prod`, or `RUN_MIGRATIONS_ON_START=true`).
 
+> The files in `src/database/migrations/` are incremental changes on top of the initial schema; there is no "initial" migration, which is why the initial schema is the SQL file (A) or the one-time synchronize (B).
+
+### Schema SQL
+`sql/schema.postgres.sql` is the complete PostgreSQL schema (tables, indexes, constraints), generated from the entities. Do not edit it by hand: run `npm run schema:sql` after changing an entity and commit the result. CI fails when the file is out of date, when it does not load into an empty database, or when the loaded schema differs from the entities.
+`npm run schema:check` prints (and never runs) the SQL that would make a database match the entities.
+
+### Tests and checks
+```bash
+npm test               # unit tests (Jest, no database needed)
+npm run typecheck
+npm run build
+```
 Dev: `npm run start:dev`, `npm run migration:run`, `npm run seed` (ts-node).
-Checks: `npm run typecheck`, `npm run build`.
 
 The seed is idempotent and additive: it creates permissions, roles, default settings, reference cities, and (when configured) the first admin. It never overwrites settings or permissions edited from the UI. For local preview only, set `SEED_DEMO_DATA=true` and provide a unique `DEMO_USERS_PASSWORD` of at least 8 characters before running the seed. This adds bilingual placeholder news for the homepage sections, a sample contact message, and two active accounts: `editor@example.test` and `reader@example.test` (both use `DEMO_USERS_PASSWORD`). Demo records are clearly marked as samples; review or remove them before exposing a demo installation publicly. Demo content and accounts are skipped by default. Operational audit logs and uploaded media are intentionally not fabricated.
 

@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { applyUploadLimits } from '@/lib/upload-limits';
-import { api, fileUrl, onSiteChange, readSnap, writeSnap } from '@/lib/api';
+import { api, fileUrl, onSiteChange, readSnap, sessionHint, writeSnap } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { applyTheme, themeReady } from '@/lib/theme';
 
@@ -52,11 +52,17 @@ function applyMeta(st: Settings, lang: string) {
   } else m?.remove();
 }
 
-export function SiteProvider({ children }: { children: React.ReactNode }) {
+/** Settings and categories read on the server (see app/[lang]/(site)/layout.tsx). */
+export interface SiteInitial { settings: Settings | null; categories: Categories | null }
+
+export function SiteProvider({ children, initial }: { children: React.ReactNode; initial?: SiteInitial }) {
   const { lang } = useI18n();
-  const [settings, setSettings] = useState<Settings>({});
-  const [categories, setCategories] = useState<Categories>(NO_CATEGORIES);
-  const [ready, setReady] = useState(false);
+  const [settings, setSettings] = useState<Settings>(initial?.settings ?? {});
+  const [categories, setCategories] = useState<Categories>(initial?.categories ?? NO_CATEGORIES);
+  const [ready, setReady] = useState(!!initial?.settings);
+  // the server already put the title, description and icon in the page (generateMetadata): the browser must not overwrite them with the site-wide ones
+  const serverMeta = useRef(!!initial?.settings);
+  const seeded = useRef(false);
 
   const alive = useRef(true);
   const lastLoadAt = useRef(0);
@@ -67,8 +73,10 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       setSettings(st);
       applyUploadLimits(st.uploads);
       applyTheme(st.appearance); // sets the colours and remembers them for the next visit's first paint
-      applyFavicon(fileUrl(st.branding?.favicon_url));
-      applyMeta(st, lang);
+      if (!serverMeta.current) {
+        applyFavicon(fileUrl(st.branding?.favicon_url));
+        applyMeta(st, lang);
+      }
     }
     if (cats) setCategories(cats);
     themeReady(); // also when the API did not answer: never leave the first-visit page blank
@@ -88,10 +96,18 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, [lang, applyAll]);
 
   useEffect(() => {
+    if (initial?.settings && !seeded.current) {
+      // first load: use what the server sent (no request, no flash of default values); a signed-in person may see more categories, so refresh quietly for them
+      seeded.current = true;
+      lastLoadAt.current = Date.now();
+      applyAll(initial.settings, initial.categories);
+      if (sessionHint.has()) void load();
+      return;
+    }
     const snap = readSnap<{ settings: Settings | null; categories: Categories | null }>(`site:${lang}`);
     if (snap) applyAll(snap.settings, snap.categories);
     void load();
-  }, [lang, applyAll, load]);
+  }, [lang, applyAll, load, initial]);
 
   // live updates: after any admin change (this tab or another one) and on focus only if stale (>60s)
   useEffect(() => {

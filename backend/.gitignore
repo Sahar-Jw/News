@@ -25,6 +25,7 @@ yarn-debug.log*
 *.sqlite3
 *.dump
 *.sql
+!sql/*.sql
 *.sql.gz
 *.bak
 *.pem

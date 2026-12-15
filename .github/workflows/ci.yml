@@ -1,0 +1,110 @@
+name: CI
+
+# Runs on every pull request, and before the Docker images are built (docker-images.yml calls this workflow), so a broken
+# commit on main is never turned into an image.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: news
+          POSTGRES_PASSWORD: news
+          POSTGRES_DB: news_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U news"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USER: news
+      DB_PASS: news
+      DB_NAME: news_ci
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      CORS_ORIGINS: http://localhost:3000
+      COOKIE_SECURE: 'false'
+      STORAGE_DIR: /tmp/storage
+      PGPASSWORD: news
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:ci
+      - name: Build
+        run: npm run build
+
+      # sql/schema.postgres.sql is generated from the entities; it must be regenerated (npm run schema:sql) whenever an entity changes.
+      - name: Committed schema SQL is up to date
+        run: |
+          psql -h 127.0.0.1 -U news -d postgres -c "CREATE DATABASE news_fresh"
+          DB_NAME=news_fresh npm run schema:sql:prod -- /tmp/schema.sql
+          diff -u sql/schema.postgres.sql /tmp/schema.sql
+      - name: Schema SQL loads into an empty database and matches the entities
+        run: |
+          psql -h 127.0.0.1 -U news -d news_ci -v ON_ERROR_STOP=1 -q -f sql/schema.postgres.sql
+          npm run schema:check:prod | tee /tmp/schema-check.txt
+          grep -q "nothing to change" /tmp/schema-check.txt
+      - name: API starts on that schema and answers
+        env:
+          SEED_ADMIN_EMAIL: admin@example.test
+          SEED_ADMIN_PASSWORD: CI-only-Passw0rd!
+          SEED_DEMO_DATA: 'true'
+          DEMO_USERS_PASSWORD: CI-only-Passw0rd!
+          PORT: '3001'
+        run: |
+          mkdir -p /tmp/storage
+          npm run seed:prod
+          node dist/main.js > /tmp/api.log 2>&1 &
+          API=$!
+          trap 'kill $API 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3001/api/health
+          curl -fsS "http://127.0.0.1:3001/api/public/news?lang=ar&limit=3" | grep -q '"data"'
+          curl -fsS http://127.0.0.1:3001/api/public/settings | grep -q '{'
+      - name: API log on failure
+        if: failure()
+        run: cat /tmp/api.log || true
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
