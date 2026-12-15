@@ -6,7 +6,7 @@ import { IsDateString, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } 
 const emptyToUndef = () => Transform(({ value }) => (value === '' || value === null ? undefined : value));
 
 export class AdminListQueryDto {
-  @emptyToUndef() @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @emptyToUndef() @IsOptional() @Type(() => Number) @IsInt() @Max(100000) @Min(1) page?: number;
   @emptyToUndef() @IsOptional() @IsIn(['10', '20', '50', '100', 'all']) limit?: string;
   /** per-column search: JSON object {columnKey: text} */
   @emptyToUndef() @IsOptional() @IsString() @MaxLength(2000) cf?: string;
@@ -19,7 +19,7 @@ export class AdminListQueryDto {
 }
 
 export class PublicListQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(100000) @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit?: number;
 }
 

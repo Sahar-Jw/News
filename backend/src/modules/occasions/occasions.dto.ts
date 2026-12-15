@@ -41,9 +41,9 @@ export class CreateOccasionDto {
   /** organized = the Chamber organizes it, participating = the Chamber takes part in it; '' = not set */
   @IsOptional() @IsIn(['organized', 'participating', '']) participation?: string;
   /** related exhibition (for an occasion that belongs to an exhibition); 0 = none */
-  @IsOptional() @Transform(({ value }) => (value === '' || value == null ? undefined : Number(value))) @IsInt() @Min(0) parentId?: number;
+  @IsOptional() @Transform(({ value }) => (value === '' || value == null ? undefined : Number(value))) @IsInt() @Max(2147483647) @Min(0) parentId?: number;
   /** YouTube links (JSON string in multipart) */
-  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) videos?: string[];
+  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(500, { each: true }) videos?: string[];
   /** media coverage links: JSON [{title,url,source}] */
   @IsOptional() @Transform(parseCoverage) @IsArray() @ArrayMaxSize(30) coverage?: { title: string; url: string; source: string }[];
 }
@@ -76,13 +76,13 @@ export class UpdateOccasionDto {
   /** organized = the Chamber organizes it, participating = the Chamber takes part in it; '' = not set */
   @IsOptional() @IsIn(['organized', 'participating', '']) participation?: string;
   /** related exhibition (for an occasion that belongs to an exhibition); 0 = none */
-  @IsOptional() @Transform(({ value }) => (value === '' || value == null ? undefined : Number(value))) @IsInt() @Min(0) parentId?: number;
+  @IsOptional() @Transform(({ value }) => (value === '' || value == null ? undefined : Number(value))) @IsInt() @Max(2147483647) @Min(0) parentId?: number;
   /** YouTube links (JSON string in multipart) */
-  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) videos?: string[];
+  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(500, { each: true }) videos?: string[];
   /** media coverage links: JSON [{title,url,source}] */
   @IsOptional() @Transform(parseCoverage) @IsArray() @ArrayMaxSize(30) coverage?: { title: string; url: string; source: string }[];
   /** saved images to keep (JSON string in multipart); omitted = keep all */
-  @IsOptional() @Transform(parseStringList) @IsArray() @IsString({ each: true }) keepImages?: string[];
+  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
 }
 
 export class OccasionsAdminQueryDto extends AdminListQueryDto {

@@ -49,8 +49,8 @@ export function readableOn(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#ffffff';
 }
 
-/** The first-visit loader is never kept longer than this (ms). */
-export const THEME_PENDING_MAX_MS = 2000;
+/** The first-visit hold (the page stays hidden until the colours are known) is never kept longer than this (ms). */
+export const THEME_PENDING_MAX_MS = 1000;
 
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 

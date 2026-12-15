@@ -122,51 +122,6 @@ export class ApiError extends Error {
 
 type Q = Record<string, string | number | boolean | null | undefined>;
 
-// The loader asks "is something taking long?", so every counted request is remembered with the time it started.
-// A request the visitor waits for (started within a moment of a click / submit / change) counts as slow sooner than one the page started by itself.
-interface Tracked { at: number; waiting: boolean }
-const tracked = new Set<Tracked>();
-const apiRequestListeners = new Set<(active: number) => void>();
-let userActionUntil = 0;
-const WAITING_WINDOW = 1500;
-
-/** Called by the loader on every click / submit / change: the requests that start right after it are ones somebody is waiting for. */
-export function markUserAction() {
-  userActionUntil = Date.now() + WAITING_WINDOW;
-}
-
-function trackRequest(): () => void {
-  const t: Tracked = { at: Date.now(), waiting: Date.now() < userActionUntil };
-  tracked.add(t);
-  apiRequestListeners.forEach((l) => l(tracked.size));
-  return () => {
-    tracked.delete(t);
-    apiRequestListeners.forEach((l) => l(tracked.size));
-  };
-}
-
-export function getActiveApiRequests() {
-  return tracked.size;
-}
-
-/** How many ms until the first running request counts as slow (0 = one already does, null = nothing is running). `waitingAfter` / `idleAfter` = the limits (ms). */
-export function msUntilSlowRequest(waitingAfter: number, idleAfter: number): number | null {
-  let best: number | null = null;
-  const now = Date.now();
-  tracked.forEach((t) => {
-    const left = Math.max(0, t.at + (t.waiting ? waitingAfter : idleAfter) - now);
-    if (best === null || left < best) best = left;
-  });
-  return best;
-}
-
-export function subscribeToApiRequests(listener: (active: number) => void) {
-  apiRequestListeners.add(listener);
-  return () => {
-    apiRequestListeners.delete(listener);
-  };
-}
-
 export function qs(params?: Q): string {
   if (!params) return '';
   const s = new URLSearchParams();
@@ -174,6 +129,29 @@ export function qs(params?: Q): string {
   const out = s.toString();
   return out ? `?${out}` : '';
 }
+
+const isAr = () => currentLang() === 'ar';
+const pick = (ar: string, en: string) => (isAr() ? ar : en);
+
+/** What a status means and what to do next, for answers that carry no readable message of their own (a proxy page, an empty body). */
+function statusMessage(status: number): string {
+  switch (status) {
+    case 400: return pick('الطلب غير صالح، راجع البيانات المدخلة وأعد المحاولة', 'The request is not valid, check the data you entered and try again');
+    case 401: return pick('انتهت جلسة الدخول، سجّل الدخول من جديد', 'Your session has ended, please sign in again');
+    case 403: return pick('ليست لديك صلاحية لتنفيذ هذا الإجراء', 'You do not have permission to do this');
+    case 404: return pick('العنصر المطلوب غير موجود، ربما حُذف أو تغيّر رابطه', 'The item you asked for does not exist, it may have been deleted or moved');
+    case 408: return pick('استغرق الطلب وقتاً أطول من المسموح، أعد المحاولة', 'The request took too long, please try again');
+    case 413: return pick('حجم الملف أكبر مما يسمح به الخادم، صغّره وأعد المحاولة', 'The file is larger than the server allows, make it smaller and try again');
+    case 429: return pick('أرسلت طلبات كثيرة خلال وقت قصير، انتظر دقيقة ثم أعد المحاولة', 'Too many requests in a short time, wait a minute and try again');
+    case 502: case 503: return pick('الخادم غير متاح مؤقتاً (قد يكون قيد التحديث)، حاول بعد قليل', 'The server is temporarily unavailable (it may be updating), try again shortly');
+    case 504: return pick('انتهت مهلة انتظار الخادم، أعد المحاولة', 'The server took too long to answer, please try again');
+    default: return status >= 500
+      ? pick('حدث خطأ في الخادم ولم يكتمل الطلب، حاول بعد قليل', 'A server error stopped the request, try again in a moment')
+      : pick('حدث خطأ غير متوقع، حاول مرة أخرى', 'An unexpected error occurred, please try again');
+  }
+}
+
+const HTML_PAGE = /^\s*<(!doctype|html)/i;
 
 async function parse(res: Response) {
   const text = await res.text();
@@ -183,15 +161,15 @@ async function parse(res: Response) {
   } catch {
     data = text;
   }
+  // a web page where the API's JSON should be (a proxy / hosting error or maintenance page that answered 200): never show it as data
+  if (res.ok && typeof data === 'string' && HTML_PAGE.test(data)) throw new ApiError(502, statusMessage(502));
   if (!res.ok) {
     const m = data?.message;
-    // not a JSON answer from the API: the web server / proxy in front of it refused the request (e.g. 413 = file too big for the server)
-    const fromProxy = typeof data === 'string' || data === null;
-    const generic = res.status === 413 ? (currentLang() === 'ar' ? 'حجم الملف أكبر مما يسمح به الخادم' : 'The file is larger than the server allows')
-      : fromProxy && res.status >= 500 ? (currentLang() === 'ar' ? 'تعذّر الوصول إلى الخادم، حاول لاحقاً' : 'The server could not be reached, try again later')
-      : '';
     if (typeof m === 'string' && /^File too large$/i.test(m)) throw new ApiError(res.status, fillLimits(DICT[currentLang()]['ul.server413']));
-    throw new ApiError(res.status, Array.isArray(m) ? m.join(' • ') : (fromProxy && generic) || m || res.statusText || (currentLang() === 'ar' ? 'حدث خطأ غير متوقع، حاول مرة أخرى' : 'An unexpected error occurred, please try again'));
+    // not a JSON answer from the API (HTML page / empty body): the web server or proxy in front of it refused or failed
+    const fromProxy = typeof data === 'string' || data === null;
+    const readable = Array.isArray(m) ? m.filter((x) => typeof x === 'string').join(' • ') : typeof m === 'string' ? m : '';
+    throw new ApiError(res.status, (!fromProxy && readable) || statusMessage(res.status));
   }
   return data;
 }
@@ -201,6 +179,28 @@ function filesSize(form: FormData): number {
   let n = 0;
   form.forEach((v) => { if (typeof v !== 'string') n += (v as File).size; });
   return n;
+}
+
+/** Why a request never got an answer: the browser is offline, our own time limit ran out, an upload went silent, or the connection failed. */
+type NetKind = 'offline' | 'timeout' | 'stalled' | 'network';
+class NetFail extends Error { constructor(public kind: NetKind) { super(kind); } }
+
+/** One honest sentence per cause. File size is never blamed here: a file the server refuses for size comes back as a real answer (413) with the limits. */
+function netMessage(kind: NetKind, write: boolean, upload: boolean): string {
+  switch (kind) {
+    case 'offline': return write
+      ? pick('لا يوجد اتصال بالإنترنت، لم يتم حفظ شيء. اتصل بالشبكة ثم أعد المحاولة', 'You are offline, nothing was saved. Reconnect and try again')
+      : pick('لا يوجد اتصال بالإنترنت. اتصل بالشبكة ثم أعد المحاولة', 'You are offline. Reconnect and try again');
+    case 'timeout': return write
+      ? pick('الخادم تأخر في الرد لأن الاتصال بطيء، ولم يصلنا تأكيد الحفظ. أعد المحاولة (لن يُسجَّل الطلب مرتين)', 'The server was too slow to answer because the connection is slow, so there is no confirmation. Try again (it will not be saved twice)')
+      : pick('الاتصال بطيء والخادم تأخر في الرد، أعد المحاولة بعد قليل', 'The connection is slow and the server took too long to answer, try again in a moment');
+    case 'stalled': return pick('توقف رفع الملف لأن الاتصال انقطع أو أصبح بطيئاً جداً. تحقق من الإنترنت وأعد المحاولة', 'The upload stopped because the connection dropped or became too slow. Check your internet and try again');
+    default: return upload
+      ? pick('انقطع الاتصال أثناء رفع الملف. تحقق من الإنترنت وأعد المحاولة', 'The connection was lost while uploading the file. Check your internet and try again')
+      : write
+        ? pick('انقطع الاتصال ولم يصلنا تأكيد الحفظ. تحقق من الإنترنت ثم أعد المحاولة (لن يُسجَّل الطلب مرتين)', 'The connection was lost and there is no confirmation. Check your internet and try again (it will not be saved twice)')
+        : pick('تعذّر الوصول إلى الخادم، قد يكون مشغولاً أو قيد التحديث. أعد المحاولة بعد قليل', 'Could not reach the server, it may be busy or updating. Try again in a moment');
+  }
 }
 
 /** fetch() cannot report how much of a request body was sent, so a form with files goes through XMLHttpRequest, which can. The answer is the same Response. */
@@ -213,20 +213,21 @@ function sendWithProgress(url: string, init: { method: string; headers: Record<s
     // A big file may take as long as it needs: there is NO limit on the whole upload. Only a connection that goes completely silent ends it:
     // no byte sent for 3 minutes while uploading, no answer for 10 minutes after the last byte (the server is still processing the pictures).
     let silence: ReturnType<typeof setTimeout> | undefined;
-    const watch = (ms: number) => { clearTimeout(silence); silence = setTimeout(() => xhr.abort(), ms); };
+    let stalled = false;
+    const watch = (ms: number) => { clearTimeout(silence); silence = setTimeout(() => { stalled = true; xhr.abort(); }, ms); };
     for (const [k, v] of Object.entries(init.headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => { watch(3 * 60 * 1000); if (e.lengthComputable) updateUpload(id, (e.loaded / e.total) * bytes); };
     xhr.upload.onload = () => watch(10 * 60 * 1000);
     xhr.onloadend = () => clearTimeout(silence);
     watch(3 * 60 * 1000);
     xhr.onload = () => { endUpload(id); resolve(new Response(xhr.status === 204 || xhr.status === 205 ? null : xhr.responseText, { status: xhr.status || 200, statusText: xhr.statusText })); };
-    xhr.onerror = () => { endUpload(id); reject(new TypeError('network')); };
-    xhr.onabort = () => { const byUser = wasCancelled(id); endUpload(id); reject(byUser ? new UploadCancelled() : new TypeError('aborted')); };
+    xhr.onerror = () => { endUpload(id); reject(new NetFail('network')); };
+    xhr.onabort = () => { const byUser = wasCancelled(id); endUpload(id); reject(byUser ? new UploadCancelled() : new NetFail(stalled ? 'stalled' : 'network')); };
     xhr.send(init.body);
   });
 }
 
-type ApiOpts = { method?: string; params?: Q; body?: any; form?: FormData; cache?: RequestCache; _retried?: boolean; _key?: string; /** a background call (a refresh nobody asked for): never makes the loader appear */ quiet?: boolean; /** skip the short memory cache of public reads (the answer must be the latest) */ fresh?: boolean };
+type ApiOpts = { method?: string; params?: Q; body?: any; form?: FormData; cache?: RequestCache; _retried?: boolean; _key?: string; /** a background call (a refresh nobody asked for); kept for the callers that pass it */ quiet?: boolean; /** skip the short memory cache of public reads (the answer must be the latest) */ fresh?: boolean };
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Safe "add": one press of a button must never create two records, even on a slow or dropped connection.
@@ -344,16 +345,24 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
     body = JSON.stringify(opts.body);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const done = opts.quiet ? () => {} : trackRequest();
   try {
     const url = API_URL + path + qs(opts.params);
     const bytes = opts.form ? filesSize(opts.form) : 0;
     // a connection that went silent ends after a while instead of leaving the button disabled for ever
     const ctrl = new AbortController();
-    timer = setTimeout(() => ctrl.abort(), 90_000);
-    const res = bytes > 0 && typeof XMLHttpRequest !== 'undefined'
-      ? await sendWithProgress(url, { method: opts.method ?? 'POST', headers, body: opts.form as FormData }, bytes)
-      : await fetch(url, { method: opts.method ?? 'GET', headers, body, credentials: 'include', cache: opts.cache ?? 'no-store', signal: ctrl.signal }); // never serve a stale list after an add / edit
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new NetFail('offline');
+    let timedOut = false;
+    timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, 90_000);
+    let res: Response;
+    try {
+      res = bytes > 0 && typeof XMLHttpRequest !== 'undefined'
+        ? await sendWithProgress(url, { method: opts.method ?? 'POST', headers, body: opts.form as FormData }, bytes)
+        : await fetch(url, { method: opts.method ?? 'GET', headers, body, credentials: 'include', cache: opts.cache ?? 'no-store', signal: ctrl.signal }); // never serve a stale list after an add / edit
+    } catch (e) {
+      if (e instanceof UploadCancelled || e instanceof NetFail) throw e;
+      if (e instanceof TypeError || (e as { name?: string })?.name === 'AbortError') throw new NetFail(timedOut ? 'timeout' : typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'network');
+      throw e;
+    }
     const out = await parse(res);
     if ((opts.method ?? 'GET') !== 'GET') { clearReadCache(); if (path.startsWith('/admin/')) announceSiteChange(); }
     return out;
@@ -365,24 +374,26 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
         const renewed = await renewSession();
         if (renewed === 'ok') return api<T>(path, { ...opts, _retried: true });
         // the server could not be reached: keep the sign-in (the flag, and what the page shows) and let this one call fail
-        if (renewed === 'unavailable') throw new ApiError(0, currentLang() === 'ar' ? 'تعذّر الاتصال بالخادم، حاول مرة أخرى بعد قليل' : 'Could not reach the server, please try again in a moment');
+        if (renewed === 'unavailable') throw new ApiError(0, netMessage('network', false, false));
         sessionHint.clear(); // the sign-in is really over
       }
       // /auth/* answers 401 by itself (wrong password, nobody signed in): only the other calls mean "your session ended"
       if (!path.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
-    if (e instanceof UploadCancelled) throw new ApiError(499, currentLang() === 'ar' ? 'تم إلغاء رفع الملف' : 'The file upload was cancelled'); // 499: not a lost connection, so the next try is a new one
-    if (e instanceof TypeError || (e as { name?: string })?.name === 'AbortError') {
-      const write = (opts.method ?? 'GET').toUpperCase() !== 'GET';
-      const ar = currentLang() === 'ar';
-      throw new ApiError(0, write
-        ? (ar ? 'انقطع الاتصال أو كان بطيئاً ولم يصلنا تأكيد. تحقق من الإنترنت ثم أعد المحاولة، ولن يُسجَّل الطلب مرتين.' : 'The connection dropped or was too slow, so we got no confirmation. Check your internet and try again - it will not be saved twice.')
-        : (ar ? 'تعذّر الاتصال بالخادم، تحقق من الاتصال أو من حجم الملف' : 'Could not reach the server - check the connection or the file size'));
-    }
+    if (e instanceof UploadCancelled) throw new ApiError(499, pick('تم إلغاء رفع الملف', 'The file upload was cancelled')); // 499: not a lost connection, so the next try is a new one
+    if (e instanceof NetFail) throw new ApiError(0, netMessage(e.kind, (opts.method ?? 'GET').toUpperCase() !== 'GET', !!opts.form && filesSize(opts.form) > 0));
     throw e;
   } finally {
     clearTimeout(timer);
-    done();
+  }
+}
+
+/** fetch() for a download: a dropped connection becomes a sentence a person understands instead of the browser's "Failed to fetch". */
+async function fetchDownload(url: string): Promise<Response> {
+  try {
+    return await fetch(url, { credentials: 'include', headers: { 'X-Lang': currentLang() } });
+  } catch {
+    throw new ApiError(0, netMessage(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'network', false, false));
   }
 }
 
@@ -403,7 +414,7 @@ export async function downloadStream(path: string, params: Q, fileName: string, 
     if (handle) {
       let writable: Awaited<ReturnType<Awaited<ReturnType<Picker>>['createWritable']>> | null = null;
       try {
-        const res = await fetch(url, { credentials: 'include', headers: { 'X-Lang': currentLang() } });
+        const res = await fetchDownload(url);
         if (!res.ok) await parse(res);
         if (!res.body) throw new ApiError(500, currentLang() === 'ar' ? 'تعذّر على المتصفح قراءة الملف المنزَّل، أعد المحاولة' : 'The browser could not read the download, please try again');
         writable = await handle.createWritable();
@@ -437,7 +448,7 @@ export async function downloadStream(path: string, params: Q, fileName: string, 
 }
 
 export async function download(path: string, params: Q, fallbackName: string) {
-  const res = await fetch(API_URL + path + qs(params), { credentials: 'include', headers: { 'X-Lang': currentLang() } });
+  const res = await fetchDownload(API_URL + path + qs(params));
   if (!res.ok) await parse(res);
   const blob = await res.blob();
   const cd = res.headers.get('Content-Disposition') ?? '';

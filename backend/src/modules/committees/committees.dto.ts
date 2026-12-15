@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AdminListQueryDto } from '../../common/dto/list-query.dto';
 import { ACTIVITY_KINDS, COMMITTEE_GROUPS, COMMITTEE_KINDS, EVENT_TYPES } from './committee.entity';
 
@@ -116,12 +116,12 @@ export class UpdateActivityDto {
 }
 
 export class LinkNewsDto {
-  @IsArray() @Type(() => Number) @IsInt({ each: true }) newsIds: number[];
+  @IsArray() @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) @Min(1, { each: true }) @Max(2147483647, { each: true }) newsIds: number[];
 }
 
 export class PublicCommitteesQueryDto {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   /** 1 = also list the Women Business Committee (it has its own page and is left out of the committees list otherwise) */
   @IsOptional() @IsIn(['1']) includeWomen?: string;
-  @IsOptional() @IsString() lang?: string;
+  @IsOptional() @IsIn(['ar', 'en']) lang?: string;
 }

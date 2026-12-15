@@ -17,10 +17,10 @@ export class SaveFormDto {
   @IsOptional() @IsBoolean() isOpen?: boolean;
   @IsOptional() @IsBoolean() isListed?: boolean;
   /** validated and cleaned field by field in cleanFields() */
-  @IsOptional() @IsArray() fields?: any[];
-  @IsOptional() @IsArray() statuses?: any[];
-  @IsOptional() @IsArray() categories?: any[];
-  @IsOptional() @IsArray() integrations?: any[];
+  @IsOptional() @IsArray() @ArrayMaxSize(300) fields?: any[];
+  @IsOptional() @IsArray() @ArrayMaxSize(50) statuses?: any[];
+  @IsOptional() @IsArray() @ArrayMaxSize(100) categories?: any[];
+  @IsOptional() @IsArray() @ArrayMaxSize(50) integrations?: any[];
   @blankToNull() @clean() @IsOptional() @IsString() @MaxLength(1000) notifyEmails?: string | null;
   @IsOptional() @IsBoolean() sendReceipt?: boolean;
   @IsOptional() @IsBoolean() requireConsent?: boolean;
@@ -33,7 +33,7 @@ export class DuplicateFormDto {
 }
 
 export class SubmissionsQueryDto extends AdminListQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() formId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) formId?: number;
   /** several forms at once, comma separated (a page that shows the requests of 2-3 related forms) */
   @IsOptional() @IsString() @MaxLength(100) @Matches(/^\d+(,\d+)*$/) formIds?: string;
   @IsOptional() @IsString() @MaxLength(40) status?: string;
@@ -55,7 +55,7 @@ export class ContactApplicantDto {
 }
 
 export class BulkIdsDto {
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) ids: number[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) @Min(1, { each: true }) @Max(2147483647, { each: true }) ids: number[];
 }
 
 export class BulkStatusDto extends BulkIdsDto {

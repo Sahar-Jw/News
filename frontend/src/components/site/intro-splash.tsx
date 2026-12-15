@@ -26,7 +26,7 @@ const WRITE_MS = 550; // the sweep that writes the lockup in
 const HOLD_MS = 120;
 const EXPAND_MS = 500; // the zoom
 const MAX_SCALE = 45; // only used when there is no logo
-const MAX_WAIT_MS = 1500; // never keep the visitor waiting for assets longer than this
+const MAX_WAIT_MS = 1200; // never keep the visitor waiting for assets longer than this
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeIn = (t: number) => t * t * t;
@@ -99,8 +99,8 @@ function IntroSplashInner() {
     (async () => {
       const started = Date.now();
       // On a new tab, wait for the theme colors if this browser has not cached them yet.
-      while (document.documentElement.hasAttribute('data-theme-pending') && Date.now() - started < 2500) await wait(40);
-      const settings = await Promise.race([api<PublicSettings>('/public/settings', { cache: 'no-store' }).catch(() => null), wait(1200).then(() => null)]);
+      while (document.documentElement.hasAttribute('data-theme-pending') && Date.now() - started < 1200) await wait(40);
+      const settings = await Promise.race([api<PublicSettings>('/public/settings', { cache: 'no-store' }).catch(() => null), wait(800).then(() => null)]);
       const b = settings?.branding ?? {};
       const rawName = b[`site_name_${lang}`];
       const name = typeof rawName === 'string' ? rawName.trim() : '';

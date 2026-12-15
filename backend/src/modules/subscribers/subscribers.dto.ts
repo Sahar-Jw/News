@@ -33,7 +33,7 @@ export class SubscribeDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value)) @IsEmail() @MaxLength(190) email: string;
   @IsOptional() @IsIn(['ar', 'en']) lang?: string;
   /** Newsletter topics; empty / missing = everything. */
-  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) topics?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(100, { each: true }) topics?: string[];
   /** Optional WhatsApp number (international format): the subscriber then also gets the news on WhatsApp. */
   @IsOptional() @Transform(({ value }) => normalizePhone(value)) @IsRealWhatsappNumber() phone?: string;
 }
@@ -48,7 +48,7 @@ export class TokenDto {
 }
 
 export class PreferencesDto extends TokenDto {
-  @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) topics: string[];
+  @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(100, { each: true }) topics: string[];
   /** Missing = keep the number; "" = remove it; otherwise the new number. */
   @IsOptional() @Transform(({ value }) => (typeof value === 'string' && !value.trim() ? null : normalizePhone(value))) @ValidateIf((_o, v) => v !== null) @IsRealWhatsappNumber() phone?: string | null;
 }

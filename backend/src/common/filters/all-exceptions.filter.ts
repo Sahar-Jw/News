@@ -2,7 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { Response } from 'express';
 import { QueryFailedError } from 'typeorm';
 import { localize, localizeAny } from '../i18n/messages';
-import type { ValidationFail } from '../i18n/validation';
+import { fieldLabel, type ValidationFail } from '../i18n/validation';
 import { requestLang } from '../i18n/request-lang';
 import { uploadLimits } from '../upload-limits';
 
@@ -61,6 +61,30 @@ const statusText = (status: number, lang: 'ar' | 'en'): string => (STATUS_TEXT[s
 /** framework messages that mean a bad id / parameter in the address (ParseIntPipe & co.) */
 const BAD_PARAM = /(numeric string|uuid|boolean string|enum) .*expected|^Validation failed \(/i;
 
+/** PostgreSQL errors a person can act on: [HTTP status, error name, Arabic, English]. Everything else stays a generic 500 (and is logged). */
+const PG_RULES: Record<string, [number, string, string, string]> = {
+  '23503': [409, 'Conflict', 'لا يمكن إتمام العملية لأن هذا العنصر مرتبط بسجلات أخرى (احذف المرتبطات أولاً أو تأكد من أن العنصر المختار موجود)', 'This cannot be done because the item is linked to other records (remove the linked records first, or make sure the chosen item still exists)'],
+  '23502': [400, 'Bad Request', 'هناك حقل مطلوب لم تتم تعبئته، راجع النموذج وأعد المحاولة', 'A required field was left empty, review the form and try again'],
+  '23514': [400, 'Bad Request', 'إحدى القيم المدخلة غير مسموحة، راجع الحقول وأعد المحاولة', 'One of the values is not allowed, review the fields and try again'],
+  '22001': [400, 'Bad Request', 'أحد النصوص المدخلة أطول من المسموح، اختصره وأعد المحاولة', 'One of the texts is longer than allowed, shorten it and try again'],
+  '22003': [400, 'Bad Request', 'أحد الأرقام المدخلة خارج المجال المسموح، صحّحه وأعد المحاولة', 'One of the numbers is outside the allowed range, correct it and try again'],
+  '22P02': [400, 'Bad Request', 'إحدى القيم المدخلة بصيغة غير صالحة، راجع الحقول وأعد المحاولة', 'One of the values has an invalid format, review the fields and try again'],
+  '22007': [400, 'Bad Request', 'التاريخ أو الوقت المدخل غير صالح، استخدم الصيغة YYYY-MM-DD', 'The date or time is not valid, use the format YYYY-MM-DD'],
+  '22008': [400, 'Bad Request', 'التاريخ أو الوقت المدخل غير صالح، استخدم الصيغة YYYY-MM-DD', 'The date or time is not valid, use the format YYYY-MM-DD'],
+  '40001': [409, 'Conflict', 'تعارضت هذه العملية مع عملية أخرى في اللحظة نفسها، أعد المحاولة', 'This conflicted with another operation at the same moment, please try again'],
+  '40P01': [409, 'Conflict', 'تعارضت هذه العملية مع عملية أخرى في اللحظة نفسها، أعد المحاولة', 'This conflicted with another operation at the same moment, please try again'],
+};
+
+/** "Key (email)=(a@b.c) already exists." -> the visitor-facing name of the field ("email" -> البريد الإلكتروني), or null when it cannot be told. */
+function duplicateField(e: any, lang: 'ar' | 'en'): string | null {
+  const detail = String(e?.driverError?.detail ?? e?.detail ?? '');
+  const col = /Key \(([^)=]+?)\)=/.exec(detail)?.[1]?.split(',')[0]?.trim().replace(/"/g, '');
+  if (!col) return null;
+  const camel = col.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
+  const label = fieldLabel(camel, lang);
+  return label === 'هذا الحقل' || label === camel.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()) ? null : label;
+}
+
 /** Unified error body; never leaks internals or filesystem paths (SRS 21). */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -73,6 +97,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
     const req = ctx.getRequest();
+    const lang = requestLang(req);
+    let own = false; // the message below was already written in the visitor's language: leave it as it is
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = STATUS_TEXT[500][0];
@@ -93,8 +119,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error = tooBig ? 'Payload Too Large' : 'Bad Request';
     } else if (exception instanceof QueryFailedError && (exception as any).code === '23505') {
       status = HttpStatus.CONFLICT;
-      message = 'القيمة موجودة مسبقاً';
+      const field = duplicateField(exception, lang);
+      message = field
+        ? (lang === 'en' ? `"${field}" is already used by another record, enter a different value` : `«${field}» مستخدم مسبقاً في سجل آخر، أدخل قيمة مختلفة`)
+        : (lang === 'en' ? 'This value already exists, enter a different one' : 'القيمة موجودة مسبقاً، أدخل قيمة مختلفة');
+      own = true;
       error = 'Conflict';
+    } else if (exception instanceof QueryFailedError && PG_RULES[String((exception as any).code ?? (exception as any).driverError?.code)]) {
+      const [st, name, ar, en] = PG_RULES[String((exception as any).code ?? (exception as any).driverError?.code)];
+      status = st;
+      error = name;
+      message = lang === 'en' ? en : ar;
+      own = true;
+      this.logger.warn(`${req.method} ${req.originalUrl} -> ${st} (database ${(exception as any).code ?? (exception as any).driverError?.code}): ${String((exception as any).driverError?.detail ?? exception.message).slice(0, 160)}`);
     } else if (exception?.type === 'entity.too.large') {
       status = HttpStatus.PAYLOAD_TOO_LARGE;
       message = 'حجم الطلب كبير جداً';
@@ -114,7 +151,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error(`${req.method} ${req.originalUrl}`, exception?.stack ?? String(exception));
     }
 
-    const lang = requestLang(req);
     const fails = exception instanceof HttpException ? ((exception as any).validationFails as ValidationFail[] | undefined) : undefined;
     const mc = status === 413 || status === 400 ? multerCode(message) : null;
     if (mc) message = uploadMessage(mc, lang);
@@ -123,14 +159,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status === 429) message = statusText(429, 'ar');
     // framework / library messages are English only ("Forbidden resource", "Cannot GET /x", "Unexpected token } in JSON"): replace them with a sentence that says what happened and what to do
     const first = Array.isArray(message) ? String(message[0] ?? '') : String(message ?? '');
-    if (!fails && first && !ARABIC.test(first)) {
+    if (!fails && !own && first && !ARABIC.test(first)) {
       message = BAD_PARAM.test(first) ? 'المعرّف أو القيمة في العنوان غير صالحة' : /JSON|entity\.parse/i.test(first) || exception?.type === 'entity.parse.failed' ? 'تعذّرت قراءة البيانات المرسلة، أعد تحميل الصفحة وحاول من جديد' : statusText(status, 'ar');
     }
 
     // every message above is written in Arabic; English clients (X-Lang: en) get the English text
     if (fails?.length) message = lang === 'en' ? fails.map((f) => f.en ?? localize(f.ar, 'en')) : fails.map((f) => f.ar);
     else if (lang === 'en' && message === statusText(status, 'ar')) message = statusText(status, 'en');
-    else message = localizeAny(message, lang);
+    else if (!own) message = localizeAny(message, lang);
 
     res.status(status).json({ statusCode: status, error, message, timestamp: new Date().toISOString() });
   }

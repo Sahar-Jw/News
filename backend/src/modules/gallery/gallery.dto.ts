@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsArray, IsIn, IsInt, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { parseStringList } from '../../common/dto/form-transforms';
 import { AdminListQueryDto, PublicListQueryDto } from '../../common/dto/list-query.dto';
 import { GALLERY_CATEGORIES, GALLERY_KINDS } from './gallery.entity';
@@ -16,7 +16,7 @@ export class CreateGalleryDto {
   @IsOptional() @IsIn(KINDS) kind?: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) youtubeUrl?: string | null;
   @blankToNull() @IsOptional() @IsIn(CATS) category?: string | null;
-  @committeeId() @IsOptional() @IsInt() committeeId?: number | null;
+  @committeeId() @IsOptional() @IsInt() @Max(2147483647) committeeId?: number | null;
   /** the cover: the path of a saved picture, or "new:<n>" for the n-th file uploaded with this request; empty = the first picture */
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) thumbnail?: string | null;
   @IsString() @MinLength(1) @MaxLength(255) titleAr: string;
@@ -28,26 +28,26 @@ export class UpdateGalleryDto {
   @IsOptional() @IsIn(KINDS) kind?: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) youtubeUrl?: string | null;
   @blankToNull() @IsOptional() @IsIn(CATS) category?: string | null;
-  @committeeId() @IsOptional() @IsInt() committeeId?: number | null;
+  @committeeId() @IsOptional() @IsInt() @Max(2147483647) committeeId?: number | null;
   @IsOptional() @IsString() @MinLength(1) @MaxLength(255) titleAr?: string;
   @IsOptional() @IsString() @MaxLength(255) titleEn?: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) thumbnail?: string | null;
-  @IsOptional() @Transform(parseStringList) @IsArray() @IsString({ each: true }) keepImages?: string[];
+  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
 }
 
 /** filters of the Gallery table in Settings: what the item holds (pictures / a video), its classification and its committee */
 export class GalleryAdminQueryDto extends AdminListQueryDto {
   @IsOptional() @IsIn(['photos', 'video']) type?: string;
   @IsOptional() @IsIn(CATS) category?: string;
-  @IsOptional() @Type(() => Number) @IsInt() committeeId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) committeeId?: number;
 }
 
 export class PublicGalleryQueryDto extends PublicListQueryDto {
   @IsOptional() @IsIn(['ar', 'en']) lang?: string;
-  @IsOptional() @Type(() => Number) @IsInt() committeeId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) committeeId?: number;
   /** photos | video */
   @IsOptional() @IsIn(KINDS) type?: string;
   @IsOptional() @IsIn(CATS) category?: string;
   /** archive year (the year the album / video was added) */
-  @IsOptional() @Type(() => Number) @IsInt() year?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1900) @Max(2100) year?: number;
 }

@@ -3,7 +3,6 @@ import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import '@fontsource-variable/readex-pro/index.css';
-import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { AuthProvider } from '@/lib/auth';
 import { I18nProvider } from '@/lib/i18n';
@@ -11,9 +10,7 @@ import { LANGS, type Lang } from '@/lib/utils';
 import { ToastProvider } from '@/components/ui/toast';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import { UploadProgress } from '@/components/ui/upload-progress';
-import { NavigationLoader } from '@/components/site/navigation-loader';
 import { INTRO_BOOT_SCRIPT, THEME_BOOT_SCRIPT } from '@/lib/theme';
-import { PageLoaderOverlay } from '@/components/ui/page-loader';
 import { IntroSplash } from '@/components/site/intro-splash';
 
 export const dynamicParams = false;
@@ -38,15 +35,12 @@ export default async function LangLayout({ children, params }: { children: React
       </head>
       <body>
         <div id="intro-boot-cover" aria-hidden="true" />
-        {/* brand-color intro cover is enabled synchronously on every open of the site, never on a refresh */}
-        <div id="boot-loader" aria-hidden="true"><PageLoaderOverlay /></div>
         <I18nProvider lang={l}>
           <AuthProvider>
             <ToastProvider>
               <ConfirmProvider>
               {/* opening animation with the configured site logo */}
               <IntroSplash />
-              <Suspense fallback={null}><NavigationLoader /></Suspense>
               {children}
               <UploadProgress />
               </ConfirmProvider>

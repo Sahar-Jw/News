@@ -38,7 +38,7 @@ export class CreateCourseDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(3000) topicsEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceEn?: string | null;
-  @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) trainerId?: number | null;
+  @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) @Min(1) trainerId?: number | null;
   @IsDateString({ strict: true }, { message: 'تاريخ البداية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) startDate: string;
   @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ النهاية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) endDate?: string | null;
   /** duration: hours (0-2000) and minutes (0-59), e.g. 3 h 30 min */
@@ -67,7 +67,7 @@ export class UpdateCourseDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(3000) topicsEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) audienceEn?: string | null;
-  @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(1) trainerId?: number | null;
+  @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) @Min(1) trainerId?: number | null;
   @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ البداية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) startDate?: string;
   @blankToNull() @IsOptional() @IsDateString({ strict: true }, { message: 'تاريخ النهاية غير صالح، استخدم الصيغة YYYY-MM-DD مثل 2026-12-31' }) endDate?: string | null;
   /** duration: hours (0-2000) and minutes (0-59), e.g. 3 h 30 min */
@@ -93,7 +93,7 @@ export class CoursesAdminQueryDto extends AdminListQueryDto {
 
 /** ---------------------------------------------------------------- registrations */
 export class RegistrationsAdminQueryDto extends AdminListQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) courseId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) @Min(1) courseId?: number;
 }
 
 const THREE_PART_NAME = /^\S+(\s+\S+){2,}$/;
@@ -151,7 +151,7 @@ export class PublicCoursesQueryDto extends PublicListQueryDto {
   @IsOptional() @IsString() @MaxLength(200) q?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1990) @Max(2100) year?: number;
   @IsOptional() @IsString() @MaxLength(150) field?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) trainerId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) @Min(1) trainerId?: number;
   @IsOptional() @IsIn(KINDS) kind?: string;
 }
 

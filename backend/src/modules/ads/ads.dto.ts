@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
 import { AD_PLACEMENTS } from '../../common/constants';
 import { parseStringList } from '../../common/dto/form-transforms';
 import { AdminListQueryDto } from '../../common/dto/list-query.dto';
@@ -25,7 +25,7 @@ export class UpdateAdDto {
   @IsOptional() @toBool() @IsBoolean() isActive?: boolean;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, DATE) startDate?: string;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, DATE) endDate?: string;
-  @IsOptional() @Transform(parseStringList) @IsArray() @IsString({ each: true }) keepImages?: string[];
+  @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
 }
 
 export class AdsAdminQueryDto extends AdminListQueryDto {

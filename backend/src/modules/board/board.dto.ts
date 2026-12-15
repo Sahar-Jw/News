@@ -46,5 +46,5 @@ export class BoardAdminQueryDto extends AdminListQueryDto {
 
 /** the members in the order they should show (first = top): the manual order inside each position */
 export class ReorderBoardDto {
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) ids: number[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) @Min(1, { each: true }) @Max(2147483647, { each: true }) ids: number[];
 }

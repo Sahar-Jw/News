@@ -75,9 +75,9 @@ export class UpdateNewsDto {
   @IsOptional() @IsIn(Object.values(Language)) language?: Language;
   @IsOptional() @IsIn(Object.values(Visibility)) visibility?: Visibility;
   /** Existing image paths to keep; anything not listed is removed (undefined = keep all). */
-  @IsOptional() @toList() @IsArray() @IsString({ each: true }) keepImages?: string[];
+  @IsOptional() @toList() @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
   /** Existing PDF paths to keep; anything not listed is removed (undefined = keep all). */
-  @IsOptional() @toList() @IsArray() @IsString({ each: true }) keepPdfs?: string[];
+  @IsOptional() @toList() @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepPdfs?: string[];
   /** true = delete the current PDF (a newly uploaded PDF replaces it anyway). */
   @IsOptional() @toBool() @IsBoolean() removePdf?: boolean;
 }
@@ -97,7 +97,7 @@ export class NewsAdminQueryDto extends AdminListQueryDto {
 }
 
 export class BulkDeleteDto {
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) ids: number[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) @Min(1, { each: true }) @Max(2147483647, { each: true }) ids: number[];
 }
 
 export class PublicNewsQueryDto extends PublicListQueryDto {

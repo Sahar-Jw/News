@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AdminListQueryDto } from '../../common/dto/list-query.dto';
 
 const trim = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
@@ -9,7 +9,7 @@ const toBool = () => Transform(({ value }) => (value === 'true' || value === tru
 const PHONE = /^[0-9+()\-\s]{5,30}$/;
 
 export class UserListQueryDto extends AdminListQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() roleId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) roleId?: number;
   @IsOptional() @toBool() @IsBoolean() isActive?: boolean;
 }
 
@@ -17,7 +17,7 @@ export class UpdateUserDto {
   @IsOptional() @trim() @IsString() @MinLength(2) @MaxLength(150) fullName?: string;
   @IsOptional() @lower() @IsEmail() @MaxLength(190) email?: string;
   @IsOptional() @IsString() @MinLength(8) @MaxLength(72) password?: string;
-  @IsOptional() @Type(() => Number) @IsInt() roleId?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(2147483647) roleId?: number;
   @IsOptional() @nullIfEmpty() @Matches(PHONE, { message: 'رقم الهاتف غير صالح: اكتب من 5 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone?: string;
   @IsOptional() @toBool() @IsBoolean() isActive?: boolean;
 }
@@ -27,7 +27,7 @@ export class ActivateUserDto {
 }
 
 export class BulkIdsDto {
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) ids: number[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @Type(() => Number) @IsInt({ each: true }) @Min(1, { each: true }) @Max(2147483647, { each: true }) ids: number[];
 }
 
 export class UpdateProfileDto {
@@ -35,7 +35,7 @@ export class UpdateProfileDto {
   @IsOptional() @nullIfEmpty() @Matches(PHONE, { message: 'رقم الهاتف غير صالح: اكتب من 5 إلى 30 خانة من الأرقام والمسافات و + و ( ) و -' }) phone?: string | null;
   @IsOptional() @nullIfEmpty() @IsIn(['male', 'female']) gender?: 'male' | 'female' | null;
   @IsOptional() @nullIfEmpty() @IsString() @MaxLength(100) country?: string | null;
-  @IsOptional() @nullIfEmpty() @Type(() => Number) @IsInt() cityId?: number | null;
+  @IsOptional() @nullIfEmpty() @Type(() => Number) @IsInt() @Max(2147483647) cityId?: number | null;
   @IsOptional() @nullIfEmpty() @IsString() @MaxLength(100) nationality?: string | null;
   @IsOptional() @nullIfEmpty() @IsString() @MaxLength(5000) bio?: string | null;
   @IsOptional() @nullIfEmpty() @IsUrl({ require_protocol: true, protocols: ['http', 'https'] }, { message: 'الرابط غير صالح، يجب أن يبدأ بـ http:// أو https://' }) @MaxLength(500) socialLink?: string | null;

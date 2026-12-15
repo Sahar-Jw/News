@@ -9,6 +9,6 @@ export class SiteSearchQueryDto {
   @IsOptional() @IsIn(['ar', 'en']) lang?: string;
   /** only one kind of result */
   @IsOptional() @IsIn(SEARCH_GROUPS) group?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Max(100000) @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit?: number;
 }

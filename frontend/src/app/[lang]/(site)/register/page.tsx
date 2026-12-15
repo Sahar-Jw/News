@@ -28,9 +28,9 @@ export default function RegisterPage() {
       <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold">{t('auth.register')}</h1>
         {err && <div className="rounded bg-red-50 p-3 text-sm text-red-700">{err}</div>}
-        <Field label={t('auth.fullName')}><input required minLength={2} className={inputCls} value={f.fullName} onChange={set('fullName')} /></Field>
-        <Field label={t('auth.email')}><input type="email" required dir="ltr" className={inputCls} value={f.email} onChange={set('email')} /></Field>
-        <Field label={t('auth.phone')}><input dir="ltr" className={inputCls} value={f.phone} onChange={set('phone')} /></Field>
+        <Field label={t('auth.fullName')}><input required minLength={2} maxLength={150} autoComplete="name" className={inputCls} value={f.fullName} onChange={set('fullName')} /></Field>
+        <Field label={t('auth.email')}><input type="email" required maxLength={190} autoComplete="email" dir="ltr" className={inputCls} value={f.email} onChange={set('email')} /></Field>
+        <Field label={t('auth.phone')}><input type="tel" inputMode="tel" autoComplete="tel" pattern="[0-9+()\-\s]{5,30}" minLength={5} maxLength={30} dir="ltr" className={inputCls} value={f.phone} onChange={set('phone')} /></Field>
         <Field label={t('auth.password')} hint="8+"><PasswordInput required minLength={8} maxLength={72} dir="ltr" className={inputCls} value={f.password} onChange={set('password')} autoComplete="new-password" /></Field>
         <Button disabled={busy} className="w-full">{t('auth.register')}</Button>
         <p className="text-center text-sm text-gray-600">{t('auth.haveAccount')} <Link href={href('/login')} className="text-primary">{t('auth.login')}</Link></p>

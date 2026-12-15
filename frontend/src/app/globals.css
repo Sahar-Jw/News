@@ -54,7 +54,6 @@ img { image-rendering: auto; }
 @keyframes drift { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(36px, -26px, 0); } }
 @keyframes sheen { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
 @keyframes seg-fill { from { width: 0; } to { width: 100%; } }
-@keyframes loader-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 /* a loader that only appears when it is late: hidden (and not clickable) for --late, then visible */
 @keyframes late-in { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
 .late-in { animation: late-in 0.01s linear var(--late, 700ms) both; }
@@ -62,7 +61,6 @@ img { image-rendering: auto; }
 @keyframes bar-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* whole page fades in on navigation (opacity only, so fixed elements keep working) */
-.loader-bar { animation: loader-bar 1.1s ease-in-out infinite; }
 .page-in { animation: fade 0.15s var(--ease-out) backwards; }
 
 /* scroll reveal: hidden until the element is first seen; "backwards" fill so hover transforms still work afterwards */
@@ -188,10 +186,7 @@ input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill {
 
 /* Keep the first paint covered until the saved theme and new-tab intro state are known. */
 html[data-theme-pending] body { background: #f8f5ee !important; }
-html[data-theme-pending] body > *:not(#boot-loader):not(#intro-boot-cover) { visibility: hidden; }
-#boot-loader { display: none; }
-html[data-theme-pending] #boot-loader { display: block; }
-html[data-theme-pending][data-intro-pending] #boot-loader { display: none; }
+html[data-theme-pending] body > *:not(#intro-boot-cover) { visibility: hidden; }
 #intro-boot-cover { display: none; }
 html[data-intro-pending] #intro-boot-cover {
   position: fixed;
