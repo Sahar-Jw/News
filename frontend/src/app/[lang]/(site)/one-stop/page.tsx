@@ -16,10 +16,11 @@ import { ContactForm } from '@/components/site/contact-form';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
 import { Pager } from '@/components/site/pager';
 import { useSite } from '@/components/site/site-context';
+import dynamic from 'next/dynamic';
 import { PublicService } from '@/components/site/services-shared';
-import { FaqDialog } from '@/components/admin/faqs-admin';
-import { ScheduleAdmin } from '@/components/admin/schedule-admin';
-import { ServiceDialog } from '@/components/admin/services-admin';
+const FaqDialog = dynamic(() => import('@/components/admin/faqs-admin').then((m) => m.FaqDialog), { ssr: false });
+const ScheduleAdmin = dynamic(() => import('@/components/admin/schedule-admin').then((m) => m.ScheduleAdmin), { ssr: false });
+const ServiceDialog = dynamic(() => import('@/components/admin/services-admin').then((m) => m.ServiceDialog), { ssr: false });
 import { dayInfo, dayName, fmtDay, fmtTime, readSchedule, ymd } from '@/lib/one-stop-schedule';
 import { ProIcon, IconTile, InlineIcon } from '@/components/site/pro-icon';
 

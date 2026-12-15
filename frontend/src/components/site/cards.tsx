@@ -44,7 +44,7 @@ export function Thumb({ src, className = '', alt = '' }: { src?: string | null; 
   if (src) {
     // a picture is shown whole on a plain background (never cropped); only round avatars fill their circle
     const round = /\brounded-full\b/.test(className);
-    return <img src={fileUrl(src)} alt={alt} loading="lazy" className={`${round ? 'object-cover' : 'object-contain bg-gray-100'} ${className}`} />;
+    return <img src={fileUrl(src, 480)} srcSet={fileSrcSet(src)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px" alt={alt} loading="lazy" decoding="async" className={`${round ? 'object-cover' : 'object-contain bg-gray-100'} ${className}`} />;
   }
   return <div className={`flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-primary/50 ${className}`} aria-hidden><NewsGlyph className="h-10 w-10" /></div>;
 }

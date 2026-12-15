@@ -7,8 +7,9 @@ import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
 import { Center } from '@/components/ui/ui';
 import { CardGridSkeleton } from '@/components/ui/skeletons';
-import { BoardMemberDialog } from '@/components/admin/board-admin';
+import dynamic from 'next/dynamic';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
+const BoardMemberDialog = dynamic(() => import('@/components/admin/board-admin').then((m) => m.BoardMemberDialog), { ssr: false });
 import { useMemberRoles } from '@/lib/member-roles';
 
 interface Member { id: number; position: string; name: string; termLabel: string; photoUrl: string | null }

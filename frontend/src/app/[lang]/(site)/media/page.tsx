@@ -12,10 +12,13 @@ import { useSite } from '@/components/site/site-context';
 import { AllNews } from '@/components/site/news-all';
 import { VideoNewsTab } from '@/components/site/video-news-tab';
 import { newsCategoryKeyOf } from '@/lib/news-categories';
-import { NewsFormDialog } from '@/components/admin/news-form';
-import { DocumentDialog, EMPTY_DRAFT } from '@/components/admin/document-dialog';
-import { OccasionDialog } from '@/components/admin/occasions-admin';
+import dynamic from 'next/dynamic';
+import type { Draft } from '@/components/admin/document-dialog';
 import { MoreLink } from '@/components/site/more-link';
+const NewsFormDialog = dynamic(() => import('@/components/admin/news-form').then((m) => m.NewsFormDialog), { ssr: false });
+const DocumentDialog = dynamic(() => import('@/components/admin/document-dialog').then((m) => m.DocumentDialog), { ssr: false });
+const OccasionDialog = dynamic(() => import('@/components/admin/occasions-admin').then((m) => m.OccasionDialog), { ssr: false });
+const PRESS_DRAFT: Draft = { kind: 'press', subtype: '', docNumber: '', titleAr: '', titleEn: '', summaryAr: '', summaryEn: '', issuerAr: '', issuerEn: '', docDate: '', isActive: true, fileUrl: null, images: [], imageUrls: [] };
 
 const TABS = ['news', 'video', 'press', 'kit'] as const;
 type Tab = (typeof TABS)[number];
@@ -209,7 +212,7 @@ function ManageBar({ onChanged }: { onChanged: () => void }) {
         ? <Link key={x.key} href={href(x.to)} className={chip}>{x.label}</Link>
         : <button key={x.key} type="button" onClick={x.onClick} className={chip}>{x.label}</button>)}
       {dialog === 'news' && <NewsFormDialog category={catKey} onClose={() => setDialog(null)} />}
-      {dialog === 'statement' && <DocumentDialog draft={{ ...EMPTY_DRAFT, kind: 'press' }} lockKind onClose={() => setDialog(null)} onSaved={done} />}
+      {dialog === 'statement' && <DocumentDialog draft={PRESS_DRAFT} lockKind onClose={() => setDialog(null)} onSaved={done} />}
       {dialog === 'occasion' && <OccasionDialog onClose={() => setDialog(null)} onSaved={done} />}
     </div>
   );

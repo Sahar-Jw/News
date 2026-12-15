@@ -14,13 +14,14 @@ import { COURSE_KINDS, PublicCourse, courseFacts } from '@/components/site/train
 import { IconTile, InlineIcon } from '@/components/site/pro-icon';
 import { useConfirm } from '@/components/ui/confirm';
 import { useToast } from '@/components/ui/toast';
-import { NewsFormDialog } from '@/components/admin/news-form';
+import dynamic from 'next/dynamic';
 import { newsCategoryLabel } from '@/lib/news-categories';
 import { useNewsSaved } from '@/lib/news-events';
 import { ManageBtn, ManageLink, PageManageBar } from '@/components/site/page-manage-bar';
-import { CoursesAdmin } from '@/components/admin/courses-admin';
-import { TrainersAdmin } from '@/components/admin/trainers-admin';
 import { MoreLink } from '@/components/site/more-link';
+const NewsFormDialog = dynamic(() => import('@/components/admin/news-form').then((m) => m.NewsFormDialog), { ssr: false });
+const CoursesAdmin = dynamic(() => import('@/components/admin/courses-admin').then((m) => m.CoursesAdmin), { ssr: false });
+const TrainersAdmin = dynamic(() => import('@/components/admin/trainers-admin').then((m) => m.TrainersAdmin), { ssr: false });
 
 type Tab = 'current' | 'archive' | 'news';
 interface Paged<T> { data: T[]; meta: { totalPages: number; total: number } }

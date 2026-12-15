@@ -7,8 +7,9 @@ import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
 import { Center } from '@/components/ui/ui';
 import { CardGridSkeleton } from '@/components/ui/skeletons';
-import { CommitteeDialog } from '@/components/admin/committees-admin';
+import dynamic from 'next/dynamic';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
+const CommitteeDialog = dynamic(() => import('@/components/admin/committees-admin').then((m) => m.CommitteeDialog), { ssr: false });
 import { CategoryNews } from '@/components/site/category-news';
 
 type Group = 'specialized' | 'sectoral';

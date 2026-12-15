@@ -10,10 +10,11 @@ import { ListSkeleton } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { ConfirmDelete, ItemActions, ManageBtn, ManageLink, PageManageBar } from '@/components/site/page-manage-bar';
 import { Pager } from '@/components/site/pager';
+import dynamic from 'next/dynamic';
 import { KIND_ICON, PublicService, SERVICE_KINDS } from '@/components/site/services-shared';
-import { FaqDialog } from '@/components/admin/faqs-admin';
-import { ServiceDialog } from '@/components/admin/services-admin';
 import { ProIcon, IconTile, InlineIcon } from '@/components/site/pro-icon';
+const FaqDialog = dynamic(() => import('@/components/admin/faqs-admin').then((m) => m.FaqDialog), { ssr: false });
+const ServiceDialog = dynamic(() => import('@/components/admin/services-admin').then((m) => m.ServiceDialog), { ssr: false });
 
 interface Page { isOpen: boolean; conditions: string; documents: string; fees: string; steps: string[] }
 interface Faq { id: number; question: string; answer: string }

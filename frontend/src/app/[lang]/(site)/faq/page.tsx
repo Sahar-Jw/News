@@ -6,8 +6,9 @@ import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
 import { Center } from '@/components/ui/ui';
 import { FaqSkeleton } from '@/components/ui/skeletons';
+import dynamic from 'next/dynamic';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
-import { FaqDialog } from '@/components/admin/faqs-admin';
+const FaqDialog = dynamic(() => import('@/components/admin/faqs-admin').then((m) => m.FaqDialog), { ssr: false });
 
 interface Faq { id: number; scope: string; question: string; answer: string }
 
