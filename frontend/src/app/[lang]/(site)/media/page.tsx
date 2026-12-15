@@ -6,8 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { api, downloadUrl, fileUrl, withDownload } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate } from '@/lib/utils';
-import { Center } from '@/components/ui/ui';
-import { CardGridSkeleton, ListSkeleton } from '@/components/ui/skeletons';
+import { Center, Spinner } from '@/components/ui/ui';
 import { useSite } from '@/components/site/site-context';
 import { AllNews } from '@/components/site/news-all';
 import { VideoNewsTab } from '@/components/site/video-news-tab';
@@ -35,7 +34,7 @@ function DocsTab({ kind, rev = 0 }: { kind: 'press' | 'mediakit'; rev?: number }
     setRes(null);
     api<Paged<Doc>>('/public/documents', { params: { lang, kind, limit: 50 } }).then(setRes).catch(() => setRes({ data: [], meta: { totalPages: 1 } }));
   }, [lang, kind, rev]);
-  if (!res) return <ListSkeleton />;
+  if (!res) return <Center><Spinner /></Center>;
   if (!res.data.length) return <Center>{t('md.empty')}</Center>;
   return (
     <>
@@ -271,5 +270,5 @@ function MediaCenter() {
 }
 
 export default function MediaPage() {
-  return <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8"><CardGridSkeleton /></div>}><MediaCenter /></Suspense>;
+  return <Suspense fallback={<Center><Spinner /></Center>}><MediaCenter /></Suspense>;
 }

@@ -5,8 +5,7 @@ import { api, fileUrl, onSiteChange } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
-import { Center } from '@/components/ui/ui';
-import { CardGridSkeleton } from '@/components/ui/skeletons';
+import { Center, Spinner } from '@/components/ui/ui';
 import dynamic from 'next/dynamic';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
 const CommitteeDialog = dynamic(() => import('@/components/admin/committees-admin').then((m) => m.CommitteeDialog), { ssr: false });
@@ -105,7 +104,7 @@ export default function CommitteesPage() {
       </div>
       {dialog && <CommitteeDialog key={dialog.id ?? 'new'} id={dialog.id} group={group} onClose={() => setDialog(null)} onChanged={() => load(true)} />}
       {ask && <ConfirmDelete busy={busy} onConfirm={remove} onClose={() => setAsk(null)} />}
-      {!all ? <CardGridSkeleton /> : items.length === 0 ? <Center>{inGroup.length === 0 ? t('cm.tabEmpty') : t('cm.empty')}</Center> : (
+      {!all ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{inGroup.length === 0 ? t('cm.tabEmpty') : t('cm.empty')}</Center> : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((c) => (
             <div key={c.id} className="flex flex-col gap-2">

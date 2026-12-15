@@ -4,8 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { Button, Center, inputCls } from '@/components/ui/ui';
-import { ListSkeleton } from '@/components/ui/skeletons';
+import { Button, Center, Spinner, inputCls } from '@/components/ui/ui';
 import { Card, NewsCard, Thumb } from '@/components/site/cards';
 import { CourseRegister } from '@/components/site/course-register';
 import { Pager } from '@/components/site/pager';
@@ -148,14 +147,14 @@ export default function TrainingPage() {
       {adding && <NewsFormDialog category="training" onClose={() => setAdding(false)} />}
 
       {tab === 'news' ? (
-        !news ? <ListSkeleton /> : news.data.length === 0 ? <Center>{t('tr.noNews')}</Center> : (
+        !news ? <Center><Spinner /></Center> : news.data.length === 0 ? <Center>{t('tr.noNews')}</Center> : (
           <>
             <div className="grid gap-5 lg:grid-cols-2">{news.data.slice((page - 1) * NEWS_PER_PAGE, page * NEWS_PER_PAGE).map((n) => <NewsCard key={n.id} n={n} />)}</div>
             <Pager page={page} totalPages={news.meta.totalPages} onPage={setPage} className="mt-2" />
             <div className="text-center"><MoreLink href={href(`/media?topics=${encodeURIComponent(newsTopic)}`)}>{t('tr.moreNews')}</MoreLink></div>
           </>
         )
-      ) : !data ? <ListSkeleton /> : data.data.length === 0 ? <Center>{t(tab === 'current' ? 'tr.noCurrent' : 'tr.noArchive')}</Center> : (
+      ) : !data ? <Center><Spinner /></Center> : data.data.length === 0 ? <Center>{t(tab === 'current' ? 'tr.noCurrent' : 'tr.noArchive')}</Center> : (
         <>
           <div className="space-y-4">
             {data.data.map((c) => {

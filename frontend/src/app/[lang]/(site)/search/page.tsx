@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { fmtDay } from '@/lib/utils';
-import { Center } from '@/components/ui/ui';
-import { ListSkeleton } from '@/components/ui/skeletons';
+import { Center, Spinner } from '@/components/ui/ui';
 import { Card, NewsCard } from '@/components/site/cards';
 import { Pager } from '@/components/site/pager';
 
@@ -74,7 +73,7 @@ function Results() {
           {GROUPS.filter(([g]) => !site || (site.counts[g] ?? 0) > 0 || group === g).map(([g, a, e]) => chip(g, ar ? a : e, site?.counts[g]))}
         </div>
       )}
-      {err ? <Center>{err}</Center> : loading ? <ListSkeleton /> : total === 0 ? <Center>{ar ? 'لا توجد نتائج مطابقة' : 'No matching results'}</Center> : (
+      {err ? <Center>{err}</Center> : loading ? <Center><Spinner /></Center> : total === 0 ? <Center>{ar ? 'لا توجد نتائج مطابقة' : 'No matching results'}</Center> : (
         <div className="space-y-8">
           {showNews && news && news.data.length > 0 && (
             <section>
@@ -107,5 +106,5 @@ function Results() {
 }
 
 export default function SearchPage() {
-  return <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8"><ListSkeleton /></div>}><Results /></Suspense>;
+  return <Suspense fallback={<Center><Spinner /></Center>}><Results /></Suspense>;
 }

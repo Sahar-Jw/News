@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { DetailSkeleton, ListSkeleton } from '@/components/ui/skeletons';
+import { Center, Spinner } from '@/components/ui/ui';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import { NotFoundContent } from '@/components/site/not-found-content';
 import { DynamicForm, PublicForm } from '@/components/site/dynamic-form';
@@ -17,7 +17,7 @@ function One({ slug }: { slug: string }) {
   const [state, setState] = useState<'load' | 'ok' | '404'>('load');
   useCrumbTitle(f ? (lang === 'en' && f.titleEn) || f.titleAr : undefined);
   useEffect(() => { api<PublicForm>(`/public/forms/${encodeURIComponent(slug)}`).then((d) => { setF(d); setState('ok'); }).catch(() => setState('404')); }, [slug]);
-  if (state === 'load') return <DetailSkeleton />;
+  if (state === 'load') return <Center><Spinner /></Center>;
   if (state === '404' || !f) return <NotFoundContent lang={lang} />;
   const desc = (lang === 'en' && f.descriptionEn) || f.descriptionAr;
   return (
@@ -33,7 +33,7 @@ function List() {
   const { lang, href } = useI18n();
   const [items, setItems] = useState<Item[] | null>(null);
   useEffect(() => { api<Item[]>('/public/forms', { params: { lang } }).then(setItems).catch(() => setItems([])); }, [lang]);
-  if (!items) return <div className="mx-auto max-w-3xl"><ListSkeleton count={4} /></div>;
+  if (!items) return <Center><Spinner /></Center>;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-extrabold text-secondary">{lang === 'en' ? 'Forms & requests' : 'النماذج والطلبات'}</h1>
@@ -58,5 +58,5 @@ function Router() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<DetailSkeleton />}><Router /></Suspense>;
+  return <Suspense fallback={<Center><Spinner /></Center>}><Router /></Suspense>;
 }

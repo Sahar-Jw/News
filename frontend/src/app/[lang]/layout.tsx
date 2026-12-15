@@ -30,7 +30,7 @@ export default async function LangLayout({ children, params }: { children: React
         <script src="/runtime-config.js" />
         {/* applies the last saved brand colours before the first paint, so the default colours never flash */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        {/* choose open vs refresh synchronously, before any page content can paint */}
+        {/* plays the opening animation once per session on first visit */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
       <body>
@@ -39,7 +39,6 @@ export default async function LangLayout({ children, params }: { children: React
           <AuthProvider>
             <ToastProvider>
               <ConfirmProvider>
-              {/* opening animation with the configured site logo */}
               <IntroSplash />
               {children}
               <UploadProgress />

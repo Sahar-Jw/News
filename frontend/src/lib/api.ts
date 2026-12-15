@@ -359,14 +359,16 @@ async function withEditorImages(opts: ApiOpts): Promise<ApiOpts> {
 /** GET: public reads of an anonymous visitor go through the short memory cache above; everything else is asked every time. */
 function readPublic<T>(path: string, opts: ApiOpts): Promise<T> {
   if (typeof window === 'undefined' || !path.startsWith('/public/') || opts.fresh) return request<T>(path, opts);
-  if (sessionHint.has() && !SHARED_PUBLIC_PATHS.has(path)) return request<T>(path, opts);
-  const key = `${currentLang()}|${path}${qs(opts.params)}`;
-  const hit = readCache.get(key);
-  if (hit && Date.now() - hit.at < READ_TTL_MS) return Promise.resolve(clone(hit.data as T));
+  const canCache = !sessionHint.has() || SHARED_PUBLIC_PATHS.has(path);
+  const key = `${sessionHint.has() ? 'u' : 'a'}|${currentLang()}|${path}${qs(opts.params)}`;
+  if (canCache) {
+    const hit = readCache.get(key);
+    if (hit && Date.now() - hit.at < READ_TTL_MS) return Promise.resolve(clone(hit.data as T));
+  }
   const running = readInflight.get(key);
   if (running) return (running as Promise<T>).then(clone);
   const p = request<T>(path, opts).then((data) => {
-    if (readInflight.get(key) === p) { // not cleared by a change while it was on its way
+    if (canCache && readInflight.get(key) === p) { // not cleared by a change while it was on its way
       if (readCache.size >= MAX_CACHED_READS) readCache.delete(readCache.keys().next().value as string);
       readCache.set(key, { at: Date.now(), data });
     }

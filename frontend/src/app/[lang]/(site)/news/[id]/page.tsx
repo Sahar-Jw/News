@@ -7,8 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { SECTIONS, fmtDate, fmtNum, newsPerm } from '@/lib/utils';
-import { Button, Center, Stars } from '@/components/ui/ui';
-import { DetailSkeleton } from '@/components/ui/skeletons';
+import { Button, Center, Spinner, Stars } from '@/components/ui/ui';
 import { Card, NewsCard, ShareRow } from '@/components/site/cards';
 import { ImageSlider } from '@/components/site/image-slider';
 import { ReadingProgress } from '@/components/site/motion';
@@ -43,7 +42,7 @@ function View() {
     return () => { alive = false; };
   }, [id, attempt]);
 
-  if (state === 'load') return <DetailSkeleton />;
+  if (state === 'load') return <Center><Spinner /></Center>;
   if (state === 'error') return (
     <Center><div className="space-y-3 text-center"><p className="text-gray-600">{lang === 'ar' ? 'تعذّر تحميل الخبر الآن.' : 'The news could not be loaded right now.'}</p><Button type="button" onClick={() => setAttempt((a) => a + 1)}>{lang === 'ar' ? 'إعادة المحاولة' : 'Try again'}</Button></div></Center>
   );
@@ -119,5 +118,5 @@ function View() {
 }
 
 export default function NewsViewPage() {
-  return <Suspense fallback={<DetailSkeleton />}><View /></Suspense>;
+  return <Suspense fallback={<Center><Spinner /></Center>}><View /></Suspense>;
 }

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, readSnap, writeSnap } from '@/lib/api';
 import { NAV_GROUPS } from '@/lib/nav';
 
 export interface PublicNavGroup {
@@ -27,9 +27,11 @@ export function useNavGroups(lang: string, t: (k: string) => string): PublicNavG
   const [groups, setGroups] = useState<PublicNavGroup[] | null>(() => cache[lang] ?? null);
   useEffect(() => {
     let off = false;
-    api<PublicNavGroup[]>('/public/nav', { params: { lang }, cache: 'no-store' })
-      .then((r) => { cache[lang] = r; if (!off) setGroups(r); })
-      .catch(() => { if (!off) setGroups(cache[lang] ?? builtIn(t)); });
+    const snap = cache[lang] ?? readSnap<PublicNavGroup[]>(`nav:${lang}`);
+    if (snap) setGroups(snap);
+    api<PublicNavGroup[]>('/public/nav', { params: { lang } })
+      .then((r) => { cache[lang] = r; writeSnap(`nav:${lang}`, r); if (!off) setGroups(r); })
+      .catch(() => { if (!off) setGroups(snap ?? builtIn(t)); });
     return () => { off = true; };
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return groups;

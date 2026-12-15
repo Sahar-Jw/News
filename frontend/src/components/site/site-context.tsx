@@ -59,6 +59,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const alive = useRef(true);
+  const lastLoadAt = useRef(0);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const applyAll = useCallback((st: Settings | null, cats: Categories | null) => {
@@ -75,6 +76,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, [lang]);
 
   const load = useCallback(() => {
+    lastLoadAt.current = Date.now();
     return Promise.all([
       api<Settings>('/public/settings').catch(() => null),
       api<Categories>('/public/categories', { params: { lang } }).catch(() => null),
@@ -91,15 +93,16 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     void load();
   }, [lang, applyAll, load]);
 
-  // live updates: after any admin change (this tab or another one) and whenever the tab comes back into view
+  // live updates: after any admin change (this tab or another one) and on focus only if stale (>60s)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => void load(), 150); };
-    const onVisible = () => { if (document.visibilityState === 'visible') soon(); };
+    const ifStale = () => { if (Date.now() - lastLoadAt.current > 60_000) soon(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') ifStale(); };
     const off = onSiteChange(soon);
-    window.addEventListener('focus', soon);
+    window.addEventListener('focus', ifStale);
     document.addEventListener('visibilitychange', onVisible);
-    return () => { clearTimeout(timer); off(); window.removeEventListener('focus', soon); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { clearTimeout(timer); off(); window.removeEventListener('focus', ifStale); document.removeEventListener('visibilitychange', onVisible); };
   }, [load]);
 
   const s = (cat: string, key: string) => settings[cat]?.[key] ?? null;

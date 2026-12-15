@@ -17,5 +17,5 @@ function Loader({ label, className, delay = 0 }: { label?: string; className: st
 
 /** Inline loader for page content that is waiting for data. */
 export function PageLoader({ label }: { label?: string }) {
-  return <Loader label={label} className="min-h-[50vh] w-full" delay={400} />;
+  return <Loader label={label} className="min-h-[50vh] w-full" delay={0} />;
 }

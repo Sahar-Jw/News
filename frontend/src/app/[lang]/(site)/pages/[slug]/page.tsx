@@ -7,7 +7,7 @@ import { api, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { hubUrl } from '@/lib/hubs-meta';
 import { useI18n } from '@/lib/i18n';
-import { DetailSkeleton } from '@/components/ui/skeletons';
+import { Center, Spinner } from '@/components/ui/ui';
 import { NotFoundContent } from '@/components/site/not-found-content';
 
 interface PageData { id: number; slug: string; title: string; body: string; sideText?: string; sideImage?: string | null }
@@ -48,7 +48,7 @@ function View() {
     api<PageData>(`/public/pages/${encodeURIComponent(slug)}`, { params: { lang } }).then((d) => { setP(d); setState('ok'); }).catch(() => setState('404'));
   }, [slug, lang]);
 
-  if (state === 'load') return <DetailSkeleton />;
+  if (state === 'load') return <Center><Spinner /></Center>;
   if (state === '404' || !p) return <NotFoundContent lang={lang} />;
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -73,5 +73,5 @@ function View() {
 }
 
 export default function PageViewPage() {
-  return <Suspense fallback={<DetailSkeleton />}><View /></Suspense>;
+  return <Suspense fallback={<Center><Spinner /></Center>}><View /></Suspense>;
 }

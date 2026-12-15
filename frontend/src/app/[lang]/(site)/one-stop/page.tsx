@@ -6,8 +6,7 @@ import { api, onSiteChange } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { paginate } from '@/lib/list';
-import { Button, Center, Modal, inputCls } from '@/components/ui/ui';
-import { CardGridSkeleton, ListSkeleton } from '@/components/ui/skeletons';
+import { Button, Center, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { Thumb } from '@/components/site/cards';
 import { ContactIcon } from '@/components/site/icons';
@@ -157,7 +156,7 @@ function ServicesTab({ items, tools, onPageChange }: { items: PublicService[] | 
         </div>
       )}
 
-      {!items ? <CardGridSkeleton /> : items.length === 0 ? <Center>{t('os.noServices')}</Center> : shown.length === 0 ? <Center>{t('os.empty')}</Center> : (
+      {!items ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{t('os.noServices')}</Center> : shown.length === 0 ? <Center>{t('os.empty')}</Center> : (
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {pg.rows.map((x) => (
@@ -191,7 +190,7 @@ function FeesTab({ items, onPageChange }: { items: PublicService[] | null; onPag
   const pg = paginate(items ?? [], page, FEES_PER_PAGE);
   return (
     <Panel title={t('os.feesTitle')}>
-      {!items ? <ListSkeleton count={4} /> : items.length === 0 ? <p className="text-sm text-gray-500">{t('os.empty')}</p> : (
+      {!items ? <Center><Spinner /></Center> : items.length === 0 ? <p className="text-sm text-gray-500">{t('os.empty')}</p> : (
         <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[34rem] text-start text-sm">
@@ -403,5 +402,5 @@ function OneStop() {
 }
 
 export default function OneStopPage() {
-  return <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8"><CardGridSkeleton /></div>}><OneStop /></Suspense>;
+  return <Suspense fallback={<Center><Spinner /></Center>}><OneStop /></Suspense>;
 }

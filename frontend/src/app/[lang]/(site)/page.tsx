@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, onSiteChange, readSnap, writeSnap } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Center } from '@/components/ui/ui';
-import { HomeSkeleton } from '@/components/ui/skeletons';
+import { PageLoader } from '@/components/ui/page-loader';
 import { Card } from '@/components/site/cards';
 import { AboutRow, AgendaSection, WomenCommitteeSection, BreakingTicker, Company, Experts, FeaturedCarousel, GallerySection, HeroSlider, MedicalExpoRow, Partners, RegularNews, SectionWrap, ServicesGrid, ShortcutsGrid, StatsRow, SubscribeSection, TeamSlider, Testimonials } from '@/components/site/home-sections';
 import { AdMiddle } from '@/components/site/ad-slot';
@@ -24,9 +24,11 @@ export default function HomePage() {
   const [err, setErr] = useState('');
 
   const jumped = useRef(false);
+  const lastLoadAt = useRef(0);
 
   const load = useCallback((silent: boolean) => {
     if (!silent) setHome(null);
+    lastLoadAt.current = Date.now();
     return api<Home>('/public/home', { params: { lang } })
       .then((h) => { setHome(h); setErr(''); writeSnap(`home:${lang}`, h); })
       .catch((e) => { if (!silent) setErr(e.message); }); // a failed background refresh keeps what is on screen
@@ -39,13 +41,14 @@ export default function HomePage() {
     else void load(false);
   }, [lang, load]);
 
-  // live updates: after an admin change (this tab or another) and when the tab regains focus, reload quietly (no spinner)
+  // live updates: after an admin change (this tab or another) and on focus only if stale (>60s)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => void load(true), 250); };
+    const ifStale = () => { if (Date.now() - lastLoadAt.current > 60_000) soon(); };
     const off = onSiteChange(soon);
-    window.addEventListener('focus', soon);
-    return () => { clearTimeout(timer); off(); window.removeEventListener('focus', soon); };
+    window.addEventListener('focus', ifStale);
+    return () => { clearTimeout(timer); off(); window.removeEventListener('focus', ifStale); };
   }, [load]);
 
   // jump to #sec-x once, after the async content has rendered (not again on every background refresh)
@@ -57,7 +60,7 @@ export default function HomePage() {
   }, [home]);
 
   if (err) return <Center>{err}</Center>;
-  if (!home) return <HomeSkeleton />;
+  if (!home) return <PageLoader label={t('app.loadingPage')} />;
 
   const sh = settings.sections_home ?? {};
   const order = [...SECTION_ORDER_KEYS].filter((k) => sh[`${k}_visible`] !== false).sort((a, b) => (sh[`${a}_order`] ?? 99) - (sh[`${b}_order`] ?? 99));

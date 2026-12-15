@@ -5,8 +5,7 @@ import { api, fileUrl, onSiteChange } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
-import { Center } from '@/components/ui/ui';
-import { CardGridSkeleton } from '@/components/ui/skeletons';
+import { Center, Spinner } from '@/components/ui/ui';
 import dynamic from 'next/dynamic';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
 const BoardMemberDialog = dynamic(() => import('@/components/admin/board-admin').then((m) => m.BoardMemberDialog), { ssr: false });
@@ -119,7 +118,7 @@ export default function BoardPage() {
       )}
       {dialog && <BoardMemberDialog key={dialog.id ?? 'new'} id={dialog.id} onClose={() => setDialog(null)} onSaved={() => load(true)} />}
       {ask && <ConfirmDelete busy={busy} onConfirm={remove} onClose={() => setAsk(null)} />}
-      {!items ? <CardGridSkeleton /> : items.length === 0 ? <Center>{t('board.empty')}</Center> : filtered && shown.length === 0 ? <Center>{t('board.noMatch')}</Center> : (
+      {!items ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{t('board.empty')}</Center> : filtered && shown.length === 0 ? <Center>{t('board.noMatch')}</Center> : (
         <div className="space-y-10">
           {POSITIONS.map((pos) => {
             const group = shown.filter((m) => m.position === pos);
