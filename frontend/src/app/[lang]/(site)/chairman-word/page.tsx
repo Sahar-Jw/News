@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { useNewsSaved } from '@/lib/news-events';
-import { Center, Spinner } from '@/components/ui/ui';
+import { Center } from '@/components/ui/ui';
+import { ListSkeleton } from '@/components/ui/skeletons';
 import { Card, NewsCard } from '@/components/site/cards';
 import { Pager } from '@/components/site/pager';
 import { useSite } from '@/components/site/site-context';
@@ -22,7 +23,7 @@ function ChairmanWord() {
 
   useEffect(() => {
     setData(null);
-    api('/public/news', { params: { lang, chairmanWord: 'true', page, limit: 12 }, cache: 'no-store' })
+    api('/public/news', { params: { lang, chairmanWord: 'true', page, limit: 12 } })
       .then(setData)
       .catch(() => setData({ data: [], meta: { totalPages: 1, total: 0 } }));
   }, [lang, page, tick]);
@@ -37,7 +38,7 @@ function ChairmanWord() {
     <div ref={topRef} className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8">
       <h1 className="border-s-4 border-accent ps-3 text-2xl font-extrabold text-secondary">{title}</h1>
       <p className="mb-6 mt-2 ps-4 text-sm text-gray-600">{t('cw.hint')}</p>
-      {!data ? <Center><Spinner /></Center> : data.data.length === 0 ? <Center>{t('cw.empty')}</Center> : (
+      {!data ? <ListSkeleton /> : data.data.length === 0 ? <Center>{t('cw.empty')}</Center> : (
         <>
           <div className="grid gap-5 lg:grid-cols-2">{data.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
           <Pager page={page} totalPages={data.meta.totalPages} onPage={go} />
@@ -48,5 +49,5 @@ function ChairmanWord() {
 }
 
 export default function ChairmanWordPage() {
-  return <Suspense fallback={<Center><Spinner /></Center>}><ChairmanWord /></Suspense>;
+  return <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><ListSkeleton /></div>}><ChairmanWord /></Suspense>;
 }

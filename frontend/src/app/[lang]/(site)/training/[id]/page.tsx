@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { Button, Center, Spinner } from '@/components/ui/ui';
+import { Button } from '@/components/ui/ui';
+import { DetailSkeleton } from '@/components/ui/skeletons';
 import { CourseRegister } from '@/components/site/course-register';
 import { NotFoundContent } from '@/components/site/not-found-content';
 import { PublicCourse, courseFacts } from '@/components/site/training-shared';
@@ -25,10 +26,10 @@ function View() {
   useEffect(() => {
     if (!id) { setState('404'); return; }
     setState((s) => (s === 'ok' ? s : 'load'));
-    api<PublicCourse>(`/public/training/courses/${encodeURIComponent(id)}`, { params: { lang }, cache: 'no-store' }).then((r) => { setC(r); setState('ok'); }).catch(() => setState('404'));
+    api<PublicCourse>(`/public/training/courses/${encodeURIComponent(id)}`, { params: { lang } }).then((r) => { setC(r); setState('ok'); }).catch(() => setState('404'));
   }, [id, lang, reload]);
 
-  if (state === 'load') return <Center><Spinner /></Center>;
+  if (state === 'load') return <DetailSkeleton />;
   if (state === '404' || !c) return <NotFoundContent lang={lang} />;
 
   const facts = courseFacts(c, t, lang, true);
@@ -66,5 +67,5 @@ function View() {
 }
 
 export default function CourseViewPage() {
-  return <Suspense fallback={<Center><Spinner /></Center>}><View /></Suspense>;
+  return <Suspense fallback={<DetailSkeleton />}><View /></Suspense>;
 }

@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { api, downloadUrl, fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { Button, Center, Modal, Spinner } from '@/components/ui/ui';
+import { Button, Modal } from '@/components/ui/ui';
+import { DetailSkeleton } from '@/components/ui/skeletons';
 import { ContactForm } from '@/components/site/contact-form';
 import { NotFoundContent } from '@/components/site/not-found-content';
 import { PublicService } from '@/components/site/services-shared';
@@ -26,10 +27,10 @@ function View() {
   useEffect(() => {
     if (!id) { setState('404'); return; }
     setState('load');
-    api<PublicService>(`/public/services/${encodeURIComponent(id)}`, { params: { lang }, cache: 'no-store' }).then((r) => { setD(r); setState('ok'); }).catch(() => setState('404'));
+    api<PublicService>(`/public/services/${encodeURIComponent(id)}`, { params: { lang } }).then((r) => { setD(r); setState('ok'); }).catch(() => setState('404'));
   }, [id, lang]);
 
-  if (state === 'load') return <Center><Spinner /></Center>;
+  if (state === 'load') return <DetailSkeleton />;
   if (state === '404' || !d) return <NotFoundContent lang={lang} />;
 
   const facts: [string, string][] = ([
@@ -70,5 +71,5 @@ function View() {
 }
 
 export default function ServiceViewPage() {
-  return <Suspense fallback={<Center><Spinner /></Center>}><View /></Suspense>;
+  return <Suspense fallback={<DetailSkeleton />}><View /></Suspense>;
 }

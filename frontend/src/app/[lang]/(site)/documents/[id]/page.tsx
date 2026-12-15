@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { api, downloadUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate } from '@/lib/utils';
-import { Center, Spinner } from '@/components/ui/ui';
+import { DetailSkeleton } from '@/components/ui/skeletons';
 import { ImageSlider } from '@/components/site/image-slider';
 import { PdfViewer } from '@/components/site/pdf-viewer';
 import { NotFoundContent } from '@/components/site/not-found-content';
@@ -24,10 +24,10 @@ function View() {
   useEffect(() => {
     if (!id) { setState('404'); return; }
     setState('load');
-    api<Doc>(`/public/documents/${encodeURIComponent(id)}`, { params: { lang }, cache: 'no-store' }).then((r) => { setD(r); setState('ok'); }).catch(() => setState('404'));
+    api<Doc>(`/public/documents/${encodeURIComponent(id)}`, { params: { lang } }).then((r) => { setD(r); setState('ok'); }).catch(() => setState('404'));
   }, [id, lang]);
 
-  if (state === 'load') return <Center><Spinner /></Center>;
+  if (state === 'load') return <DetailSkeleton />;
   if (state === '404' || !d) return <NotFoundContent lang={lang} />;
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -51,5 +51,5 @@ function View() {
 }
 
 export default function DocumentViewPage() {
-  return <Suspense fallback={<Center><Spinner /></Center>}><View /></Suspense>;
+  return <Suspense fallback={<DetailSkeleton />}><View /></Suspense>;
 }

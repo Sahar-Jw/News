@@ -4,7 +4,8 @@ import { api, onSiteChange } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/components/ui/toast';
-import { Center, Spinner } from '@/components/ui/ui';
+import { Center } from '@/components/ui/ui';
+import { FaqSkeleton } from '@/components/ui/skeletons';
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
 import { FaqDialog } from '@/components/admin/faqs-admin';
 
@@ -26,7 +27,7 @@ export default function FaqPage() {
 
   const load = useCallback((quiet = false) => {
     if (!quiet) setItems(null);
-    api<Faq[]>('/public/faqs', { params: { lang }, cache: 'no-store' }).then(setItems).catch(() => { if (!quiet) setItems([]); });
+    api<Faq[]>('/public/faqs', { params: { lang } }).then(setItems).catch(() => { if (!quiet) setItems([]); });
   }, [lang]);
   useEffect(() => { load(); }, [load]);
   // a change made in the window below (or in another tab) shows up at once
@@ -59,7 +60,7 @@ export default function FaqPage() {
       </PageManageBar>
       {dialog && <FaqDialog key={dialog.id ?? 'new'} id={dialog.id} scope={scope !== 'all' ? scope : undefined} onClose={() => setDialog(null)} onSaved={() => load(true)} />}
       {ask && <ConfirmDelete busy={busy} onConfirm={remove} onClose={() => setAsk(null)} />}
-      {!items ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{t('faq.empty')}</Center> : (
+      {!items ? <FaqSkeleton /> : items.length === 0 ? <Center>{t('faq.empty')}</Center> : (
         <>
           {scopes.length > 1 && (
             <div className="mb-5 flex flex-wrap justify-center gap-2" role="tablist">

@@ -59,11 +59,46 @@ function announceSiteChange() {
 // instead of behind a loader. Only anonymous visitors (a signed-in person may see members-only records), only GET /public/*.
 // Everything is forgotten when anything is changed (this tab, another tab, or any write) so edits show up immediately.
 // ---------------------------------------------------------------------------------------------------------------------------
-const READ_TTL_MS = 20_000;
+const READ_TTL_MS = 60_000;
 const readCache = new Map<string, { at: number; data: unknown }>();
 const readInflight = new Map<string, Promise<unknown>>();
 const MAX_CACHED_READS = 120;
-export function clearReadCache() { readCache.clear(); readInflight.clear(); }
+const SNAP_PREFIX = 'dcc_snap:';
+const SHARED_PUBLIC_PATHS = new Set([
+  '/public/settings', '/public/categories', '/public/nav', '/public/footer',
+  '/public/ads', '/public/cities', '/public/countries', '/public/member-roles',
+  '/public/statistics', '/public/faqs',
+]);
+
+export function readSnap<T>(key: string, maxAgeMs = 5 * 60_000): T | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(SNAP_PREFIX + key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; data?: T };
+    if (!parsed || typeof parsed.at !== 'number' || Date.now() - parsed.at > maxAgeMs) return null;
+    return parsed.data ?? null;
+  } catch { return null; }
+}
+
+export function writeSnap(key: string, data: unknown) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(SNAP_PREFIX + key, JSON.stringify({ at: Date.now(), data }));
+  } catch { /* storage full or blocked */ }
+}
+
+export function clearSnaps() {
+  if (typeof window === 'undefined') return;
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(SNAP_PREFIX)) localStorage.removeItem(k);
+    }
+  } catch { /* storage blocked */ }
+}
+
+export function clearReadCache() { readCache.clear(); readInflight.clear(); clearSnaps(); }
 if (typeof window !== 'undefined') {
   // registered when this file loads, i.e. BEFORE any page registers its own listener, so a page that reloads after a change gets fresh data
   window.addEventListener(SITE_CHANGED, clearReadCache);
@@ -323,7 +358,8 @@ async function withEditorImages(opts: ApiOpts): Promise<ApiOpts> {
 
 /** GET: public reads of an anonymous visitor go through the short memory cache above; everything else is asked every time. */
 function readPublic<T>(path: string, opts: ApiOpts): Promise<T> {
-  if (typeof window === 'undefined' || !path.startsWith('/public/') || sessionHint.has() || opts.fresh) return request<T>(path, opts);
+  if (typeof window === 'undefined' || !path.startsWith('/public/') || opts.fresh) return request<T>(path, opts);
+  if (sessionHint.has() && !SHARED_PUBLIC_PATHS.has(path)) return request<T>(path, opts);
   const key = `${currentLang()}|${path}${qs(opts.params)}`;
   const hit = readCache.get(key);
   if (hit && Date.now() - hit.at < READ_TTL_MS) return Promise.resolve(clone(hit.data as T));

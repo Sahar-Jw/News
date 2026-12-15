@@ -5,7 +5,8 @@ import { api, onSiteChange } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate, fmtNum } from '@/lib/utils';
-import { Center, Spinner } from '@/components/ui/ui';
+import { Center } from '@/components/ui/ui';
+import { CardGridSkeleton } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { GalleryDialog } from '@/components/admin/gallery-admin';
 import { Thumb } from '@/components/site/cards';
@@ -100,7 +101,7 @@ export default function GalleryPage() {
           {years.map((y) => <button key={y} aria-pressed={year === String(y)} onClick={pick(() => setYear(String(y)))} className={`${chip(year === String(y))} !px-3 !py-1 !text-xs`}>{String(y)}</button>)}
         </div>
       )}
-      {!data ? <Center><Spinner /></Center> : data.data.length === 0 ? <Center>{t('pub.noGalleries')}</Center> : (
+      {!data ? <CardGridSkeleton count={8} /> : data.data.length === 0 ? <Center>{t('pub.noGalleries')}</Center> : (
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {data.data.map((g) => (

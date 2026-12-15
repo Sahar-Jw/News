@@ -21,12 +21,12 @@ import { useI18n } from '@/lib/i18n';
  * cover just fades away.
  */
 
-const WRITE_AT = 60;
-const WRITE_MS = 550; // the sweep that writes the lockup in
-const HOLD_MS = 120;
-const EXPAND_MS = 500; // the zoom
+const WRITE_AT = 30;
+const WRITE_MS = 280; // the sweep that writes the lockup in
+const HOLD_MS = 60;
+const EXPAND_MS = 260; // the zoom
 const MAX_SCALE = 45; // only used when there is no logo
-const MAX_WAIT_MS = 1200; // never keep the visitor waiting for assets longer than this
+const MAX_WAIT_MS = 450; // never keep the visitor waiting for assets longer than this
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeIn = (t: number) => t * t * t;

@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { applyUploadLimits } from '@/lib/upload-limits';
-import { api, fileUrl, onSiteChange } from '@/lib/api';
+import { api, fileUrl, onSiteChange, readSnap, writeSnap } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { applyTheme, themeReady } from '@/lib/theme';
 
@@ -61,26 +61,35 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
-  const load = useCallback(() => {
-    return Promise.all([
-      api<Settings>('/public/settings', { cache: 'no-store' }).catch(() => null),
-      api<Categories>('/public/categories', { params: { lang }, cache: 'no-store' }).catch(() => null),
-    ]).then(([st, cats]) => {
-      if (!alive.current) return;
-      if (st) {
-        setSettings(st);
-        applyUploadLimits(st.uploads);
-        applyTheme(st.appearance); // sets the colours and remembers them for the next visit's first paint
-        applyFavicon(fileUrl(st.branding?.favicon_url));
-        applyMeta(st, lang);
-      }
-      if (cats) setCategories(cats);
-      themeReady(); // also when the API did not answer: never leave the first-visit page blank
-      setReady(true);
-    });
+  const applyAll = useCallback((st: Settings | null, cats: Categories | null) => {
+    if (st) {
+      setSettings(st);
+      applyUploadLimits(st.uploads);
+      applyTheme(st.appearance); // sets the colours and remembers them for the next visit's first paint
+      applyFavicon(fileUrl(st.branding?.favicon_url));
+      applyMeta(st, lang);
+    }
+    if (cats) setCategories(cats);
+    themeReady(); // also when the API did not answer: never leave the first-visit page blank
+    setReady(true);
   }, [lang]);
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => {
+    return Promise.all([
+      api<Settings>('/public/settings').catch(() => null),
+      api<Categories>('/public/categories', { params: { lang } }).catch(() => null),
+    ]).then(([st, cats]) => {
+      if (!alive.current) return;
+      applyAll(st, cats);
+      if (st || cats) writeSnap(`site:${lang}`, { settings: st, categories: cats });
+    });
+  }, [lang, applyAll]);
+
+  useEffect(() => {
+    const snap = readSnap<{ settings: Settings | null; categories: Categories | null }>(`site:${lang}`);
+    if (snap) applyAll(snap.settings, snap.categories);
+    void load();
+  }, [lang, applyAll, load]);
 
   // live updates: after any admin change (this tab or another one) and whenever the tab comes back into view
   useEffect(() => {

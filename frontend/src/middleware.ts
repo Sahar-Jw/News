@@ -26,6 +26,11 @@ export function middleware(req: NextRequest) {
   } else if (kind === 'forms' && (last === undefined || last === '')) {
     const slug = searchParams.get('slug');
     if (slug && /^[A-Za-z0-9_-]{1,80}$/.test(slug)) target = `/${lang}/forms/${slug}/`;
+  } else if (kind === 'news' && (last === undefined || last === '')) {
+    const qs = searchParams.toString();
+    target = `/${lang}/media/${qs ? `?${qs}` : ''}`;
+  } else if (kind === 'video-news' && (last === undefined || last === '')) {
+    target = `/${lang}/media/?tab=video`;
   }
   if (!target) return NextResponse.next();
 

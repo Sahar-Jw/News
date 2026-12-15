@@ -13,6 +13,11 @@ import { clearTtlCaches } from '../utils/ttl-cache';
  *    (the TTL only covers scheduled publishing and other instances)
  *  - bounded in entries and bytes; the cached body is the final JSON the client would have received
  */
+const SHARED_PUBLIC = new RegExp(
+  '^/api/public/(' + [
+    'settings', 'categories', 'cities', 'countries', 'ads', 'nav', 'footer', 'member-roles', 'statistics', 'faqs',
+  ].join('|') + ')/?$',
+);
 const CACHEABLE = new RegExp(
   '^/api/public/(' + [
     'settings', 'news', 'categories', 'search', 'site-search', 'cities', 'countries', 'ads', 'nav', 'footer', 'member-roles', 'statistics', 'expo', 'faqs', 'get2trade', 'incubator', 'membership',
@@ -31,7 +36,7 @@ interface Entry {
   type: string;
 }
 
-export function createPublicCache(ttlMs = Number(process.env.PUBLIC_CACHE_TTL_MS ?? 15_000)) {
+export function createPublicCache(ttlMs = Number(process.env.PUBLIC_CACHE_TTL_MS ?? 120_000)) {
   const store = new Map<string, Entry>();
   const enabled = ttlMs > 0;
 
@@ -52,8 +57,9 @@ export function createPublicCache(ttlMs = Number(process.env.PUBLIC_CACHE_TTL_MS
 
     const path = req.path;
     const hasToken = !!req.headers.authorization || !!(req as any).cookies?.access_token;
-    // /api/public/news is the list; /api/public/news/:id (view counter) is deliberately not in the pattern
-    if (hasToken || !CACHEABLE.test(path)) return next();
+    // /api/public/news is the list; /api/public/news/:id (view counter) is deliberately not in the pattern.
+    // Shared shell endpoints (settings, nav, footer, categories, ...) never vary by user, so signed-in users hit cache too.
+    if (!CACHEABLE.test(path) || (hasToken && !SHARED_PUBLIC.test(path))) return next();
 
     const key = `${req.originalUrl}|${String(req.headers['x-lang'] ?? '').toLowerCase()}|${String(req.headers['accept-language'] ?? '').slice(0, 2).toLowerCase()}`;
     const hit = store.get(key);

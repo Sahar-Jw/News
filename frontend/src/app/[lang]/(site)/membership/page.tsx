@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { Button, Center, Field, Modal, Spinner, inputCls } from '@/components/ui/ui';
+import { Button, Center, Field, Modal, inputCls } from '@/components/ui/ui';
+import { ListSkeleton } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { ConfirmDelete, ItemActions, ManageBtn, ManageLink, PageManageBar } from '@/components/site/page-manage-bar';
 import { Pager } from '@/components/site/pager';
@@ -202,7 +203,7 @@ export default function ServicesPage() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('sv.search')} aria-label={t('sv.search')} className={`${inputCls} !w-auto min-w-48 flex-1`} />
       </div>
 
-      {!services ? <Center><Spinner /></Center> : filtered.length === 0 ? <Center>{t('sv.empty')}</Center> : (
+      {!services ? <ListSkeleton /> : filtered.length === 0 ? <Center>{t('sv.empty')}</Center> : (
         <>
           <ul className="grid gap-5 md:grid-cols-2">
             {shown.map((s) => (

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate } from '@/lib/utils';
-import { Center, Spinner } from '@/components/ui/ui';
+import { DetailSkeleton } from '@/components/ui/skeletons';
 import { NotFoundContent } from '@/components/site/not-found-content';
 import { useMemberRoles } from '@/lib/member-roles';
 
@@ -24,10 +24,10 @@ function View() {
   useEffect(() => {
     if (!id) { setState('404'); return; }
     setState('load');
-    api<Member>(`/public/board/${encodeURIComponent(id)}`, { params: { lang }, cache: 'no-store' }).then((r) => { setM(r); setState('ok'); }).catch(() => setState('404'));
+    api<Member>(`/public/board/${encodeURIComponent(id)}`, { params: { lang } }).then((r) => { setM(r); setState('ok'); }).catch(() => setState('404'));
   }, [id, lang]);
 
-  if (state === 'load') return <Center><Spinner /></Center>;
+  if (state === 'load') return <DetailSkeleton />;
   if (state === '404' || !m) return <NotFoundContent lang={lang} />;
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -82,5 +82,5 @@ function View() {
 }
 
 export default function BoardMemberPage() {
-  return <Suspense fallback={<Center><Spinner /></Center>}><View /></Suspense>;
+  return <Suspense fallback={<DetailSkeleton />}><View /></Suspense>;
 }

@@ -22,12 +22,14 @@ const ON_BRAND_SITE = `new RegExp(${JSON.stringify(BRANDED_PATH_SOURCE)}).test(l
  */
 export const INTRO_BOOT_SCRIPT = `(function(){var d=document.documentElement;try{
 if(${ON_BRAND_SITE})return;
+if(sessionStorage.getItem("intro_seen"))return;
 var e=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];
 var type=e?e.type:(performance.navigation?(performance.navigation.type===1?"reload":performance.navigation.type===2?"back_forward":"navigate"):"navigate");
 if(type==="reload"||type==="back_forward")return;
 var r=document.referrer;
 if(r){var u=new URL(r);if(u.origin===location.origin&&u.pathname!=="/"&&u.pathname!=="/index.html")return}
-}catch(x){}
+sessionStorage.setItem("intro_seen","1");
+}catch(x){return}
 d.setAttribute("data-intro-pending","")})();`;
 
 /** setting key -> CSS variable (+ values that count as "not customised", they keep the built-in look) */
