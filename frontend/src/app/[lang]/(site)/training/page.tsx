@@ -59,13 +59,13 @@ export default function TrainingPage() {
   // the search boxes (year / field / trainer / type) are filled from what exists in the courses of the open tab
   useEffect(() => {
     if (tab === 'news') return;
-    api<Filters>('/public/training/filters', { params: { lang, scope: tab }, cache: 'no-store' }).then(setFilters).catch(() => setFilters(null));
+    api<Filters>('/public/training/filters', { params: { lang, scope: tab } }).then(setFilters).catch(() => setFilters(null));
   }, [lang, tab, reload]);
 
   useEffect(() => {
     if (tab === 'news') return;
     setData(null);
-    api<Paged<PublicCourse>>('/public/training/courses', { params: { lang, scope: tab, page, limit: 12, q: q.trim(), year, field, trainerId, kind }, cache: 'no-store' })
+    api<Paged<PublicCourse>>('/public/training/courses', { params: { lang, scope: tab, page, limit: 12, q: q.trim(), year, field, trainerId, kind } })
       .then(setData).catch(() => setData({ data: [], meta: { totalPages: 1, total: 0 } }));
   }, [tab, lang, page, q, year, field, trainerId, kind, reload]);
 
@@ -73,8 +73,8 @@ export default function TrainingPage() {
     if (tab !== 'news') return;
     setNews(null);
     // the center's own news: everything filed under the Training Center News category, plus anything tagged with the page's topic
-    const calls = [api<Paged<Card>>('/public/news', { params: { lang, category: newsCategoryLabel('training', lang), limit: 50 }, cache: 'no-store' })];
-    if (newsTopic) calls.push(api<Paged<Card>>('/public/news', { params: { lang, topics: newsTopic, limit: 50 }, cache: 'no-store' }));
+    const calls = [api<Paged<Card>>('/public/news', { params: { lang, category: newsCategoryLabel('training', lang), limit: 50 } })];
+    if (newsTopic) calls.push(api<Paged<Card>>('/public/news', { params: { lang, topics: newsTopic, limit: 50 } }));
     Promise.all(calls.map((c) => c.catch(() => null))).then((res) => {
       const seen = new Set<number>();
       const rows = res.flatMap((r) => r?.data ?? []).filter((n) => !seen.has(n.id) && !!seen.add(n.id));

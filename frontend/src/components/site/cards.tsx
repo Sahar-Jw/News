@@ -162,13 +162,13 @@ export function NewsCard({ n }: { n: Card }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
+          <Link prefetch={false} href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" /><span className="truncate">{n.mainCategory}</span>
           </Link>
-          {n.subcategory && <Link href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className="relative z-10 max-w-full truncate rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white">{n.subcategory}</Link>}
-          {mayEdit && <Link href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 ms-auto rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
+          {n.subcategory && <Link prefetch={false} href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className="relative z-10 max-w-full truncate rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white">{n.subcategory}</Link>}
+          {mayEdit && <Link prefetch={false} href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 ms-auto rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
         </div>
-        <h3 className="line-clamp-3 text-base font-extrabold leading-[1.8] text-secondary transition group-hover:text-primary md:text-lg"><Link href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
+        <h3 className="line-clamp-3 text-base font-extrabold leading-[1.8] text-secondary transition group-hover:text-primary md:text-lg"><Link prefetch={false} href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
         {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
         {n.excerpt && <p className="line-clamp-2 text-sm leading-7 text-gray-600">{shortExcerpt(n.excerpt)}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs font-semibold text-gray-500">

@@ -91,7 +91,7 @@ const ROW = 'block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 h
 /** One link of a dropdown: a site path stays in the site (language prefix added), a full address opens as given. */
 function NavLink({ item, href }: { item: NavItem; href: (p: string) => string }) {
   if (/^https?:\/\//i.test(item.to)) return <a href={item.to} target={item.newTab ? '_blank' : undefined} rel={item.newTab ? 'noopener noreferrer' : undefined} className={ROW}>{item.label}</a>;
-  return <Link href={href(item.to)} target={item.newTab ? '_blank' : undefined} className={ROW}>{item.label}</Link>;
+  return <Link prefetch={false} href={href(item.to)} target={item.newTab ? '_blank' : undefined} className={ROW}>{item.label}</Link>;
 }
 
 /** A standalone link of the main menu: one page shown directly in the bar (same look as Home / Contact). */
@@ -101,7 +101,7 @@ function NavSingle({ item, href, pathname }: { item: NavItem; href: (p: string) 
   const on = !external && path !== '/' && pathname.replace(/\/+$/, '').replace(/^\/(ar|en)(?=\/|$)/, '') === path;
   const cls = `w-full rounded-full px-3.5 py-2 text-start text-sm font-semibold transition duration-200 hover:bg-primary/10 hover:text-primary xl:w-auto xl:whitespace-nowrap ${on ? 'bg-primary/10 text-primary ring-1 ring-primary/15' : 'text-ink/80'}`;
   if (external) return <a href={item.to} target={item.newTab ? '_blank' : undefined} rel={item.newTab ? 'noopener noreferrer' : undefined} className={cls}>{item.label}</a>;
-  return <Link href={href(item.to)} target={item.newTab ? '_blank' : undefined} className={cls}>{item.label}</Link>;
+  return <Link prefetch={false} href={href(item.to)} target={item.newTab ? '_blank' : undefined} className={cls}>{item.label}</Link>;
 }
 
 /** Hover dropdown used for the public menu groups (same look as the other nav dropdowns). */
@@ -368,7 +368,7 @@ export function Navbar() {
 
           {me && (
             <div className="flex flex-col gap-1 xl:hidden">
-              <Link href={href('/profile')} onClick={() => setMenu(false)} className="rounded-full px-3.5 py-2 text-sm font-medium text-ink/80 transition hover:bg-primary/10 hover:text-primary">{t('site.profile')}</Link>
+              <Link prefetch={false} href={href('/profile')} onClick={() => setMenu(false)} className="rounded-full px-3.5 py-2 text-sm font-medium text-ink/80 transition hover:bg-primary/10 hover:text-primary">{t('site.profile')}</Link>
               <button onClick={async () => { setMenu(false); await logout(); router.push(href('/')); }} className="w-full rounded-full px-3.5 py-2 text-start text-sm font-medium text-red-600 transition hover:bg-red-50">{t('site.logout')}</button>
             </div>
           )}
@@ -384,13 +384,13 @@ export function Navbar() {
                 }
                 panelClass="end-0 min-w-44"
               >
-                <Link href={href('/profile')} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{t('site.profile')}</Link>
+                <Link prefetch={false} href={href('/profile')} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{t('site.profile')}</Link>
                 <button onClick={async () => { await logout(); router.push(href('/')); }} className="block w-full rounded-xl px-3 py-2 text-start text-sm text-red-600 transition hover:bg-red-50">{t('site.logout')}</button>
               </Dropdown>
             </div>
           )}
 
-          <Link href={otherLangHref(pathname)} onClick={() => localStorage.setItem('lang', lang === 'ar' ? 'en' : 'ar')} title={t('site.language')} aria-label={t('site.language')} className="flex h-8 w-fit items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-gradient-to-r from-primary/10 to-primary/5 px-2.5 text-xs font-semibold text-primary shadow-sm transition hover:border-primary hover:from-primary hover:to-primary hover:text-white">
+          <Link prefetch={false} href={otherLangHref(pathname)} onClick={() => localStorage.setItem('lang', lang === 'ar' ? 'en' : 'ar')} title={t('site.language')} aria-label={t('site.language')} className="flex h-8 w-fit items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-gradient-to-r from-primary/10 to-primary/5 px-2.5 text-xs font-semibold text-primary shadow-sm transition hover:border-primary hover:from-primary hover:to-primary hover:text-white">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 7h11M10 4v3c0 5-3 8-6 10M7 11c1 2 3 4 5 5M14 19l4-10 4 10M15.5 16h5" />
             </svg>
@@ -439,7 +439,7 @@ function FootTitle({ children }: { children: React.ReactNode }) {
 /** One link of the footer: a site path stays in the site (language prefix added), a full address opens as given. */
 function FootLink({ item, href }: { item: FooterLinkItem; href: (p: string) => string }) {
   if (/^https?:\/\//i.test(item.url)) return <a href={item.url} target={item.newTab ? '_blank' : undefined} rel={item.newTab ? 'noopener noreferrer' : undefined} className={FOOT_LINK}>{item.title}</a>;
-  return <Link href={href(item.url)} target={item.newTab ? '_blank' : undefined} className={FOOT_LINK}>{item.title}</Link>;
+  return <Link prefetch={false} href={href(item.url)} target={item.newTab ? '_blank' : undefined} className={FOOT_LINK}>{item.title}</Link>;
 }
 
 /**

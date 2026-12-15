@@ -379,7 +379,10 @@ function readPublic<T>(path: string, opts: ApiOpts): Promise<T> {
 }
 
 async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
-  const headers: Record<string, string> = { 'X-Lang': currentLang() };
+  const method = (opts.method ?? 'GET').toUpperCase();
+  // Sending X-Lang on cross-origin GETs triggers a CORS OPTIONS preflight before every request; pass ?lang= on GET instead.
+  const headers: Record<string, string> = method === 'GET' ? {} : { 'X-Lang': currentLang() };
+  const params = method === 'GET' && opts.params?.lang == null ? { ...opts.params, lang: currentLang() } : opts.params;
   if (opts._key) headers['Idempotency-Key'] = opts._key;
   let body: BodyInit | undefined;
   if (opts.form || opts.body !== undefined) opts = await withEditorImages(opts); // before the loader / timers: uploading the pictures of a text is part of the save
@@ -390,7 +393,7 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const url = API_URL + path + qs(opts.params);
+    const url = API_URL + path + qs(params);
     const bytes = opts.form ? filesSize(opts.form) : 0;
     // a connection that went silent ends after a while instead of leaving the button disabled for ever
     const ctrl = new AbortController();

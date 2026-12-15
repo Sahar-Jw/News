@@ -98,7 +98,7 @@ export function AgendaSection({ code, title }: { code: string; title: string }) 
         <ul className="grid gap-3 md:grid-cols-2">
           {items.map((o) => (
             <li key={o.id}>
-              <Link href={href(`/occasions/${o.id}`)} className="group flex items-center gap-4 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent">
+              <Link prefetch={false} href={href(`/occasions/${o.id}`)} className="group flex items-center gap-4 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent">
                 <Thumb src={o.images[0]} alt="" className="h-16 w-24 shrink-0 rounded-xl" />
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold text-primary">{fmtDay(lang, o.date)}</span>
@@ -255,7 +255,7 @@ export function GallerySection({ code, title }: { code: string; title: string })
     <SectionWrap code={code} title={title} action={<MoreLink href={href('/gallery')}>{t('home.allPhotos')}</MoreLink>}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {items.map((g) => (
-          <Link key={g.id} href={href(`/gallery/${g.id}`)} className="group relative block overflow-hidden rounded-2xl ring-1 ring-line transition hover:ring-accent">
+          <Link prefetch={false} key={g.id} href={href(`/gallery/${g.id}`)} className="group relative block overflow-hidden rounded-2xl ring-1 ring-line transition hover:ring-accent">
             <Thumb src={g.thumb} alt={g.title} className="h-32 w-full md:h-36" />
             {g.kind === 'video' && (
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -549,7 +549,7 @@ export function ServicesGrid({ items }: { items: Card[] }) {
   return (
     <Stagger className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((x) => (
-        <Link key={x.id} href={href(`/news/${x.id}`)} className="group block rounded-2xl bg-white p-7 text-center shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+        <Link prefetch={false} key={x.id} href={href(`/news/${x.id}`)} className="group block rounded-2xl bg-white p-7 text-center shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift">
           {x.images[0] ? (
             <img src={fileUrl(x.images[0], 160)} loading="lazy" decoding="async" alt="" className="mx-auto mb-5 h-16 w-16 object-contain" />
           ) : (
@@ -602,7 +602,7 @@ export function Experts({ items }: { items: Card[] }) {
   return (
     <Stagger className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((x) => (
-        <Link key={x.id} href={href(`/news/${x.id}`)} className="group block overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+        <Link prefetch={false} key={x.id} href={href(`/news/${x.id}`)} className="group block overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift">
           <div className="h-52 w-full overflow-hidden">
             {x.images[0] ? <Thumb src={x.images[0]} className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105" alt={x.title} /> : <DefaultAvatar className="h-full w-full" />}
           </div>
