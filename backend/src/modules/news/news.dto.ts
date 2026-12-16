@@ -3,6 +3,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsI
 import { Language, NewsStatus, SPECIAL_CATEGORY_CODES, Visibility } from '../../common/constants';
 import { AdminListQueryDto, PublicListQueryDto } from '../../common/dto/list-query.dto';
 import { NEWS_CATEGORY_KEYS } from '../../common/news-categories';
+import { COVER_LAYOUTS } from '../../common/utils/cover';
 
 /** multipart/form-data sends everything as strings, so booleans/arrays need explicit parsing. */
 const toBool = () =>
@@ -53,6 +54,10 @@ export class CreateNewsDto {
   /** Defaults to Arabic when omitted. */
   @IsOptional() @IsIn(Object.values(Language)) language?: Language;
   @IsOptional() @IsIn(Object.values(Visibility)) visibility?: Visibility;
+  /** The picture chosen as the cover: "new:<n>" = the n-th uploaded file. Empty = the first picture. */
+  @IsOptional() @emptyToNull() @IsString() @MaxLength(500) thumbnail?: string | null;
+  /** Card style of the cover (measured by the form). Empty = not given. */
+  @IsOptional() @emptyToNull() @IsIn(COVER_LAYOUTS) thumbnailLayout?: string | null;
 }
 
 /** All fields optional on update; language stays optional too. */
@@ -74,6 +79,10 @@ export class UpdateNewsDto {
   @IsOptional() @IsIn(Object.values(NewsStatus)) status?: NewsStatus;
   @IsOptional() @IsIn(Object.values(Language)) language?: Language;
   @IsOptional() @IsIn(Object.values(Visibility)) visibility?: Visibility;
+  /** The picture chosen as the cover: a kept path or "new:<n>". Empty = the first picture. Undefined = leave the order alone. */
+  @IsOptional() @emptyToNull() @IsString() @MaxLength(500) thumbnail?: string | null;
+  /** Card style of the cover (measured by the form). Undefined = keep (while the cover is the same picture). */
+  @IsOptional() @emptyToNull() @IsIn(COVER_LAYOUTS) thumbnailLayout?: string | null;
   /** Existing image paths to keep; anything not listed is removed (undefined = keep all). */
   @IsOptional() @toList() @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
   /** Existing PDF paths to keep; anything not listed is removed (undefined = keep all). */

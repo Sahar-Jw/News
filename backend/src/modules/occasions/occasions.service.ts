@@ -7,6 +7,7 @@ import { CC, RESERVED_CATEGORY_CODES } from '../../common/content-categories';
 import { AuthUser } from '../../common/types';
 import { adminPage, paged, publicPage } from '../../common/utils/pagination';
 import { isYmd, todayYmd } from '../../common/utils/dates';
+import { asCoverLayout, coverFirst, pickCover } from '../../common/utils/cover';
 import { escapeLike } from '../../common/utils/text';
 import { parseYoutubeId, youtubeWatchUrl } from '../../common/utils/youtube';
 import { AuditService } from '../audit/audit.service';
@@ -111,6 +112,7 @@ export class OccasionsService {
       images,
       imageUrls: images.map((p) => this.storage.url(p)),
       imageCount: images.length,
+      thumbnailLayout: asCoverLayout(r.x.thumbnailLayout),
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     };
@@ -183,9 +185,9 @@ export class OccasionsService {
     try {
       const saved = await this.store.create(CC.OCCASION, {
         title: dto.titleAr.trim(),
-        images: paths,
+        images: coverFirst(paths, pickCover(dto.thumbnail, [], paths)),
         finishAt: dto.finishDate,
-        x: { titleEn: dto.titleEn?.trim() ?? '', eventDate: dto.eventDate, eventType: dto.type ?? 'occasion', isActive: true, ...detail },
+        x: { titleEn: dto.titleEn?.trim() ?? '', eventDate: dto.eventDate, eventType: dto.type ?? 'occasion', isActive: true, thumbnailLayout: asCoverLayout(dto.thumbnailLayout), ...detail },
       });
       await this.audit.log({ category: 'occasions', action: 'create', description: `إضافة مناسبة: ${saved.title}`, actorId: actor.id, entityType: 'news', entityId: saved.id });
       return this.present(saved);
@@ -211,15 +213,20 @@ export class OccasionsService {
     const detail = this.detailX(dto, id);
     await this.assertParent(detail.parentId as number | null | undefined);
     const added = await this.storage.saveImages(files ?? [], 'occasions');
+    // the chosen cover goes first (every card shows the first picture); no choice sent = the order stays as it is
+    const nextImages = dto.thumbnail !== undefined ? coverFirst([...keep, ...added], pickCover(dto.thumbnail || null, keep, added)) : [...keep, ...added];
+    // the card style belongs to the cover picture: what the form measured, else the old one while the cover is the same, else empty
+    const layout = dto.thumbnailLayout !== undefined ? asCoverLayout(dto.thumbnailLayout) : existing[0] !== undefined && existing[0] === nextImages[0] ? asCoverLayout(current.x.thumbnailLayout) : null;
     try {
       const saved = await this.store.update(id, {
         title: dto.titleAr?.trim(),
-        images: [...keep, ...added],
+        images: nextImages,
         finishAt: finish,
         x: {
           titleEn: dto.titleEn?.trim(),
           eventDate: dto.eventDate,
           eventType: dto.type,
+          thumbnailLayout: layout,
           ...detail,
         },
       });
@@ -314,6 +321,8 @@ export class OccasionsService {
       registrationUrl: this.text(r, 'registrationUrl'),
       registrationNote: pick(r.x.registrationNoteAr, r.x.registrationNoteEn, en),
       images: images.map((p) => this.storage.url(p)),
+      // card style of the first picture ('wide' | 'normal'); null = not measured yet (the browser measures it)
+      coverLayout: images.length ? asCoverLayout(r.x.thumbnailLayout) : null,
     };
   }
 

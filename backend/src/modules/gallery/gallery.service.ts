@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, Repository, SelectQueryBuilder } from 'typeorm';
 import { NewsStatus, Visibility } from '../../common/constants';
 import { toStringArray } from '../../common/utils/lists';
+import { asCoverLayout, nextCoverLayout } from '../../common/utils/cover';
 import { News } from '../news/news.entity';
 import { } from '../../common/constants';
 import { AuthUser } from '../../common/types';
@@ -30,7 +31,7 @@ export class GalleryService {
     const images = g.images ?? [];
     const extra = toStringArray(g.extraImages);
     return {
-      id: g.id, titleAr: g.titleAr, titleEn: g.titleEn ?? '', kind: g.kind, youtubeUrl: g.youtubeUrl ?? '', category: g.category ?? '', images, imageUrls: images.map((p) => this.storage.url(p)), imageCount: images.length, thumbnail: galleryCoverPath(g), committeeId: g.committeeId ? Number(g.committeeId) : null,
+      id: g.id, titleAr: g.titleAr, titleEn: g.titleEn ?? '', kind: g.kind, youtubeUrl: g.youtubeUrl ?? '', category: g.category ?? '', images, imageUrls: images.map((p) => this.storage.url(p)), imageCount: images.length, thumbnail: galleryCoverPath(g), thumbnailLayout: g.thumbnailLayout ?? null, committeeId: g.committeeId ? Number(g.committeeId) : null,
       // news albums: title, date, cover and the news pictures follow the news; only `extraImages` are edited on the album itself
       newsId: g.newsId ? Number(g.newsId) : null, extraImages: extra, extraImageUrls: extra.map((p) => this.storage.url(p)), publishedAt: g.publishedAt, createdAt: g.createdAt, updatedAt: g.updatedAt,
     };
@@ -92,7 +93,7 @@ export class GalleryService {
     try {
       const saved = await this.repo.save(this.repo.create({
         titleAr: dto.titleAr.trim(), titleEn: (dto.titleEn ?? '').trim(), kind: this.kindOf(youtubeUrl, paths.length), youtubeUrl, category: (dto.category ?? null) as GalleryCategory | null,
-        images: paths, thumbnail: this.thumbOf(dto.thumbnail, [], paths), committeeId: dto.committeeId ?? null, createdById: actor.id,
+        images: paths, thumbnail: this.thumbOf(dto.thumbnail, [], paths), thumbnailLayout: asCoverLayout(dto.thumbnailLayout), committeeId: dto.committeeId ?? null, createdById: actor.id,
       }));
       await this.audit.log({ category: 'gallery', action: 'create', description: `${paths.length ? 'إضافة معرض صور' : 'إضافة فيديو'}: ${saved.titleAr}`, actorId: actor.id, entityType: 'galleries', entityId: saved.id });
       return this.present(saved);
@@ -131,7 +132,10 @@ export class GalleryService {
         g.images = [...keep, ...added];
         g.kind = this.kindOf(youtubeUrl, g.images.length);
         // cover: what the form sent; when it sent nothing the old one stays while its picture is still there
+        const oldCover = galleryCoverPath(g) ?? undefined;
         g.thumbnail = dto.thumbnail !== undefined ? this.thumbOf(dto.thumbnail, keep, added) : g.thumbnail && keep.includes(g.thumbnail) ? g.thumbnail : null;
+        // the card style belongs to the cover picture: kept while the cover is the same, else what the form measured (or empty)
+        g.thumbnailLayout = nextCoverLayout(dto.thumbnailLayout, g.thumbnailLayout, oldCover, galleryCoverPath(g) ?? undefined);
       }
       const saved = await this.repo.save(g);
       await this.storage.removeMany(removed);
@@ -179,7 +183,7 @@ export class GalleryService {
     const images = (g.images ?? []).map((p) => this.storage.url(p));
     return {
       id: g.id, title: (lang === 'en' && g.titleEn) || g.titleAr, kind: g.kind, category: g.category, newsId: g.newsId ? Number(g.newsId) : null, youtubeId, hasVideo: !!youtubeId, hasImages: images.length > 0,
-      thumb: this.cover(g, youtubeId), images, createdAt: g.createdAt, date: g.publishedAt ?? g.createdAt,
+      thumb: this.cover(g, youtubeId), thumbLayout: galleryCoverPath(g) ? g.thumbnailLayout ?? null : null, images, createdAt: g.createdAt, date: g.publishedAt ?? g.createdAt,
     };
   }
 

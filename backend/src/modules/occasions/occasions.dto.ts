@@ -19,6 +19,10 @@ export class CreateOccasionDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD' }) eventDate: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'تاريخ النهاية يجب أن يكون بصيغة YYYY-MM-DD' }) finishDate: string;
   @IsOptional() @IsIn(['occasion', 'exhibition']) type?: string;
+  /** the picture chosen as the cover: a kept path or "new:<n>" (the n-th uploaded file); empty = the first picture */
+  @IsOptional() @IsString() @MaxLength(500) thumbnail?: string;
+  /** card style of the cover, measured by the form: 'wide' | 'normal'; empty = not measured */
+  @IsOptional() @IsIn(['wide', 'normal', '']) thumbnailLayout?: string;
 
   /** Event details (all optional; stored in news.extra). */
   @IsOptional() @IsString() @MaxLength(6000) descriptionAr?: string;
@@ -54,6 +58,10 @@ export class UpdateOccasionDto {
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD' }) eventDate?: string;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'تاريخ النهاية يجب أن يكون بصيغة YYYY-MM-DD' }) finishDate?: string;
   @IsOptional() @IsIn(['occasion', 'exhibition']) type?: string;
+  /** the picture chosen as the cover: a kept path or "new:<n>" (the n-th uploaded file); empty = the first picture */
+  @IsOptional() @IsString() @MaxLength(500) thumbnail?: string;
+  /** card style of the cover, measured by the form: 'wide' | 'normal'; empty = not measured */
+  @IsOptional() @IsIn(['wide', 'normal', '']) thumbnailLayout?: string;
 
   /** Event details (all optional; stored in news.extra). */
   @IsOptional() @IsString() @MaxLength(6000) descriptionAr?: string;

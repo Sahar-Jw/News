@@ -37,7 +37,7 @@ export class GalleryNewsSyncService {
   }
 
   async syncFromNews(newsId: number) {
-    const n = await this.news.findOne({ where: { id: newsId }, select: { id: true, title: true, mainCategory: true, images: true, youtubeUrl: true, language: true, publishAt: true, createdById: true } });
+    const n = await this.news.findOne({ where: { id: newsId }, select: { id: true, title: true, mainCategory: true, images: true, thumbnailLayout: true, youtubeUrl: true, language: true, publishAt: true, createdById: true } });
     if (!n || RESERVED_CATEGORY_CODES.includes(n.mainCategory)) return;
     const own = toStringArray(n.images);
     const album = await this.repo.findOne({ where: { newsId } });
@@ -55,6 +55,7 @@ export class GalleryNewsSyncService {
       images,
       extraImages: extras,
       thumbnail: own[0] ?? album?.thumbnail ?? null, // the news main picture is the album cover
+      thumbnailLayout: own[0] ? n.thumbnailLayout ?? null : album?.thumbnailLayout ?? null,
       youtubeUrl: n.youtubeUrl ?? null,
       kind: n.youtubeUrl && !images.length ? ('video' as const) : ('photos' as const),
       category: (key && CATEGORY_OF_NEWS[key]) || album?.category || null,

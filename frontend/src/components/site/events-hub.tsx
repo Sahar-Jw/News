@@ -23,6 +23,8 @@ export type EventStatus = 'upcoming' | 'current' | 'previous';
 export interface PublicEvent {
   id: number; title: string; date: string; finishDate: string; type: 'occasion' | 'exhibition'; status: EventStatus; isUpcoming: boolean;
   sector: string; organizer: string; location: string; participation: '' | 'organized' | 'participating'; images: string[];
+  /** card style of the first picture ('wide' | 'normal'); empty = measured by the browser */
+  coverLayout?: 'wide' | 'normal' | null;
   startTime: string; endTime: string; audience: string; registrationUrl: string; registrationNote: string;
 }
 interface Result { data: PublicEvent[]; meta: { totalPages: number; total?: number } }
@@ -66,7 +68,7 @@ export function EventCard({ event }: { event: PublicEvent }) {
   const part = participationLabel(event.participation, ar);
   return (
     <Link href={href(`/occasions/${event.id}`)} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Thumb src={event.images[0]} alt={event.title} className="h-40 w-full" />
+      <Thumb src={event.images[0]} alt={event.title} className="h-40 w-full" layout={event.coverLayout ?? 'auto'} />
       <div className="flex flex-1 flex-col p-4">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs font-semibold text-primary"><span>{fmtDay(lang, event.date)}{event.finishDate !== event.date ? ` — ${fmtDay(lang, event.finishDate)}` : ''}</span>{timeRange(event, lang) && <span dir="ltr" className="text-gray-500">{timeRange(event, lang)}</span>}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">

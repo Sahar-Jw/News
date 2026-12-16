@@ -1,4 +1,5 @@
 import { pdfList, toStringArray } from '../../common/utils/lists';
+import { asCoverLayout, coverFirst, nextCoverLayout, pickCover } from '../../common/utils/cover';
 import { uploadLimits } from '../../common/upload-limits';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -417,7 +418,8 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
           subcategory: sub,
           topics: this.normalizeTopics(dto.topics) ?? [],
           body: sanitizeRichText(dto.body),
-          images: imagePaths,
+          images: coverFirst(imagePaths, pickCover(dto.thumbnail, [], imagePaths)),
+          thumbnailLayout: asCoverLayout(dto.thumbnailLayout),
           pdf: pdfPaths[0] ?? null,
           pdfs: pdfPaths,
           youtubeUrl,
@@ -481,6 +483,8 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
     }
     const nextPdfs = [...keepPdfs, ...newPdfs];
 
+    // the chosen cover goes first (every card and list shows the first picture); no choice sent = the order stays as it is
+    const nextImages = dto.thumbnail !== undefined ? coverFirst([...keep, ...added], pickCover(dto.thumbnail, keep, added)) : [...keep, ...added];
     try {
       const topics = this.normalizeTopics(dto.topics);
       Object.assign(n, {
@@ -498,7 +502,8 @@ export class NewsService implements OnModuleInit, OnModuleDestroy {
         status: pub.status,
         publishAt: pub.publishAt,
         ...(dto.finishAt !== undefined && { finishAt: dto.finishAt }),
-        images: [...keep, ...added],
+        images: nextImages,
+        thumbnailLayout: nextCoverLayout(dto.thumbnailLayout, n.thumbnailLayout, existingImgs[0], nextImages[0]),
         pdf: nextPdfs[0] ?? null,
         pdfs: nextPdfs,
         youtubeUrl: SPECIAL_CATEGORY_CODES.includes(main) ? null : youtube !== undefined ? youtube : n.youtubeUrl,

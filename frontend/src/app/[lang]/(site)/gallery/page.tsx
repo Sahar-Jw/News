@@ -15,7 +15,7 @@ import { Pager } from '@/components/site/pager';
 import { PlayBadge } from '@/components/site/play-badge';
 
 /** an item can hold pictures and/or a video */
-interface PublicGallery { id: number; title: string; category: string | null; newsId?: number | null; date?: string; youtubeId: string | null; hasVideo: boolean; hasImages: boolean; thumb: string | null; images: string[] }
+interface PublicGallery { id: number; title: string; category: string | null; newsId?: number | null; date?: string; youtubeId: string | null; hasVideo: boolean; hasImages: boolean; thumb: string | null; /** card style of the cover picture ('wide' | 'normal'); empty = measured by the browser */ thumbLayout?: 'wide' | 'normal' | null; images: string[] }
 interface CategoryCount { category: string; count: number }
 type TypeFilter = '' | 'photos' | 'video';
 const PAGE_SIZE = 12;
@@ -108,7 +108,7 @@ export default function GalleryPage() {
               <div key={g.id} className="flex flex-col gap-2">
               <Link href={href(`/gallery/${g.id}`)} className="group flex-1 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg">
                 <div className="relative">
-                  <Thumb src={g.thumb} alt={g.title} className="h-44 w-full" />
+                  <Thumb src={g.thumb} alt={g.title} className="h-44 w-full" layout={g.hasImages ? g.thumbLayout ?? 'auto' : undefined} />
                   {g.hasVideo && <PlayBadge />}
                   {g.category && <span className="absolute start-2 top-2 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white">{t(`gl.cat.${g.category}`)}</span>}
                 </div>

@@ -47,6 +47,10 @@ export class Gallery extends TimestampedEntity {
   @Column({ type: 'varchar', length: 255, nullable: true })
   thumbnail: string | null;
 
+  /** Card style of the cover picture: 'wide' (landscape, shown whole across the card) or 'normal' (the usual card). Empty = not measured yet. */
+  @Column({ name: 'thumbnail_layout', type: 'varchar', length: 10, nullable: true })
+  thumbnailLayout: 'wide' | 'normal' | null;
+
   /** optional: the album belongs to a committee and appears in its "photos" tab (FK committees.id, ON DELETE SET NULL) */
   @Column({ name: 'committee_id', type: 'bigint', nullable: true })
   committeeId: number | null;

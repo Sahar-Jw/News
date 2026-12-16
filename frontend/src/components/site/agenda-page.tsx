@@ -35,7 +35,7 @@ function AgendaCard({ e }: { e: PublicEvent }) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg">
       <Link href={link} className="relative block" aria-label={e.title}>
-        <Thumb src={e.images[0]} alt={e.title} className="h-40 w-full" />
+        <Thumb src={e.images[0]} alt={e.title} className="h-40 w-full" layout={e.coverLayout ?? 'auto'} />
         <span className="absolute start-3 top-3 flex w-12 flex-col items-center rounded-xl bg-white py-1 text-center shadow-card ring-1 ring-line" aria-hidden="true">
           <b className="text-lg font-extrabold leading-tight text-primary">{fmtNum(lang, Number(e.date.slice(8, 10)))}</b>
           <span className="text-[10px] font-bold uppercase text-secondary">{month}</span>

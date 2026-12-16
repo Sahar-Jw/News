@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { UL } from '@/lib/upload-limits';
 import { fileUrl } from '@/lib/api';
+import type { CoverItem } from '@/lib/cover';
 import { useI18n } from '@/lib/i18n';
 import { FilePicker } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
@@ -35,6 +36,12 @@ export const coverField = (s: ImageSet, cover: string | null): string => {
   const n = s.fresh.findIndex((x) => x.url === key);
   return n >= 0 ? `new:${n}` : key;
 };
+
+/** The pictures of the set as the cover tools need them (same keys as `imageKeys`; `src` is a small copy the browser can measure). */
+export const coverItems = (s: ImageSet): CoverItem[] => [
+  ...s.saved.filter((x) => !s.removed.includes(x.path)).map((x) => ({ key: x.path, src: fileUrl(x.url, 160) })),
+  ...s.fresh.map((x) => ({ key: x.url, src: x.url })),
+];
 
 /** Pass `cover` + `onCover` to let the manager choose which picture is the cover (thumbnail) of the record. */
 export function ImageSetField({ value, onChange, cover, onCover }: { value: ImageSet; onChange: (v: ImageSet) => void; cover?: string | null; onCover?: (key: string) => void }) {

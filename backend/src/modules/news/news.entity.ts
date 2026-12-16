@@ -40,8 +40,13 @@ export class News extends TimestampedEntity {
   @Column({ type: 'varchar', length: 400, nullable: true })
   excerpt: string | null;
 
+  /** relative storage paths; the first one is the cover (thumbnail) every card and list shows */
   @Column({ type: 'jsonb', nullable: true })
   images: string[] | null;
+
+  /** Card style of the cover picture: 'wide' (landscape, shown whole across the card) or 'normal' (the usual card). Empty = not measured yet. */
+  @Column({ name: 'thumbnail_layout', type: 'varchar', length: 10, nullable: true })
+  thumbnailLayout: 'wide' | 'normal' | null;
 
   /** One optional PDF per record (relative storage path), shown on its own on the detail page. */
   @Column({ type: 'varchar', length: 500, nullable: true })

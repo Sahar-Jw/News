@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { parseStringList } from '../../common/dto/form-transforms';
 import { AdminListQueryDto, PublicListQueryDto } from '../../common/dto/list-query.dto';
+import { COVER_LAYOUTS } from '../../common/utils/cover';
 import { GALLERY_CATEGORIES, GALLERY_KINDS } from './gallery.entity';
 
 /** multipart value: "" or missing = no committee */
@@ -19,6 +20,8 @@ export class CreateGalleryDto {
   @committeeId() @IsOptional() @IsInt() @Max(2147483647) committeeId?: number | null;
   /** the cover: the path of a saved picture, or "new:<n>" for the n-th file uploaded with this request; empty = the first picture */
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) thumbnail?: string | null;
+  /** card style of the cover, measured by the form: 'wide' | 'normal'; empty = not given */
+  @blankToNull() @IsOptional() @IsIn(COVER_LAYOUTS as unknown as string[]) thumbnailLayout?: string | null;
   @IsString() @MinLength(1) @MaxLength(255) titleAr: string;
   /** optional */
   @IsOptional() @IsString() @MaxLength(255) titleEn?: string;
@@ -32,6 +35,8 @@ export class UpdateGalleryDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(255) titleAr?: string;
   @IsOptional() @IsString() @MaxLength(255) titleEn?: string;
   @blankToNull() @IsOptional() @IsString() @MaxLength(255) thumbnail?: string | null;
+  /** card style of the cover, measured by the form: 'wide' | 'normal'; empty = not given */
+  @blankToNull() @IsOptional() @IsIn(COVER_LAYOUTS as unknown as string[]) thumbnailLayout?: string | null;
   @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
 }
 

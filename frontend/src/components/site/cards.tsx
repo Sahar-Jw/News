@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/lib/i18n';
 import { SECTIONS, fmtDate, fmtNum, newsPerm, shareLinks } from '@/lib/utils';
 import { ContactIcon, SocialIcon } from './icons';
+import { CoverLayout, asCoverLayout, useCardCover } from '@/lib/cover';
 
 import { tr } from '@/lib/lang';
 export interface Card {
@@ -19,6 +20,8 @@ export interface Card {
   topics: string[];
   excerpt: string;
   images: string[];
+  /** card style of the first picture: 'wide' (landscape, shown whole across the card) | 'normal'; empty = measured by the browser */
+  coverLayout?: CoverLayout | null;
   rating: number | null;
   publishAt: string | null;
   viewCount: number;
@@ -40,11 +43,26 @@ export function NewsGlyph({ className = '' }: { className?: string }) {
   );
 }
 
-export function Thumb({ src, className = '', alt = '' }: { src?: string | null; className?: string; alt?: string }) {
+/** classes that fix a height (h-40, md:h-36, min-h-0 ...): a wide picture sets its own height */
+const FIXED_HEIGHT = /^(?:[a-z0-9-]+:)*(?:min-|max-)?h-/;
+
+/**
+ * `layout` is for cards that show the cover of a record (gallery, events):
+ *  - left out: the picture sits in the fixed frame given by `className` (everything that is not such a card);
+ *  - 'wide': a landscape picture is shown whole across the card at its own height (the frame's height is ignored: no cut, no empty bands);
+ *  - 'normal': the usual frame;
+ *  - 'auto': as stored for older records that were never measured: the browser measures the picture and picks one of the two.
+ */
+export function Thumb({ src, className = '', alt = '', layout }: { src?: string | null; className?: string; alt?: string; layout?: CoverLayout | 'auto' | null }) {
+  const cover = useCardCover(layout === 'wide' || layout === 'normal' ? layout : null);
+  if (src && layout !== undefined && cover.layout === 'wide') {
+    const free = className.split(/\s+/).filter((c) => c && !FIXED_HEIGHT.test(c)).join(' ');
+    return <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(src, 960)} srcSet={fileSrcSet(src)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px" alt={alt} loading="lazy" decoding="async" className={`block h-auto bg-gray-100 ${free}`} />;
+  }
   if (src) {
     // a picture is shown whole on a plain background (never cropped); only round avatars fill their circle
     const round = /\brounded-full\b/.test(className);
-    return <img src={fileUrl(src, 480)} srcSet={fileSrcSet(src)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px" alt={alt} loading="lazy" decoding="async" className={`${round ? 'object-cover' : 'object-contain bg-gray-100'} ${className}`} />;
+    return <img ref={layout === 'auto' || layout === null ? cover.ref : undefined} onLoad={layout === 'auto' || layout === null ? cover.onLoad : undefined} src={fileUrl(src, 480)} srcSet={fileSrcSet(src)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px" alt={alt} loading="lazy" decoding="async" className={`${round ? 'object-cover' : 'object-contain bg-gray-100'} ${className}`} />;
   }
   return <div className={`flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-primary/50 ${className}`} aria-hidden><NewsGlyph className="h-10 w-10" /></div>;
 }
@@ -140,8 +158,10 @@ function shortExcerpt(text: string) {
 /**
  * The whole card opens the news: the title link is stretched over the card (after:absolute inset-0),
  * and the links that do something else (category, subcategory, share, edit) sit above it with `relative z-10`.
- * The picture is shown WHOLE at its own proportions (never cropped, never zoomed): the frame takes the height of the picture
- * (up to a limit, then it is contained), on a soft neutral background.
+ * The picture is shown WHOLE at its own proportions (never cropped, never zoomed), on a soft neutral background.
+ * Two styles, by the shape of the cover picture (`coverLayout`, chosen / measured when the news is saved):
+ *  - normal (portrait, square ...): the picture on one side, the information on the other (the usual card);
+ *  - wide (landscape): the picture across the top at its own height, edge to edge, so there are no empty bands above and below it.
  */
 export function NewsCard({ n }: { n: Card }) {
   const { href, lang, t } = useI18n();
@@ -150,13 +170,17 @@ export function NewsCard({ n }: { n: Card }) {
   const section = (SECTIONS as readonly string[]).includes(n.mainCategory) ? n.mainCategory : '';
   const mayEdit = can(newsPerm('update', section));
   const meta = 'inline-flex items-center gap-1.5';
+  const cover = useCardCover(asCoverLayout(n.coverLayout));
+  const wide = !!n.images[0] && cover.layout === 'wide';
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift sm:flex-row">
+    <article className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift ${wide ? '' : 'sm:flex-row'}`}>
       <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
       {/* one side: the whole picture on a plain background (never cropped); the other side: the information */}
-      <div className="relative aspect-[3/4] max-h-96 w-full shrink-0 overflow-hidden bg-gray-50 sm:aspect-auto sm:max-h-none sm:min-h-[16rem] sm:w-[42%]">
+      <div className={wide ? 'relative w-full shrink-0 overflow-hidden bg-gray-50' : 'relative aspect-[3/4] max-h-96 w-full shrink-0 overflow-hidden bg-gray-50 sm:aspect-auto sm:max-h-none sm:min-h-[16rem] sm:w-[42%]'}>
         {n.images[0]
-          ? <img src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 640px) 100vw, 42vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+          ? wide
+            ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 960)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 1024px) 100vw, 50vw" alt={n.title} loading="lazy" decoding="async" className="block h-auto w-full" />
+            : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 640px) 100vw, 42vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
           : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
         {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
       </div>

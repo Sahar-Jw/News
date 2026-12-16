@@ -15,6 +15,8 @@ import { YoutubeEmbed } from '@/components/site/youtube-embed';
 import { RichEditor } from './rich-editor';
 import { NewsMainCategoryKey, isNewsCategoryKey, newsCategoryKeyOf, newsCategoryLabel, normalizeCategoryLabel } from '@/lib/news-categories';
 import { announceNewsSaved } from '@/lib/news-events';
+import { CoverItem, CoverLayout, CoverStyle, coverFormValue, useCoverChoice, useCoverStyleSeed } from '@/lib/cover';
+import { CoverStylePanel } from './cover-picker';
 
 /**
  * "Add news" shown in a window on top of the current page instead of the separate /admin/news/edit page.
@@ -24,7 +26,7 @@ export interface NewsDialogProps { category?: NewsMainCategoryKey; section?: str
 
 interface Existing {
   id: number; title: string; subject: string | null; mainCategory: string; subcategory: string | null; topics: string[] | null; body: string | null;
-  images: string[] | null; imageUrls: string[]; pdf: string | null; pdfs?: string[]; youtubeUrl: string | null; rating: number | null; isFeatured: boolean; publishAt: string | null; status: string; language: string; visibility: string;
+  images: string[] | null; imageUrls: string[]; thumbnailLayout?: CoverLayout | null; pdf: string | null; pdfs?: string[]; youtubeUrl: string | null; rating: number | null; isFeatured: boolean; publishAt: string | null; status: string; language: string; visibility: string;
 }
 interface NewImg { file: File; url: string }
 const NEW = '__new__';
@@ -58,6 +60,10 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
   const [pdfOld, setPdfOld] = useState<string[]>([]); // paths of the saved PDFs
   const [pdfGone, setPdfGone] = useState<Set<string>>(new Set());
   const [zoom, setZoom] = useState('');
+  // cover picture + card style: only a record with several pictures offers a choice (see CoverStylePanel)
+  const [cover, setCover] = useState<string | null>(null);
+  const [coverStyle, setCoverStyle] = useState<CoverStyle>('auto');
+  const [savedLayout, setSavedLayout] = useState<CoverLayout | null>(null);
   const [preview, setPreview] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
 
@@ -72,6 +78,12 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
   const mayCreateCategory = can('news.category.create');
   const mayPublish = can('news.publish');
   const mayFeature = can('news.feature');
+  const coverItems: CoverItem[] = [
+    ...existing.filter((p) => !removed.has(p)).map((p) => ({ key: p, src: fileUrl(`/api/files/${p}`, 160) })),
+    ...fresh.map((i) => ({ key: i.url, src: i.url })),
+  ];
+  const cc = useCoverChoice(coverItems, cover, coverStyle);
+  useCoverStyleSeed(savedLayout, cc.detected, setCoverStyle);
 
   useEffect(() => { if (pinned) setF((x) => (x.mainCategory === pinned ? x : { ...x, mainCategory: pinned })); }, [pinned]);
   // only the categories of the record's language are offered (Arabic news: Arabic labels, English news: English labels)
@@ -95,6 +107,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
         body: n.body ?? '', youtubeUrl: n.youtubeUrl ?? '', rating: n.rating ? String(n.rating) : '', isFeatured: n.isFeatured, publishAt: toLocalInput(n.publishAt), status: n.status, language: n.language, visibility: n.visibility,
       });
       setExisting(asList(n.images));
+      setSavedLayout(n.thumbnailLayout ?? null);
       setPdfOld(n.pdfs?.length ? n.pdfs : n.pdf ? [n.pdf] : []);
       setEditorKey((k) => k + 1);
     }).catch((e) => toast(e.message, 'err')).finally(() => setLoading(false));
@@ -167,6 +180,9 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
     if (!special) fd.set('subcategory', sub);
     if (isEdit) fd.set('keepImages', JSON.stringify(existing.filter((p) => !removed.has(p))));
     fresh.forEach((i) => fd.append('images', i.file));
+    // the cover goes first on the server; the card style is what was measured (or chosen) for it
+    fd.set('thumbnail', cc.several ? coverFormValue(cc.coverKey, fresh.map((i) => i.url)) : '');
+    fd.set('thumbnailLayout', cc.layout ?? '');
     if (!special) {
       pdfFiles.forEach((p) => fd.append('pdf', p));
       if (isEdit) fd.set('keepPdfs', JSON.stringify(pdfOld.filter((p) => !pdfGone.has(p))));
@@ -305,6 +321,9 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
             </div>
           ))}
           {existing.length + fresh.length === 0 && pdfFiles.length === 0 && !(pdfOld.length && !special) && <span className="text-sm text-gray-400">—</span>}
+        </div>
+        <div className="mt-4">
+          <CoverStylePanel items={coverItems} coverKey={cc.coverKey} onCover={setCover} style={coverStyle} onStyle={setCoverStyle} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />
         </div>
         {!special && (
           <>

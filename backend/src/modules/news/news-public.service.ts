@@ -18,7 +18,7 @@ import { ViewCounterService } from './view-counter.service';
 import { ttlCache } from '../../common/utils/ttl-cache';
 import { parseYoutubeId } from '../../common/utils/youtube';
 
-const CARD_COLUMNS = ['id', 'title', 'subject', 'mainCategory', 'subcategory', 'topics', 'excerpt', 'images', 'rating', 'isFeatured', 'publishAt', 'language', 'viewCount', 'youtubeUrl'];
+const CARD_COLUMNS = ['id', 'title', 'subject', 'mainCategory', 'subcategory', 'topics', 'excerpt', 'images', 'rating', 'isFeatured', 'publishAt', 'language', 'viewCount', 'youtubeUrl', 'thumbnailLayout'];
 const homeCache = ttlCache<{ settings: any; specials: News[]; featured: News[]; regular: News[] }>(Number(process.env.PUBLIC_CACHE_TTL_MS ?? 15_000));
 
 // categories change rarely but cost two full-table scans (indexes are bypassed on purpose, see withoutIndexes): cache them, and when the
@@ -56,6 +56,8 @@ export class NewsPublicService {
       topics: toStringArray(n.topics),
       excerpt: n.excerpt || excerpt(n.body) || n.subject || '',
       images: cardImages,
+      // card style of the first picture ('wide' | 'normal'); null = not measured yet (the browser measures it) or a video thumbnail
+      coverLayout: images.length ? n.thumbnailLayout ?? null : null,
       rating: n.rating,
       isFeatured: n.isFeatured,
       publishAt: n.publishAt,

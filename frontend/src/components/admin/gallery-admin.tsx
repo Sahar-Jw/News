@@ -9,13 +9,15 @@ import { Button, Field, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { Col, DataTable, FilterDef } from '@/components/admin/data-table';
 import { RequirePerm } from '@/components/admin/guard';
-import { ImageSet, ImageSetField, appendImages, coverField, emptyImageSet, imageSetOf, imageTotal, releaseImages } from '@/components/admin/image-set-field';
+import { ImageSet, ImageSetField, appendImages, coverField, coverItems, emptyImageSet, imageSetOf, imageTotal, releaseImages } from '@/components/admin/image-set-field';
+import { CoverLayout, CoverStyle, useCoverChoice, useCoverStyleSeed } from '@/lib/cover';
+import { CoverStylePanel } from '@/components/admin/cover-picker';
 
 /** an item can hold pictures and a video, so there is one list of categories */
 const CATEGORIES = ['meeting', 'event', 'exhibition', 'conference', 'visit', 'committee', 'course', 'expo', 'activity', 'coverage', 'encounter'];
-interface Row { id: number; titleAr: string; titleEn: string; youtubeUrl: string; category: string; images: string[]; imageUrls: string[]; imageCount: number; thumbnail: string | null; committeeId: number | null; createdAt: string; newsId: number | null; extraImages: string[]; extraImageUrls: string[] }
+interface Row { id: number; titleAr: string; titleEn: string; youtubeUrl: string; category: string; images: string[]; imageUrls: string[]; imageCount: number; thumbnail: string | null; thumbnailLayout?: CoverLayout | null; committeeId: number | null; createdAt: string; newsId: number | null; extraImages: string[]; extraImageUrls: string[] }
 /** `cover`: the picture chosen as the cover (saved path, or the object URL of a new file); null = the first picture */
-interface Draft { id?: number; newsId?: number | null; ownImages?: string[]; titleAr: string; titleEn: string; youtubeUrl: string; category: string; committeeId: string; imgs: ImageSet; cover: string | null }
+interface Draft { id?: number; newsId?: number | null; ownImages?: string[]; titleAr: string; titleEn: string; youtubeUrl: string; category: string; committeeId: string; imgs: ImageSet; cover: string | null; style: CoverStyle }
 interface CommitteeOpt { id: number; name: string }
 
 /**
@@ -25,7 +27,8 @@ interface CommitteeOpt { id: number; name: string }
 export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: () => void; onSaved: () => void }) {
   const { t, lang } = useI18n();
   const toast = useToast();
-  const [draft, setDraft] = useState<Draft | null>(id ? null : { titleAr: '', titleEn: '', youtubeUrl: '', category: '', committeeId: '', imgs: emptyImageSet(), cover: null });
+  const [draft, setDraft] = useState<Draft | null>(id ? null : { titleAr: '', titleEn: '', youtubeUrl: '', category: '', committeeId: '', imgs: emptyImageSet(), cover: null, style: 'auto' });
+  const [savedLayout, setSavedLayout] = useState<CoverLayout | null>(null);
   const [busy, setBusy] = useState(false);
   const [committees, setCommittees] = useState<CommitteeOpt[]>([]);
 
@@ -34,9 +37,14 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
   useEffect(() => {
     if (!id) return;
     api<Row>(`/admin/gallery/${id}`)
-      .then((r) => setDraft({ id: r.id, newsId: r.newsId, ownImages: r.newsId ? r.imageUrls.filter((_, i) => !r.extraImages.includes(r.images[i])) : [], titleAr: r.titleAr, titleEn: r.titleEn, youtubeUrl: r.youtubeUrl, category: r.category, committeeId: r.committeeId ? String(r.committeeId) : '', imgs: r.newsId ? imageSetOf(r.extraImages, r.extraImageUrls) : imageSetOf(r.images, r.imageUrls), cover: r.thumbnail }))
+      .then((r) => { setSavedLayout(r.thumbnailLayout ?? null); return r; })
+      .then((r) => setDraft({ id: r.id, newsId: r.newsId, ownImages: r.newsId ? r.imageUrls.filter((_, i) => !r.extraImages.includes(r.images[i])) : [], titleAr: r.titleAr, titleEn: r.titleEn, youtubeUrl: r.youtubeUrl, category: r.category, committeeId: r.committeeId ? String(r.committeeId) : '', imgs: r.newsId ? imageSetOf(r.extraImages, r.extraImageUrls) : imageSetOf(r.images, r.imageUrls), cover: r.thumbnail, style: 'auto' }))
       .catch((e) => { toast(e.message, 'err'); onClose(); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // an album with several pictures lets the manager choose the cover and its card style; with one picture the style follows its shape
+  const cc = useCoverChoice(draft ? coverItems(draft.imgs) : [], draft?.cover ?? null, draft?.style ?? 'auto');
+  useCoverStyleSeed(savedLayout, cc.detected, (style) => setDraft((d) => (d ? { ...d, style } : d)));
 
   const close = () => { if (draft) releaseImages(draft.imgs); onClose(); };
 
@@ -53,6 +61,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
       fd.append('titleEn', draft.titleEn.trim());
       fd.append('youtubeUrl', video);
       fd.append('thumbnail', coverField(draft.imgs, draft.cover));
+      fd.append('thumbnailLayout', cc.layout ?? '');
     }
     fd.append('category', draft.category);
     fd.append('committeeId', draft.committeeId);
@@ -104,6 +113,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
               </Field>
             )}
             <Field label={draft.newsId ? t('gl.extraPictures') : t('gl.imagesOpt')} hint={draft.newsId ? undefined : t('gl.coverHint')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} cover={draft.newsId ? undefined : draft.cover} onCover={draft.newsId ? undefined : (cover) => setDraft({ ...draft, cover })} /></Field>
+            {!draft.newsId && <CoverStylePanel items={coverItems(draft.imgs)} coverKey={cc.coverKey} style={draft.style} onStyle={(style) => setDraft({ ...draft, style })} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />}
             {!draft.newsId && <p className="text-xs text-gray-500">{t('gl.needOneHint')}</p>}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>

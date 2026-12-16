@@ -10,7 +10,9 @@ import { announceOccasionsChanged } from '@/lib/occasion-events';
 import { Col, DataTable } from '@/components/admin/data-table';
 import { RequirePerm } from '@/components/admin/guard';
 import { LinkedNewsPanel } from '@/components/admin/linked-news-panel';
-import { ImageSet, ImageSetField, appendImages, emptyImageSet, imageSetOf, releaseImages } from '@/components/admin/image-set-field';
+import { ImageSet, ImageSetField, appendImages, coverItems, emptyImageSet, imageSetOf, releaseImages } from '@/components/admin/image-set-field';
+import { CoverLayout, CoverStyle, coverFormValue, useCoverChoice, useCoverStyleSeed } from '@/lib/cover';
+import { CoverStylePanel } from '@/components/admin/cover-picker';
 
 interface Coverage { title: string; url: string; source: string }
 interface Details {
@@ -18,8 +20,8 @@ interface Details {
   participation: '' | 'organized' | 'participating'; parentId: number | null; videos: string[]; coverage: Coverage[];
   startTime: string; endTime: string; audienceAr: string; audienceEn: string; registrationUrl: string; registrationNoteAr: string; registrationNoteEn: string;
 }
-interface Row extends Details { id: number; titleAr: string; titleEn: string; eventDate: string; finishDate: string; type: 'occasion' | 'exhibition'; isUpcoming: boolean; images: string[]; imageUrls: string[]; imageCount: number }
-interface Draft extends Omit<Details, 'videos'> { id?: number; titleAr: string; titleEn: string; eventDate: string; finishDate: string; type: 'occasion' | 'exhibition'; imgs: ImageSet; videosText: string }
+interface Row extends Details { id: number; titleAr: string; titleEn: string; eventDate: string; finishDate: string; type: 'occasion' | 'exhibition'; isUpcoming: boolean; images: string[]; imageUrls: string[]; imageCount: number; thumbnailLayout?: CoverLayout | null }
+interface Draft extends Omit<Details, 'videos'> { id?: number; titleAr: string; titleEn: string; eventDate: string; finishDate: string; type: 'occasion' | 'exhibition'; imgs: ImageSet; videosText: string; cover: string | null; style: CoverStyle }
 
 const NO_DETAILS = { descriptionAr: '', descriptionEn: '', locationAr: '', locationEn: '', sectorAr: '', sectorEn: '', organizerAr: '', organizerEn: '', participation: '' as const, parentId: null, coverage: [] as Coverage[], startTime: '', endTime: '', audienceAr: '', audienceEn: '', registrationUrl: '', registrationNoteAr: '', registrationNoteEn: '' };
 const NEWS_KINDS_AR: [string, string][] = [['news', 'خبر'], ['visit', 'زيارة'], ['meeting', 'لقاء'], ['participation', 'مشاركة'], ['activity', 'فعالية'], ['coverage', 'تغطية إعلامية']];
@@ -106,10 +108,10 @@ export function OccasionsAdmin({ view }: { view?: 'agenda' | 'events' } = {}) {
 }
 
 const toDraft = (r?: Row): Draft => (r
-  ? { id: r.id, titleAr: r.titleAr, titleEn: r.titleEn, eventDate: r.eventDate.slice(0, 10), finishDate: r.finishDate.slice(0, 10), type: r.type, imgs: imageSetOf(r.images, r.imageUrls),
+  ? { id: r.id, titleAr: r.titleAr, titleEn: r.titleEn, eventDate: r.eventDate.slice(0, 10), finishDate: r.finishDate.slice(0, 10), type: r.type, imgs: imageSetOf(r.images, r.imageUrls), cover: null, style: 'auto',
       descriptionAr: r.descriptionAr, descriptionEn: r.descriptionEn, locationAr: r.locationAr, locationEn: r.locationEn, sectorAr: r.sectorAr, sectorEn: r.sectorEn, organizerAr: r.organizerAr, organizerEn: r.organizerEn,
       participation: r.participation, parentId: r.parentId, coverage: r.coverage ?? [], startTime: r.startTime ?? '', endTime: r.endTime ?? '', audienceAr: r.audienceAr ?? '', audienceEn: r.audienceEn ?? '', registrationUrl: r.registrationUrl ?? '', registrationNoteAr: r.registrationNoteAr ?? '', registrationNoteEn: r.registrationNoteEn ?? '', videosText: (r.videos ?? []).join('\n') }
-    : { titleAr: '', titleEn: '', eventDate: '', finishDate: '', type: 'occasion', imgs: emptyImageSet(), ...NO_DETAILS, videosText: '' });
+    : { titleAr: '', titleEn: '', eventDate: '', finishDate: '', type: 'occasion', imgs: emptyImageSet(), cover: null, style: 'auto', ...NO_DETAILS, videosText: '' });
 
 /**
  * The add / edit window of an exhibition or occasion. `row` = the record when the caller already has it (the Settings table),
@@ -141,6 +143,9 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
   useEffect(() => {
     api<{ data: { id: number; titleAr: string }[] }>('/admin/occasions', { params: { type: 'exhibition', limit: 'all' } }).then((r) => setExhibitions(r.data)).catch(() => setExhibitions([]));
   }, []);
+  // several pictures: the manager chooses the cover and its card style; one picture: the style follows its shape
+  const cc = useCoverChoice(coverItems(draft.imgs), draft.cover, draft.style);
+  useCoverStyleSeed(row?.thumbnailLayout, cc.detected, (style) => setDraft((d) => ({ ...d, style })));
   const close = () => { releaseImages(draft.imgs); onClose(); };
 
   const save = async (e: React.FormEvent) => {
@@ -156,6 +161,8 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
     fd.append('videos', JSON.stringify(draft.videosText.split('\n').map((v) => v.trim()).filter(Boolean)));
     fd.append('coverage', JSON.stringify(draft.coverage.filter((c) => c.url.trim())));
     appendImages(fd, draft.imgs, !!draft.id);
+    fd.append('thumbnail', cc.several ? coverFormValue(cc.coverKey, draft.imgs.fresh.map((x) => x.url)) : '');
+    fd.append('thumbnailLayout', cc.layout ?? '');
     setBusy(true);
     try {
       await api(draft.id ? `/admin/occasions/${draft.id}` : '/admin/occasions', { method: draft.id ? 'PATCH' : 'POST', form: fd });
@@ -227,6 +234,7 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
               </div>
             </Field>
             <Field label={t('oc.images')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} /></Field>
+            <CoverStylePanel items={coverItems(draft.imgs)} coverKey={cc.coverKey} onCover={(cover) => setDraft({ ...draft, cover })} style={draft.style} onStyle={(style) => setDraft({ ...draft, style })} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}
