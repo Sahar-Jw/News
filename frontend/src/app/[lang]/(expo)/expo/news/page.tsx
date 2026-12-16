@@ -1,4 +1,5 @@
 'use client';
+import { CoverCard, CoverGrid } from '@/components/site/cover-grid';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
@@ -10,7 +11,7 @@ import { PlayBadge } from '@/components/site/play-badge';
 import { YoutubeEmbed } from '@/components/site/youtube-embed';
 import { EXPO_CATEGORY, Heading, useExpoInfo } from '@/components/site/expo-shared';
 
-interface Album { id: number; title: string; kind: 'photos' | 'video'; youtubeId: string | null; thumb: string | null; images: string[] }
+interface Album { thumbLayout?: 'wide' | 'normal' | null; id: number; title: string; kind: 'photos' | 'video'; youtubeId: string | null; thumb: string | null; images: string[] }
 type Tab = 'news' | 'photos' | 'videos' | 'coverage' | 'interviews' | 'materials';
 
 /**
@@ -60,14 +61,13 @@ export default function ExpoNews() {
         <>
           {isMedia ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <CoverGrid rowClass="[--h:200px]">
                 {albums!.data.map((a) => (
-                  <button key={a.id} type="button" onClick={() => setOpen(open === a.id ? null : a.id)} aria-pressed={open === a.id} className={`group overflow-hidden rounded-2xl bg-white text-start shadow-card ring-1 transition ${open === a.id ? 'ring-2 ring-accent' : 'ring-line'}`}>
-                    <div className="relative"><Thumb src={a.thumb} alt={a.title} className="h-44 w-full" />{a.kind === 'video' && <PlayBadge />}</div>
-                    <div className="p-3 font-bold text-secondary">{a.title}</div>
-                  </button>
+                  <CoverCard key={a.id} src={a.thumb} alt={a.title} layout={a.thumbLayout} onClick={() => setOpen(open === a.id ? null : a.id)} pressed={open === a.id} overlay={a.kind === 'video' && <PlayBadge />}>
+                    <span className="block p-3 font-bold text-secondary">{a.title}</span>
+                  </CoverCard>
                 ))}
-              </div>
+              </CoverGrid>
               {opened && <div className="mt-6 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line">{opened.kind === 'video' && opened.youtubeId ? <YoutubeEmbed id={opened.youtubeId} title={opened.title} /> : <ImageSlider images={opened.images} title={opened.title} />}</div>}
             </>
           ) : <div className="grid gap-5 lg:grid-cols-2">{news!.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>}

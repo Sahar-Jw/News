@@ -8,7 +8,7 @@ import { fmtDate, fmtNum } from '@/lib/utils';
 import { Center, Spinner } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import dynamic from 'next/dynamic';
-import { Thumb } from '@/components/site/cards';
+import { CoverCard, CoverGrid } from '@/components/site/cover-grid';
 const GalleryDialog = dynamic(() => import('@/components/admin/gallery-admin').then((m) => m.GalleryDialog), { ssr: false });
 import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/components/site/page-manage-bar';
 import { Pager } from '@/components/site/pager';
@@ -103,24 +103,21 @@ export default function GalleryPage() {
       )}
       {!data ? <Center><Spinner /></Center> : data.data.length === 0 ? <Center>{t('pub.noGalleries')}</Center> : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <CoverGrid rowClass="[--h:200px] lg:[--h:230px]">
             {data.data.map((g) => (
-              <div key={g.id} className="flex flex-col gap-2">
-              <Link href={href(`/gallery/${g.id}`)} className="group flex-1 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg">
-                <div className="relative">
-                  <Thumb src={g.thumb} alt={g.title} className="h-44 w-full" layout={g.hasImages ? g.thumbLayout ?? 'auto' : undefined} />
+              <CoverCard key={g.id} href={href(`/gallery/${g.id}`)} src={g.thumb} alt={g.title} layout={g.thumbLayout}
+                overlay={<>
                   {g.hasVideo && <PlayBadge />}
                   {g.category && <span className="absolute start-2 top-2 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-white">{t(`gl.cat.${g.category}`)}</span>}
-                </div>
-                <div className="p-4">
+                </>}
+                footer={<ItemActions onEdit={mayEdit ? () => setDialog({ id: g.id }) : undefined} onDelete={mayDelete ? () => setAsk(g) : undefined} />}>
+                <span className="block p-3">
                   <h2 className="line-clamp-2 font-bold group-hover:text-primary">{g.title}</h2>
-                  <p className="mt-1 text-xs text-gray-500">{[g.date && fmtDate(lang, g.date), g.hasImages && `${fmtNum(lang, g.images.length)} ${t('pub.photos')}`, g.hasVideo && t('gl.video')].filter(Boolean).join(' • ')}</p>
-                </div>
-              </Link>
-              <ItemActions onEdit={mayEdit ? () => setDialog({ id: g.id }) : undefined} onDelete={mayDelete ? () => setAsk(g) : undefined} />
-              </div>
+                  <span className="mt-1 block text-xs text-gray-500">{[g.date && fmtDate(lang, g.date), g.hasImages && `${fmtNum(lang, g.images.length)} ${t('pub.photos')}`, g.hasVideo && t('gl.video')].filter(Boolean).join(' • ')}</span>
+                </span>
+              </CoverCard>
             ))}
-          </div>
+          </CoverGrid>
           <Pager page={page} totalPages={data.meta.totalPages} onPage={goPage} />
         </>
       )}

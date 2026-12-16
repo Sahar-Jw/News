@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { fmtDay, prettyUrl, telHref } from '@/lib/utils';
 import { Modal, Stars } from '@/components/ui/ui';
 import { Card, DefaultAvatar, FitImage, NewsCard, Thumb } from './cards';
+import { CoverCard, CoverGrid } from './cover-grid';
 import { ContactIcon, SocialIcon } from './icons';
 import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
@@ -241,7 +242,7 @@ export function WomenCommitteeSection({ code, title }: { code: string; title: st
   );
 }
 
-interface AlbumItem { id: number; title: string; kind: 'photos' | 'video'; thumb: string | null }
+interface AlbumItem { id: number; title: string; kind: 'photos' | 'video'; thumb: string | null; thumbLayout?: 'wide' | 'normal' | null }
 
 /** Photo and video strip (wireframe W01): the latest 5 items (albums and videos), each opens its page; a video shows a play badge. */
 export function GallerySection({ code, title }: { code: string; title: string }) {
@@ -253,19 +254,18 @@ export function GallerySection({ code, title }: { code: string; title: string })
   if (!items || items.length === 0) return null;
   return (
     <SectionWrap code={code} title={title} action={<MoreLink href={href('/gallery')}>{t('home.allPhotos')}</MoreLink>}>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <CoverGrid rowClass="[--h:150px] lg:[--h:170px]">
         {items.map((g) => (
-          <Link prefetch={false} key={g.id} href={href(`/gallery/${g.id}`)} className="group relative block overflow-hidden rounded-2xl ring-1 ring-line transition hover:ring-accent">
-            <Thumb src={g.thumb} alt={g.title} className="h-32 w-full md:h-36" />
-            {g.kind === 'video' && (
+          <CoverCard key={g.id} href={href(`/gallery/${g.id}`)} src={g.thumb} alt={g.title} layout={g.thumbLayout}
+            overlay={g.kind === 'video' && (
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white ring-2 ring-white/70 transition group-hover:scale-110 group-hover:bg-primary/90"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
               </span>
-            )}
-            <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-secondary/85 to-transparent px-3 pb-2 pt-6 text-xs font-bold text-white">{g.title}</span>
-          </Link>
+            )}>
+            <span className="block truncate px-3 py-2 text-xs font-bold text-secondary">{g.title}</span>
+          </CoverCard>
         ))}
-      </div>
+      </CoverGrid>
     </SectionWrap>
   );
 }

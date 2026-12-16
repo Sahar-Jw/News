@@ -249,6 +249,7 @@ export class AuthService {
 
   async me(userId: number) {
     const user = await this.users.findOne({ where: { id: userId }, relations: { role: true, city: true } });
+    if (!user) throw new UnauthorizedException('الحساب غير مفعّل أو غير موجود');
     return this.toMe(user);
   }
 

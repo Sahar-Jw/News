@@ -162,7 +162,7 @@ export class GalleryService {
   /** Cover picture: the chosen thumbnail, else the first uploaded picture, else (for a video) YouTube's own thumbnail. */
   private cover(g: Gallery, id: string | null) {
     const rel = galleryCoverPath(g);
-    return rel ? this.storage.url(rel) : id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+    return rel ? this.storage.url(rel) : id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null;
   }
 
   /** Albums of a news item are public only while the news itself is (published or its time has come, and public). Other albums are always public. */

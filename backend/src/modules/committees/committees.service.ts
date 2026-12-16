@@ -490,12 +490,12 @@ export class CommitteesService {
     // an item can hold pictures and a video: it is a card in the photos tab when it has pictures and a card in the videos tab when it has a video
     const coverOf = (g: (typeof albums)[number], youtubeId: string | null) => {
       const rel = galleryCoverPath(g);
-      return rel ? this.storage.url(rel) : youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` : null;
+      return rel ? this.storage.url(rel) : youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg` : null;
     };
-    const gallery = albums.filter((g) => (g.images ?? []).length > 0).slice(0, 48).map((g) => ({ id: g.id, title: title(g), cover: coverOf(g, parseYoutubeId(g.youtubeUrl)), count: (g.images ?? []).length, hasVideo: !!parseYoutubeId(g.youtubeUrl) }));
+    const gallery = albums.filter((g) => (g.images ?? []).length > 0).slice(0, 48).map((g) => ({ id: g.id, title: title(g), cover: coverOf(g, parseYoutubeId(g.youtubeUrl)), coverLayout: galleryCoverPath(g) ? g.thumbnailLayout ?? null : null, count: (g.images ?? []).length, hasVideo: !!parseYoutubeId(g.youtubeUrl) }));
     const videos = albums.flatMap((g) => {
       const youtubeId = parseYoutubeId(g.youtubeUrl);
-      return youtubeId ? [{ id: g.id, title: title(g), youtubeId, cover: coverOf(g, youtubeId), count: (g.images ?? []).length }] : [];
+      return youtubeId ? [{ id: g.id, title: title(g), youtubeId, cover: coverOf(g, youtubeId), coverLayout: galleryCoverPath(g) ? g.thumbnailLayout ?? null : null, count: (g.images ?? []).length }] : [];
     });
     const byKind = (k: ActivityKind) => acts.filter((a) => a.v.kind === k).map(act);
     return {

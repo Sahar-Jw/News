@@ -46,7 +46,7 @@ export class NewsPublicService {
     // a news that has only a YouTube link and no picture shows the video's own thumbnail on its card (lists, sections, search);
     // the detail page keeps its real pictures only, because it embeds the video itself
     const ytId = parseYoutubeId(n.youtubeUrl);
-    const cardImages = !withBody && !images.length && ytId ? [`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`] : images.map((p) => this.storage.url(p));
+    const cardImages = !withBody && !images.length && ytId ? [`https://i.ytimg.com/vi/${ytId}/mqdefault.jpg`] : images.map((p) => this.storage.url(p));
     return {
       id: n.id,
       title: n.title,
@@ -257,7 +257,7 @@ export class NewsPublicService {
       team: shuffle(by(SpecialCategory.TEAM)).slice(0, 6).map(card),
       services: by(SpecialCategory.SERVICES).slice(0, 3).map(card), // latest 3
       testimonials: shuffle(by(SpecialCategory.TESTIMONIALS)).slice(0, 4).map(card), // 4 random, new pick on every load
-      partners: shuffle(by(SpecialCategory.PARTNERS).filter((p) => (p.images ?? []).length)).slice(0, 5).map((p) => ({ id: p.id, title: p.title, logo: this.storage.url(p.images[0]) })),
+      partners: shuffle(by(SpecialCategory.PARTNERS).filter((p) => (p.images ?? []).length)).slice(0, 5).map((p) => ({ id: p.id, title: p.title, logo: this.storage.url(p.images![0]) })),
       experts: by(SpecialCategory.EXPERTS).slice(0, 4).map(card), // latest 4
       // the statistics managed in Settings (real numbers from the database or typed values); the older statistics news only while none are defined
       statistics: (await this.stats.forHome(L)) ?? by(SpecialCategory.STATISTICS).slice(0, 5).map(card),

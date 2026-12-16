@@ -80,18 +80,22 @@ export function coverFormValue(coverKey: string | null, freshKeys: string[]): st
 // public side: a card whose cover was never measured (records saved before this existed) measures it once the picture has loaded
 // ---------------------------------------------------------------------------------------------------------------------------
 /**
- * The style a card uses: the stored one, else the one measured in the browser. Until measured it is 'normal' (the usual card).
- * Put `ref` and `onLoad` on the card's <img>.
+ * The style and the real shape of a card's picture. Style: the stored one, else the one measured in the browser ('normal' until
+ * then). `ratio` (width / height) is null until the picture has loaded. Put `ref` and `onLoad` on the card's <img>.
  */
-export function useCardCover(stored?: CoverLayout | null) {
-  const [found, setFound] = useState<CoverLayout | null>(null);
+export function useCardCover(stored?: CoverLayout | null, src?: string | null) {
+  const [found, setFound] = useState<{ src?: string | null; ratio: number } | null>(null);
   const ref = useRef<HTMLImageElement | null>(null);
   const read = (img: HTMLImageElement | null) => {
-    if (!stored && img && img.complete) { const l = layoutOfSize(img.naturalWidth, img.naturalHeight); if (l) setFound(l); }
+    if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    setFound((f) => (f && f.src === src && Math.abs(f.ratio - ratio) < 0.01 ? f : { src, ratio }));
   };
   // a picture that finished loading before the page became interactive does not fire onLoad
   useEffect(() => read(ref.current)); // eslint-disable-line react-hooks/exhaustive-deps
-  return { layout: stored ?? found ?? 'normal', ref, onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => read(e.currentTarget) };
+  const ratio = found && found.src === src ? found.ratio : null;
+  const layout: CoverLayout = stored ?? (ratio ? layoutOfSize(ratio, 1)! : 'normal');
+  return { layout, ratio, ref, onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => read(e.currentTarget) };
 }
 
 /**

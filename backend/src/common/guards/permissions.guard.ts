@@ -17,14 +17,15 @@ export class PermissionsGuard implements CanActivate {
     if (!required || required.length === 0) return true;
 
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
-    if (!req.user) throw new UnauthorizedException('يلزم تسجيل الدخول');
-    if (required.some((c) => req.user.permissions.has(c))) return true;
+    const user = req.user;
+    if (!user) throw new UnauthorizedException('يلزم تسجيل الدخول');
+    if (required.some((c) => user.permissions.has(c))) return true;
 
     await this.audit.log({
       category: 'security',
       action: 'permission_denied',
       description: 'محاولة وصول مرفوضة لعدم وجود الصلاحية',
-      actorId: req.user.id,
+      actorId: user.id,
       details: { method: req.method, path: req.originalUrl?.split('?')[0], required },
       req,
     });

@@ -1,4 +1,5 @@
 'use client';
+import { CoverCard, CoverGrid } from './cover-grid';
 import { NumberedList } from '@/components/site/pro-icon';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import Link from 'next/link';
@@ -9,7 +10,6 @@ import { useSite } from '@/components/site/site-context';
 import { fmtDate, fmtDay, fmtNum } from '@/lib/utils';
 import { Center, Spinner } from '@/components/ui/ui';
 import { NotFoundContent } from '@/components/site/not-found-content';
-import { Thumb } from '@/components/site/cards';
 import { PlayBadge } from '@/components/site/play-badge';
 import { ContactIcon, SocialIcon } from './icons';
 import { readWomenMenu, WOMEN_BUILT_IN_PAGES } from '@/lib/women-menu';
@@ -32,7 +32,7 @@ export interface NewsItem {
 interface Video { id: number; title: string; youtubeId: string; cover: string | null; count?: number }
 interface Album { id: number; title: string; cover: string | null; count: number; hasVideo?: boolean }
 /** a gallery item of the committee as a card: it can hold pictures and/or a video */
-interface MediaItem { id: number; title: string; cover: string | null; count: number; hasVideo: boolean }
+interface MediaItem { coverLayout?: 'wide' | 'normal' | null; id: number; title: string; cover: string | null; count: number; hasVideo: boolean }
 export interface CommitteeData {
   id: number; kind: string; name: string; summary: string; chairName: string; tags: string[]; logoUrl: string | null; duties: string;
   members: Member[]; meetings: Activity[]; visits?: Activity[]; recommendations: Activity[]; outputs?: Activity[]; events?: Activity[]; initiatives: Activity[]; successStories?: Activity[]; news: NewsItem[]; gallery: Album[]; videos?: Video[];
@@ -64,19 +64,15 @@ function MediaCard({ g }: { g: MediaItem }) {
   const { t, href, lang } = useI18n();
   const meta = [g.count > 0 && `${fmtNum(lang, g.count)} ${t('pub.photos')}`, g.hasVideo && t('gl.video')].filter(Boolean).join(' • ');
   return (
-    <Link href={href(`/gallery/${g.id}`)} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent">
-      <div className="relative">
-        <Thumb src={g.cover} alt={g.title} className="h-36 w-full" />
-        {g.hasVideo && <PlayBadge small />}
-      </div>
-      <div className="p-3">
+    <CoverCard href={href(`/gallery/${g.id}`)} src={g.cover} alt={g.title} layout={g.coverLayout} overlay={g.hasVideo && <PlayBadge small />}>
+      <span className="block p-3">
         <h3 className="line-clamp-2 text-sm font-bold text-secondary group-hover:text-primary">{g.title}</h3>
-        {meta && <p className="mt-1 text-xs text-gray-500">{meta}</p>}
-      </div>
-    </Link>
+        {meta && <span className="mt-1 block text-xs text-gray-500">{meta}</span>}
+      </span>
+    </CoverCard>
   );
 }
-const MediaGrid = ({ items }: { items: MediaItem[] }) => <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{items.map((g) => <MediaCard key={g.id} g={g} />)}</div>;
+const MediaGrid = ({ items }: { items: MediaItem[] }) => <CoverGrid rowClass="[--h:160px] md:[--h:180px]">{items.map((g) => <MediaCard key={g.id} g={g} />)}</CoverGrid>;
 
 function NewsList({ items, limit }: { items: NewsItem[]; limit?: number }) {
   const { lang, t, href } = useI18n();

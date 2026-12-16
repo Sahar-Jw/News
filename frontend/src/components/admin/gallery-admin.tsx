@@ -113,7 +113,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
               </Field>
             )}
             <Field label={draft.newsId ? t('gl.extraPictures') : t('gl.imagesOpt')} hint={draft.newsId ? undefined : t('gl.coverHint')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} cover={draft.newsId ? undefined : draft.cover} onCover={draft.newsId ? undefined : (cover) => setDraft({ ...draft, cover })} /></Field>
-            {!draft.newsId && <CoverStylePanel items={coverItems(draft.imgs)} coverKey={cc.coverKey} style={draft.style} onStyle={(style) => setDraft({ ...draft, style })} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />}
+            {!draft.newsId && <CoverStylePanel gallery items={coverItems(draft.imgs)} coverKey={cc.coverKey} onCover={(cover) => setDraft({ ...draft, cover })} style={draft.style} onStyle={(style) => setDraft({ ...draft, style })} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />}
             {!draft.newsId && <p className="text-xs text-gray-500">{t('gl.needOneHint')}</p>}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>

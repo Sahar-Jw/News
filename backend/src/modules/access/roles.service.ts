@@ -137,10 +137,14 @@ export class RolesService {
 
     await this.ds.transaction(async (m) => {
       const rp = m.getRepository(RolePermission);
-      if (removed.length) {
-        await rp.createQueryBuilder().delete().where('role_id = :r AND permission_id IN (:...ids)', { r: roleId, ids: removed.map((c) => known.get(c).id) }).execute();
+      const removedIds = removed.map((c) => known.get(c)?.id).filter((id): id is number => id != null);
+      if (removedIds.length) {
+        await rp.createQueryBuilder().delete().where('role_id = :r AND permission_id IN (:...ids)', { r: roleId, ids: removedIds }).execute();
       }
-      for (const c of added) await rp.save(rp.create({ roleId, permissionId: known.get(c).id }));
+      for (const c of added) {
+        const perm = known.get(c);
+        if (perm) await rp.save(rp.create({ roleId, permissionId: perm.id }));
+      }
     });
     this.permissions.invalidate(roleId);
 
