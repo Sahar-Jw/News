@@ -30,8 +30,8 @@ export function CourseRegistrationsAdmin() {
     { key: 'organization', label: t('tr.org') },
     { key: 'jobTitle', label: t('tr.reg.jobTitle') },
     { key: 'qualification', label: t('tr.reg.qualification') },
-    { key: 'experience', searchable: false, label: t('tr.reg.expShort'), render: (r) => <span className="line-clamp-2 max-w-xs whitespace-pre-line">{r.experience || '—'}</span>, text: (r) => r.experience },
-    { key: 'notes', searchable: false, label: t('tr.reg.notes').replace(/\s*\(.*\)$/, ''), render: (r) => <span className="line-clamp-2 max-w-xs whitespace-pre-line">{r.notes || '—'}</span>, text: (r) => r.notes },
+    { key: 'experience', searchable: false, label: t('tr.reg.expShort'), render: (r) => <span className="block whitespace-pre-line">{r.experience || '—'}</span>, text: (r) => r.experience },
+    { key: 'notes', searchable: false, label: t('tr.reg.notes').replace(/\s*\(.*\)$/, ''), render: (r) => <span className="block whitespace-pre-line">{r.notes || '—'}</span>, text: (r) => r.notes },
     { key: 'createdAt', label: t('tr.regDate'), render: (r) => fmtDate(lang, r.createdAt, true), text: (r) => fmtDate(lang, r.createdAt, true) },
   ];
 

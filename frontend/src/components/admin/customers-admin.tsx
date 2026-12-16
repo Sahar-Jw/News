@@ -32,7 +32,7 @@ export function CustomersAdmin() {
     { key: 'phone', label: t('cu.phone'), render: (r) => <bdi dir="ltr">{r.phone}</bdi> },
     { key: 'age', label: t('cu.age'), render: (r) => r.age ?? '—', text: (r) => (r.age == null ? '' : String(r.age)) },
     { key: 'gender', label: t('u.gender'), searchable: false, render: (r) => genderText(r.gender) || '—', text: (r) => genderText(r.gender) },
-    { key: 'procedures', label: t('cu.procedures'), render: (r) => <span className="line-clamp-2 max-w-xs whitespace-pre-line text-xs text-gray-600">{r.procedures || '—'}</span>, text: (r) => r.procedures ?? '' },
+    { key: 'procedures', label: t('cu.procedures'), render: (r) => <span className="block whitespace-pre-line text-xs text-gray-600">{r.procedures || '—'}</span>, text: (r) => r.procedures ?? '' },
   ];
 
   const save = async (e: React.FormEvent) => {

@@ -43,7 +43,7 @@ export function AppointmentsAdmin() {
     { key: 'appointmentDate', type: 'date', label: t('oc.date'), render: (r) => fmtDay(lang, r.appointmentDate), text: (r) => r.appointmentDate.slice(0, 10) },
     { key: 'appointmentTime', label: t('ap.hour'), render: (r) => <bdi dir="ltr">{r.appointmentTime}</bdi> },
     { key: 'status', label: t('oc.status'), searchable: false, render: (r) => <StatusBadge code={r.status} label={statuses.label(r.status)} color={statuses.color(r.status)} />, text: (r) => statuses.label(r.status) },
-    { key: 'procedures', label: t('cu.procedures'), render: (r) => <span className="line-clamp-2 max-w-xs whitespace-pre-line text-xs text-gray-600">{r.procedures || '—'}</span>, text: (r) => r.procedures ?? '' },
+    { key: 'procedures', label: t('cu.procedures'), render: (r) => <span className="block whitespace-pre-line text-xs text-gray-600">{r.procedures || '—'}</span>, text: (r) => r.procedures ?? '' },
   ];
 
   const save = async (e: React.FormEvent) => {

@@ -35,7 +35,7 @@ export function TrainerApplicationsAdmin() {
     { key: 'fullName', label: t('tr.fullName') },
     { key: 'phone', label: t('site.phone') },
     { key: 'email', label: t('contact.email') },
-    { key: 'specializations', label: t('tr.ta.specializations'), render: (r) => <span className="line-clamp-2 max-w-xs whitespace-pre-line">{r.specializations}</span>, text: (r) => r.specializations },
+    { key: 'specializations', label: t('tr.ta.specializations'), render: (r) => <span className="block whitespace-pre-line">{r.specializations}</span>, text: (r) => r.specializations },
     { key: 'status', searchable: false, label: t('tr.ta.adm.status'), render: (r) => <span className={`rounded px-1.5 py-0.5 text-[10px] ${COLOR[r.status] ?? ''}`}>{t(`tr.ta.status.${r.status}`)}</span>, text: (r) => t(`tr.ta.status.${r.status}`) },
     { key: 'createdAt', type: 'date', label: t('tr.ta.adm.date'), render: (r) => fmtDate('ar', r.createdAt), text: (r) => r.createdAt },
   ];

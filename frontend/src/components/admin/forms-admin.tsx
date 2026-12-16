@@ -342,7 +342,7 @@ function AnswerCell({ f, v }: { f: { type: string }; v: string }) {
   if (f.type === 'url' && /^https?:\/\//i.test(v)) return <a href={v} target="_blank" rel="noopener noreferrer" dir="ltr" title={v} onClick={stop} className={link}>{v}</a>;
   if (f.type === 'email') return <a href={`mailto:${v}`} dir="ltr" title={v} onClick={stop} className={link}>{v}</a>;
   if (f.type === 'phone') return <a href={`tel:${v}`} dir="ltr" title={v} onClick={stop} className={link}>{v}</a>;
-  return <span className="line-clamp-3 block max-w-[18rem] whitespace-pre-line break-words" dir={['number', 'date'].includes(f.type) ? 'ltr' : undefined} title={v}>{v}</span>;
+  return <span className="block whitespace-pre-line break-words" dir={['number', 'date'].includes(f.type) ? 'ltr' : undefined} title={v}>{v}</span>;
 }
 
 function SubmissionDialog({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
@@ -639,7 +639,7 @@ export function BackupsAdmin() {
       )}
       {can('backups.create') && <Button disabled={busy || st.running} onClick={create}>{busy ? L('جارٍ النسخ…', 'Backing up…') : L('إنشاء نسخة احتياطية الآن', 'Back up now')}</Button>}
       <div className="overflow-x-auto rounded-2xl ring-1 ring-line">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[46rem] text-sm">
           <thead className="bg-canvas text-xs text-gray-600"><tr><th className="p-3 text-start">{L('النسخة', 'Backup')}</th><th className="p-3 text-start">{L('التاريخ', 'Date')}</th><th className="p-3 text-start">{L('المحتوى', 'Content')}</th><th className="p-3 text-start">{L('الحجم', 'Size')}</th><th className="p-3" /></tr></thead>
           <tbody className="divide-y divide-line bg-white">
             {data.data.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-gray-500">{L('لا توجد نسخ', 'No backups yet')}</td></tr>}

@@ -4,6 +4,7 @@ import { api, download } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Button, Center, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
+import { Clip } from '@/components/ui/clip';
 
 import { tr } from '@/lib/lang';
 export interface Col<T> {
@@ -240,7 +241,7 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
                 {shown.map((c) => (
                   <div key={c.key} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
                     <dt className="text-xs text-gray-500">{c.label}</dt>
-                    <dd className="min-w-0 break-words">{c.render ? c.render(r) : String((r as any)[c.key] ?? '') || '—'}</dd>
+                    <dd className="min-w-0"><Clip className="max-w-full">{c.render ? c.render(r) : String((r as any)[c.key] ?? '') || '—'}</Clip></dd>
                   </div>
                 ))}
               </dl>
@@ -248,14 +249,15 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
           ))}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-2xl border border-line bg-white shadow-card md:block">
+      {/* wide tables scroll sideways inside this box (columns are never squeezed); the header stays on top while scrolling down */}
+      <div className="hidden max-h-[75vh] overflow-auto rounded-2xl border border-line bg-white shadow-card md:block">
         <table className="w-full text-sm">
-          <thead className="bg-primary/[0.06] text-start text-xs uppercase text-ink/70">
+          <thead className="text-start text-xs uppercase text-ink/70 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-[color-mix(in_srgb,var(--primary)_6%,white)]">
             <tr>
               <th className="w-10 px-3 py-3 text-start">{t('tbl.no')}</th>
               {bulkDelete?.can && <th className="w-16 px-3"><input type="checkbox" aria-label={t('tbl.selectAll')} checked={allOnPage} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /></th>}
               {rowActions && <th className="px-3 text-start">{t('app.actions')}</th>}
-              {shown.map((c) => <th key={c.key} className="px-3 py-3 text-start font-semibold">{c.label}</th>)}
+              {shown.map((c) => <th key={c.key} className="px-3 py-3 text-start align-bottom font-semibold"><div className="w-max max-w-[14rem]">{c.label}</div></th>)}
             </tr>
           </thead>
           <tbody>
@@ -267,10 +269,10 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
               <tr><td colSpan={99} className="py-10 text-center text-gray-500">{t('tbl.noRows')}</td></tr>
             ) : rows.map((r, i) => (
               <tr key={r.id} className="border-t border-line transition-colors odd:bg-white even:bg-primary/[0.02] hover:bg-primary/[0.06]">
-                <td className="px-3 py-2 text-gray-500">{skip + i + 1}</td>
-                {bulkDelete?.can && <td className="px-3"><input type="checkbox" checked={sel.has(r.id)} onChange={(e) => { const n = new Set(sel); e.target.checked ? n.add(r.id) : n.delete(r.id); setSel(n); }} /></td>}
-                {rowActions && <td className="whitespace-nowrap px-3">{rowActions(r, () => setBump((b) => b + 1))}</td>}
-                {shown.map((c) => <td key={c.key} className="max-w-xs px-3 py-2">{c.render ? c.render(r) : String((r as any)[c.key] ?? '')}</td>)}
+                <td className="align-top px-3 py-2 text-gray-500">{skip + i + 1}</td>
+                {bulkDelete?.can && <td className="align-top px-3 py-2"><input type="checkbox" checked={sel.has(r.id)} onChange={(e) => { const n = new Set(sel); e.target.checked ? n.add(r.id) : n.delete(r.id); setSel(n); }} /></td>}
+                {rowActions && <td className="align-top whitespace-nowrap px-3 py-2">{rowActions(r, () => setBump((b) => b + 1))}</td>}
+                {shown.map((c) => <td key={c.key} className="px-3 py-2 align-top"><Clip>{c.render ? c.render(r) : String((r as any)[c.key] ?? '')}</Clip></td>)}
               </tr>
             ))}
           </tbody>
