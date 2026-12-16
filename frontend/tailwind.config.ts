@@ -28,7 +28,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'Segoe UI', 'Tahoma', 'Arial', 'sans-serif'],
-        display: ['"Readex Pro Variable"', '"IBM Plex Sans Arabic"', 'Segoe UI', 'Tahoma', 'sans-serif'],
+        display: ['"IBM Plex Sans Arabic"', 'Segoe UI', 'Tahoma', 'Arial', 'sans-serif'],
       },
       boxShadow: { card: 'var(--shadow-card)', lift: 'var(--shadow-lift)' },
       keyframes: {

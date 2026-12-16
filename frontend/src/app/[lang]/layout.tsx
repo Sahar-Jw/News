@@ -1,8 +1,6 @@
 import '../globals.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
-import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
-import '@fontsource-variable/readex-pro/index.css';
 import { notFound } from 'next/navigation';
 import { AuthProvider } from '@/lib/auth';
 import { I18nProvider } from '@/lib/i18n';

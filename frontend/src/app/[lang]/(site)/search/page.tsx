@@ -78,7 +78,7 @@ function Results() {
           {showNews && news && news.data.length > 0 && (
             <section>
               {group === '' && <h2 className="mb-3 text-lg font-bold text-secondary">{ar ? 'الأخبار' : 'News'}</h2>}
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{news.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
+              <div className="grid gap-5 lg:grid-cols-2">{news.data.map((n) => <NewsCard key={n.id} n={n} />)}</div>
               {group === '' && news.meta.total > news.data.length && <p className="mt-3 text-center"><button type="button" onClick={() => go({ group: 'news' })} className="text-sm font-bold text-primary hover:underline">{ar ? `عرض كل الأخبار (${news.meta.total})` : `All ${news.meta.total} news results`}</button></p>}
             </section>
           )}

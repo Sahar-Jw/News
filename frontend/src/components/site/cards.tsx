@@ -172,37 +172,34 @@ export function NewsCard({ n }: { n: Card }) {
   const meta = 'inline-flex items-center gap-1.5';
   const cover = useCardCover(asCoverLayout(n.coverLayout), n.images[0]);
   const wide = !!n.images[0] && cover.layout === 'wide';
-  // normal style: the picture's box has the picture's own shape, so there is nothing to cut and nothing left empty around it
-  const ratio = cover.ratio ?? 0.75;
-  // a near-square picture is short, so it gets a wider column and less text to stay as tall as the text beside it
-  const squarish = !wide && ratio > 0.85;
   return (
-    <article className={`group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift ${wide ? 'h-full' : n.images[0] ? 'self-start sm:flex-row sm:flex-wrap' : 'h-full sm:flex-row sm:flex-wrap'}`}>
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift sm:h-[28.5rem]">
       <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
-      {/* one side: the whole picture on a plain background (never cropped); the other side: the information */}
-      <div className={wide ? 'relative w-full shrink-0 overflow-hidden' : n.images[0] ? `relative w-full shrink-0 self-start overflow-hidden ${squarish ? 'sm:w-[50%]' : 'sm:w-[42%]'}` : 'relative aspect-[3/4] max-h-96 w-full shrink-0 overflow-hidden bg-gray-50 sm:aspect-auto sm:max-h-none sm:min-h-[16rem] sm:w-[42%]'}
-        style={!wide && n.images[0] ? { aspectRatio: ratio } : undefined}>
-        {n.images[0]
-          ? wide
-            ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 960)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 1024px) 100vw, 50vw" alt={n.title} loading="lazy" decoding="async" className="block h-auto w-full" />
-            : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 640px) 100vw, 42vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full" />
-          : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
-        {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
-      </div>
-      <div className={`flex min-w-0 flex-col gap-2.5 p-4 sm:p-5 ${wide ? '' : 'sm:flex-1'}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link prefetch={false} href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" /><span className="truncate">{n.mainCategory}</span>
-          </Link>
-          {n.subcategory && <Link prefetch={false} href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className="relative z-10 max-w-full truncate rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white">{n.subcategory}</Link>}
-          {mayEdit && <Link prefetch={false} href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 ms-auto rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
+      <div className={`flex min-h-0 flex-1 overflow-hidden ${wide ? 'flex-col' : 'flex-col sm:flex-row'}`}>
+        {/* Whole picture shown at its own proportions (never cropped); both card styles share the exact same outer height & width */}
+        <div className={wide ? 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50' : 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50 sm:h-full sm:w-[44%]'}>
+          {n.images[0]
+            ? wide
+              ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 960)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 1024px) 100vw, 50vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 640px) 100vw, 25vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+            : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
+          {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
         </div>
-        <h3 className={`${squarish ? 'line-clamp-2' : 'line-clamp-3'} text-base font-extrabold leading-[1.8] text-secondary transition group-hover:text-primary md:text-lg`}><Link prefetch={false} href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
-        {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
-        {n.excerpt && <p className={`${squarish ? 'line-clamp-1' : 'line-clamp-2'} text-sm leading-7 text-gray-600`}>{shortExcerpt(n.excerpt)}</p>}
+        <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${wide ? 'gap-2 px-4 py-3.5 sm:px-5' : 'gap-2.5 p-4 sm:p-5'}`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link prefetch={false} href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" /><span className="truncate">{n.mainCategory}</span>
+            </Link>
+            {n.subcategory && <Link prefetch={false} href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className="relative z-10 max-w-full truncate rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white">{n.subcategory}</Link>}
+            {mayEdit && <Link prefetch={false} href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 ms-auto rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
+          </div>
+          <h3 className={`${wide ? 'line-clamp-2' : 'line-clamp-3'} text-base font-extrabold leading-[1.7] text-secondary transition group-hover:text-primary md:text-lg`}><Link prefetch={false} href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
+          {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
+          {n.excerpt && <p className={`${wide ? 'line-clamp-1' : 'line-clamp-2'} text-sm leading-6 text-gray-600`}>{shortExcerpt(n.excerpt)}</p>}
+        </div>
       </div>
-      {/* under both the picture and the text, so the text beside a normal picture stays shorter than the picture */}
-      <div className="mt-auto flex w-full flex-col gap-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
+      {/* pinned footer across both card layouts */}
+      <div className="mt-auto flex w-full shrink-0 flex-col gap-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs font-semibold text-gray-500">
           <span className={meta}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>

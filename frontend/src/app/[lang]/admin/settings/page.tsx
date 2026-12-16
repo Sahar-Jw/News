@@ -152,42 +152,81 @@ function Hub() {
         </div>
       ) : (
         <>
-          {/* the other pages, always one click away */}
-          {/* phones: one dropdown instead of a wall of 25 buttons */}
-          <label className="mb-4 block md:hidden">
+          {/* phones & tablets: one dropdown instead of a wall of 25 buttons */}
+          <label className="mb-4 block lg:hidden">
             <span className="mb-1 block text-xs text-gray-500">{ar ? 'صفحة الإعدادات' : 'Settings page'}</span>
             <select value={hub.key} onChange={(e) => go(hubUrl(e.target.value))} className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold text-secondary">
               {hubs.map((h) => <option key={h.key} value={h.key}>{h.icon} {ar ? h.ar : h.en}</option>)}
             </select>
           </label>
-          <div className="mb-4 hidden flex-wrap gap-1.5 md:flex" role="navigation" aria-label={t('adm.settings')}>
-            {hubs.map((h) => (
-              <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} aria-current={h.key === hub.key ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${h.key === hub.key ? 'border-transparent text-white' : 'border-line bg-white text-gray-700 hover:border-primary hover:text-primary'}`}
-                style={h.key === hub.key ? { backgroundColor: h.color } : undefined}>
-                <span aria-hidden="true">{h.icon}</span>{ar ? h.ar : h.en}
-              </button>
-            ))}
+
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+            {/* desktop: grouped side menu instead of 3 wrapped rows of tabs */}
+            <nav aria-label={t('adm.settings')} className="hidden w-64 shrink-0 space-y-4 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              {[
+                { label: ar ? 'المحتوى والإعلام' : 'Content & Media', keys: ['media', 'gallery', 'occasions', 'agenda', 'documents', 'library', 'ads', 'subscribers'] },
+                { label: ar ? 'الصفحات والمراكز' : 'Pages & Centers', keys: ['home', 'board', 'committees', 'women', 'training', 'expo', 'incubator', 'get2trade', 'membership', 'services', 'medical', 'about', 'privacy', 'terms', 'faq'] },
+                { label: ar ? 'النظام' : 'System', keys: ['identity', 'forms', 'backups'] },
+              ].map((group) => {
+                const items = group.keys.map((k) => hubs.find((h) => h.key === k)).filter((h): h is (typeof hubs)[number] => !!h);
+                if (!items.length) return null;
+                return (
+                  <div key={group.label}>
+                    <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">{group.label}</div>
+                    <div className="space-y-0.5">
+                      {items.map((h) => (
+                        <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} aria-current={h.key === hub.key ? 'page' : undefined}
+                          className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-xs font-semibold transition ${h.key === hub.key ? 'text-white shadow-sm' : 'text-gray-700 hover:bg-primary/5 hover:text-primary'}`}
+                          style={h.key === hub.key ? { backgroundColor: h.color } : undefined}>
+                          <span className="w-4 shrink-0 text-center" aria-hidden="true">{h.icon}</span>
+                          <span className="truncate">{ar ? h.ar : h.en}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {(() => {
+                const known = new Set(['media', 'gallery', 'occasions', 'agenda', 'documents', 'library', 'ads', 'subscribers', 'home', 'board', 'committees', 'women', 'training', 'expo', 'incubator', 'get2trade', 'membership', 'services', 'medical', 'about', 'privacy', 'terms', 'faq', 'identity', 'forms', 'backups']);
+                const extra = hubs.filter((h) => !known.has(h.key));
+                if (!extra.length) return null;
+                return (
+                  <div>
+                    <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">{ar ? 'أخرى' : 'Other'}</div>
+                    <div className="space-y-0.5">
+                      {extra.map((h) => (
+                        <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} aria-current={h.key === hub.key ? 'page' : undefined}
+                          className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-xs font-semibold transition ${h.key === hub.key ? 'text-white shadow-sm' : 'text-gray-700 hover:bg-primary/5 hover:text-primary'}`}
+                          style={h.key === hub.key ? { backgroundColor: h.color } : undefined}>
+                          <span className="w-4 shrink-0 text-center" aria-hidden="true">{h.icon}</span>
+                          <span className="truncate">{ar ? h.ar : h.en}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </nav>
+
+            <section className="min-w-0 flex-1 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line md:p-6">
+              <header className="mb-4 flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ backgroundColor: `${hub.color}22`, color: hub.color }} aria-hidden="true">{hub.icon}</span>
+                <div className="min-w-0"><h2 className="text-xl font-extrabold text-secondary">{ar ? hub.ar : hub.en}</h2><p className="text-xs text-gray-500">{ar ? hub.hintAr : hub.hintEn}</p></div>
+              </header>
+
+              {hub.tabs.length > 1 && (
+                <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" role="tablist">
+                  {hub.tabs.map((x) => (
+                    <button key={x.key} type="button" role="tab" aria-selected={x.key === tab?.key} onClick={() => go(hubUrl(hub.key, x.key))}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition md:px-5 md:py-2.5 ${x.key === tab?.key ? 'bg-secondary text-white' : 'bg-primary/10 text-secondary hover:bg-primary/20'}`}>{ar ? x.ar : x.en}</button>
+                  ))}
+                </div>
+              )}
+
+              {/* each screen keeps its own permission check; its own title is hidden here because the tab already names it */}
+              {tab && <div><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}
+            </section>
           </div>
-
-          <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line md:p-6">
-            <header className="mb-4 flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ backgroundColor: `${hub.color}22`, color: hub.color }} aria-hidden="true">{hub.icon}</span>
-              <div className="min-w-0"><h2 className="text-xl font-extrabold text-secondary">{ar ? hub.ar : hub.en}</h2><p className="text-xs text-gray-500">{ar ? hub.hintAr : hub.hintEn}</p></div>
-            </header>
-
-            {hub.tabs.length > 1 && (
-              <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" role="tablist">
-                {hub.tabs.map((x) => (
-                  <button key={x.key} type="button" role="tab" aria-selected={x.key === tab?.key} onClick={() => go(hubUrl(hub.key, x.key))}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition md:px-5 md:py-2.5 ${x.key === tab?.key ? 'bg-secondary text-white' : 'bg-primary/10 text-secondary hover:bg-primary/20'}`}>{ar ? x.ar : x.en}</button>
-                ))}
-              </div>
-            )}
-
-            {/* each screen keeps its own permission check; its own title is hidden here because the tab already names it */}
-            {tab && <div><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}
-          </section>
         </>
       )}
     </>

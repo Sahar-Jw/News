@@ -60,22 +60,20 @@ export function FormsInbox() {
 
   const groups = (u?.groups ?? []).filter((g) => PAGES[g.key]);
   if (!allowed || groups.length === 0) return null;
+  const total = groups.reduce((s, g) => s + g.count, 0);
   return (
-    <div className="mb-4 space-y-2" role="status" aria-live="polite">
+    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-red-50/90 px-3 py-2 text-xs text-red-900 ring-1 ring-red-200" role="status" aria-live="polite">
+      <span className="inline-flex items-center gap-1.5 font-bold">
+        <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white" aria-hidden="true">{total}</span>
+        {ar ? (total === 1 ? 'طلب جديد:' : 'طلبات جديدة:') : (total === 1 ? 'New request:' : 'New requests:')}
+      </span>
       {groups.map((g) => {
         const p = PAGES[g.key];
-        const who = g.latest ? `${g.latest.reference}${g.latest.applicantName ? ` (${g.latest.applicantName})` : ''}` : '';
-        const text = ar
-          ? (g.count === 1 ? 'لديك طلب جديد لم تقرأه' : `لديك ${g.count} طلبات جديدة لم تُقرأ`)
-          : (g.count === 1 ? 'You have 1 new unread request' : `You have ${g.count} new unread requests`);
+        const title = g.latest ? `${g.latest.reference}${g.latest.applicantName ? ` (${g.latest.applicantName})` : ''}` : undefined;
         return (
-          <Link key={g.key} href={href(p.url)} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200 transition hover:bg-red-100">
-            <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white" aria-hidden="true">{g.count}</span>
-            <span className="min-w-0 flex-1">
-              <b className="block">{ar ? p.ar : p.en}</b>
-              <span className="block text-xs text-red-800/90">{text}{who ? (ar ? ` — آخر طلب: ${who}` : ` — latest: ${who}`) : ''}</span>
-            </span>
-            <span className="shrink-0 font-bold">{ar ? 'عرض الطلبات ←' : 'View requests →'}</span>
+          <Link prefetch={false} key={g.key} href={href(p.url)} title={title} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 font-semibold text-red-800 ring-1 ring-red-200 transition hover:bg-red-100">
+            <span>{ar ? p.ar : p.en}</span>
+            <span className="rounded-full bg-red-600/15 px-1.5 py-0.5 text-[10px] font-bold text-red-700">{g.count}</span>
           </Link>
         );
       })}
