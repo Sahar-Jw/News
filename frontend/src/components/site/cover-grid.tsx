@@ -6,15 +6,13 @@ import { NewsGlyph } from './cards';
 
 /**
  * Cards whose picture is shown whole with no bands around it: each card takes the shape of its picture. Cards of one row share
- * the same picture height, so a landscape picture gets a wide card and a portrait one a narrow card (a "justified" gallery).
+ * the same picture height, so a landscape picture gets a wide card and a portrait one a narrow card (a "justified" gallery). The rows are centred in the page, the last one too.
  * `rowClass` sets the wanted picture height through the --h variable.
  */
 export function CoverGrid({ children, rowClass = '[--h:210px]' }: { children: React.ReactNode; rowClass?: string }) {
   return (
-    <div className={`flex flex-wrap items-stretch gap-4 ${rowClass}`}>
+    <div className={`flex flex-wrap items-stretch justify-center gap-4 ${rowClass}`}>
       {children}
-      {/* takes the free room of the last row, so its cards are not stretched */}
-      <i aria-hidden="true" style={{ flex: '1000 1 0' }} />
     </div>
   );
 }

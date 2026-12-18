@@ -160,7 +160,7 @@ function shortExcerpt(text: string) {
  * and the links that do something else (category, subcategory, share, edit) sit above it with `relative z-10`.
  * Both styles have exactly the same card width (the grid decides it); only the picture frame differs.
  * Two styles, by the shape of the cover picture (`coverLayout`, chosen / measured when the news is saved):
- *  - normal (portrait, square ...): the picture shown whole on one side, the information on the other (the usual card);
+ *  - normal (portrait, square ...): the picture on one side filling that whole side (top to bottom, edge to edge), the information on the other;
  *  - wide (landscape): the picture across the top over the card's full width, edge to edge (no side bands), at its own shape (a very little trimmed at top/bottom only when it is taller than 1.75:1).
  */
 export function NewsCard({ n }: { n: Card }) {
@@ -183,7 +183,7 @@ export function NewsCard({ n }: { n: Card }) {
           {n.images[0]
             ? wide
               ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [480, 640, 960])} sizes="(max-width: 640px) 100vw, 640px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
-              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0], [320, 480, 640])} sizes="(max-width: 640px) 100vw, 280px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [320, 480, 640])} sizes="(max-width: 640px) 100vw, 400px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain sm:object-cover sm:object-top" />
             : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
           {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
         </div>
