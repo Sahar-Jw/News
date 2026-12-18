@@ -180,8 +180,8 @@ export function NewsCard({ n }: { n: Card }) {
         <div className={wide ? 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50' : 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50 sm:h-full sm:w-[44%]'}>
           {n.images[0]
             ? wide
-              ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 960)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 1024px) 100vw, 50vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
-              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0])} sizes="(max-width: 640px) 100vw, 25vw" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+              ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [480, 640, 960])} sizes="(max-width: 640px) 100vw, 560px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0], [320, 480, 640])} sizes="(max-width: 640px) 100vw, 280px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
             : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
           {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
         </div>

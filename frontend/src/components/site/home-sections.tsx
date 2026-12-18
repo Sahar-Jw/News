@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, fileUrl } from '@/lib/api';
+import { api, fileSrcSet, fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { fmtDay, prettyUrl, telHref } from '@/lib/utils';
 import { Modal, Stars } from '@/components/ui/ui';
@@ -128,7 +128,7 @@ function ExpoColumn() {
     <div className="flex h-full flex-col">
       <ColumnTitle title={t('home.promoHeading')} />
       <div className="relative flex min-h-[200px] flex-1 flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${from}d9)` }}>
-        {image && <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+        {image && <img src={fileUrl(image, 480)} srcSet={fileSrcSet(image, [320, 480, 640])} sizes="(max-width: 1024px) 100vw, 50vw" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
         <div className="relative">
           <h3 className="text-2xl font-extrabold leading-tight">{title}</h3>
           {text && <p className="mt-2 max-w-md text-sm leading-7 text-white/85">{text}</p>}
@@ -180,7 +180,7 @@ export function WomenCommitteeSection({ code, title }: { code: string; title: st
   const [i, setI] = useState(0);
   const [hover, setHover] = useState(false);
   useEffect(() => {
-    api<WomenData>('/public/committees/women', { params: { lang }, cache: 'no-store' }).then(setD).catch(() => setD(null));
+    api<WomenData>('/public/committees/women', { params: { lang } }).then(setD).catch(() => setD(null));
   }, [lang]);
   const acts = useMemo(() => (d ? [...d.initiatives, ...d.meetings].slice(0, 4) : []), [d]);
   const count = 1 + acts.length;
@@ -204,7 +204,7 @@ export function WomenCommitteeSection({ code, title }: { code: string; title: st
         <div className="relative min-h-[260px]">
           {i === 0 ? (
             <Link href={to} className="grid items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
-              <img src="/brand/women-committee-icon.svg" alt={d.name} className="mx-auto h-36 w-auto md:h-44" />
+              <img src="/brand/women-committee-icon.svg" alt={d.name} width={120} height={154} className="mx-auto h-36 w-auto md:h-44" />
               <div className="text-center md:text-start">
                 <h3 className="text-2xl font-extrabold leading-tight md:text-3xl">{d.name}</h3>
                 <p className="mt-2 text-base font-semibold" style={{ color: ROSE }}>{t('women.tagline')}</p>
@@ -338,7 +338,7 @@ export function HeroSlider() {
         {slides.map((sl, k) => (
           <div key={k} aria-hidden={k !== i} className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${k === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
             {sl.image
-              ? <img src={fileUrl(sl.image)} alt={sl.title} loading={k === 0 ? 'eager' : 'lazy'} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover object-center" />
+              ? <img src={fileUrl(sl.image, 960)} srcSet={fileSrcSet(sl.image, [480, 640, 960, 1280])} sizes="100vw" alt={sl.title} loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : undefined} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover object-center" />
               : <FitImage src={sl.image} alt={sl.title} />}
           </div>
         ))}
@@ -363,7 +363,7 @@ export function HeroSlider() {
         {many && (
           <div className="absolute inset-x-0 bottom-2 z-10 flex items-center justify-center gap-1.5" role="tablist">
             {slides.map((_, k) => (
-              <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={`slide ${k + 1}`} onClick={() => setI(k)} className="py-2">
+              <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={`slide ${k + 1}`} onClick={() => setI(k)} className="flex min-h-[24px] min-w-[24px] items-center justify-center p-2">
                 <span className={`block h-2 rounded-full shadow transition-all ${k === i ? 'w-6 bg-accent' : 'w-2 bg-white/70 hover:bg-white'}`} />
               </button>
             ))}

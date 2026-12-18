@@ -30,14 +30,15 @@ export function ChairmanCard({ data, layout = 'auto' }: { data: ChairmanCardData
   const { href, t } = useI18n();
   const column = layout === 'auto';
   const img = data.image ? (
-    <img src={fileUrl(data.image, 960)} srcSet={fileSrcSet(data.image)} sizes={column ? '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 40vw' : '(min-width: 640px) 33vw, 40vw'}
-      alt={data.title} decoding="async" draggable={false} className="block h-auto w-full" />
+    <img src={fileUrl(data.image, 480)} srcSet={fileSrcSet(data.image, [320, 480, 640])} sizes={column ? '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 40vw' : '(min-width: 640px) 33vw, 40vw'}
+      alt={data.title} width={480} height={480} loading="lazy" decoding="async" draggable={false} className="block h-auto w-full" />
   ) : (
     <div className="aspect-square w-full bg-gradient-to-br from-primary/60 to-secondary" aria-hidden />
   );
   const arrow = <img src="/icons/arrow-right.svg" alt="" aria-hidden="true" width={16} height={16} draggable={false} className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />;
   return (
     <Link
+      prefetch={false}
       href={href('/chairman-word')}
       className={`group flex h-full min-h-[200px] flex-row overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lift ${column ? 'lg:flex-col' : ''}`}
     >
