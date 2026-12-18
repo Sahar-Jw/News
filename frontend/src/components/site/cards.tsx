@@ -179,7 +179,7 @@ export function NewsCard({ n }: { n: Card }) {
       <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
       <div className={`flex min-h-0 flex-1 overflow-hidden ${wide ? 'flex-col' : 'flex-col sm:flex-row'}`}>
         {/* Whole picture shown at its own proportions (never cropped); both card styles share the exact same width; a wide picture fills the card's full width */}
-        <div style={wide ? { aspectRatio: wideRatio } : undefined} className={wide ? 'relative w-full shrink-0 overflow-hidden bg-gray-50' : 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50 sm:h-auto sm:min-h-[16rem] sm:w-[44%]'}>
+        <div style={wide ? { aspectRatio: wideRatio } : undefined} className={wide ? 'relative w-full shrink-0 overflow-hidden bg-gray-50' : 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50 sm:h-auto sm:min-h-[16rem] sm:w-[54%]'}>
           {n.images[0]
             ? wide
               ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [480, 640, 960])} sizes="(max-width: 640px) 100vw, 640px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
