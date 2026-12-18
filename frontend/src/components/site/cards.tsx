@@ -158,10 +158,10 @@ function shortExcerpt(text: string) {
 /**
  * The whole card opens the news: the title link is stretched over the card (after:absolute inset-0),
  * and the links that do something else (category, subcategory, share, edit) sit above it with `relative z-10`.
- * The picture is shown WHOLE at its own proportions (never cropped, never zoomed), on a soft neutral background.
+ * Both styles have exactly the same card width (the grid decides it); only the picture frame differs.
  * Two styles, by the shape of the cover picture (`coverLayout`, chosen / measured when the news is saved):
- *  - normal (portrait, square ...): the picture on one side, the information on the other (the usual card);
- *  - wide (landscape): the picture across the top at its own height, edge to edge, so there are no empty bands above and below it.
+ *  - normal (portrait, square ...): the picture shown whole on one side, the information on the other (the usual card);
+ *  - wide (landscape): the picture across the top over the card's full width, edge to edge (no side bands), at its own shape (a very little trimmed at top/bottom only when it is taller than 1.75:1).
  */
 export function NewsCard({ n }: { n: Card }) {
   const { href, lang, t } = useI18n();
@@ -172,15 +172,17 @@ export function NewsCard({ n }: { n: Card }) {
   const meta = 'inline-flex items-center gap-1.5';
   const cover = useCardCover(asCoverLayout(n.coverLayout), n.images[0]);
   const wide = !!n.images[0] && cover.layout === 'wide';
+  // a wide picture spans the card's full width; its frame follows the picture's own shape, kept between 1.75 and 2.1 so every wide card looks alike
+  const wideRatio = Math.min(2.1, Math.max(1.75, cover.ratio ?? 1.9));
   return (
-    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift sm:h-[28.5rem]">
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift sm:min-h-[28.5rem]">
       <span className="pointer-events-none absolute inset-y-0 start-0 z-10 w-1 bg-gradient-to-b from-primary via-accent to-primary opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
       <div className={`flex min-h-0 flex-1 overflow-hidden ${wide ? 'flex-col' : 'flex-col sm:flex-row'}`}>
-        {/* Whole picture shown at its own proportions (never cropped); both card styles share the exact same outer height & width */}
-        <div className={wide ? 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50' : 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50 sm:h-full sm:w-[44%]'}>
+        {/* Whole picture shown at its own proportions (never cropped); both card styles share the exact same width; a wide picture fills the card's full width */}
+        <div style={wide ? { aspectRatio: wideRatio } : undefined} className={wide ? 'relative w-full shrink-0 overflow-hidden bg-gray-50' : 'relative h-56 w-full shrink-0 overflow-hidden bg-gray-50 sm:h-auto sm:min-h-[16rem] sm:w-[44%]'}>
           {n.images[0]
             ? wide
-              ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [480, 640, 960])} sizes="(max-width: 640px) 100vw, 560px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+              ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [480, 640, 960])} sizes="(max-width: 640px) 100vw, 640px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
               : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 480)} srcSet={fileSrcSet(n.images[0], [320, 480, 640])} sizes="(max-width: 640px) 100vw, 280px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
             : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
           {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
