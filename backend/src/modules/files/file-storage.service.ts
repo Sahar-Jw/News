@@ -55,6 +55,13 @@ try {
   sharp = null;
 }
 
+/** a storage answer that means "too many requests / try again in a moment" (SlowDown, 503, 429 ...) */
+export const isS3Busy = (e: any) => {
+  const st = e?.$metadata?.httpStatusCode;
+  return st === 503 || st === 429 || st === 500 || st === 502 || st === 504 || ['SlowDown', 'ServiceUnavailable', 'ThrottlingException', 'RequestLimitExceeded', 'RequestTimeout', 'TimeoutError', 'InternalError'].includes(e?.name) || ['ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(e?.code);
+};
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 export const PUBLIC_FOLDERS = ['news', 'users', 'site', 'team', 'documents', 'occasions', 'gallery', 'ads'] as const;
 export const PRIVATE_PREFIX = 'private/';
 
@@ -65,6 +72,9 @@ export class FileStorageService implements OnModuleInit {
   /** 'local' = files on disk / a mounted volume (STORAGE_DIR). 's3' = S3-compatible bucket (S3_* variables). */
   readonly driver: 'local' | 's3';
   private readonly s3: S3Client | null = null;
+  private s3Cfg: any = null;
+  /** same bucket, but the SDK never retries by itself: used for streamed uploads, where backupPut() does the retrying with a fresh stream each time */
+  private s3Once: S3Client | null = null;
   private readonly bucket: string = '';
   /** optional folder inside the bucket (S3_PREFIX=storage -> objects live at "storage/users/x.jpg"); DB paths never contain it */
   private readonly prefix: string = '';
@@ -111,7 +121,7 @@ export class FileStorageService implements OnModuleInit {
       this.cfgInfo = `bucket=${bucket} endpoint=${endpoint || '(AWS default)'} region=${pick('S3_REGION', 'AWS_REGION', 'AWS_DEFAULT_REGION') || 'us-east-1'} keyId=${mask(accessKeyId)} (${accessKeyId.length} chars, from ${used['S3_ACCESS_KEY_ID'] ?? '?'}) secret=${secretAccessKey.length} chars (from ${used['S3_SECRET_ACCESS_KEY'] ?? '?'})`;
       const pre = pick('S3_PREFIX', 'S3_KEY_PREFIX').replace(/^\/+|\/+$/g, '');
       this.prefix = pre ? `${pre}/` : '';
-      this.s3 = new S3Client({
+      this.s3Cfg = {
         region: pick('S3_REGION', 'AWS_REGION', 'AWS_DEFAULT_REGION') || 'us-east-1',
         endpoint: endpoint || undefined,
         forcePathStyle: config.get<string>('S3_FORCE_PATH_STYLE') !== 'false', // most S3-compatible providers need path-style
@@ -119,7 +129,9 @@ export class FileStorageService implements OnModuleInit {
         // newer SDKs add CRC32 checksums to every request, which many S3-compatible providers reject
         requestChecksumCalculation: 'WHEN_REQUIRED',
         responseChecksumValidation: 'WHEN_REQUIRED',
-      });
+      };
+      // the provider answers "SlowDown" (HTTP 503) when it gets too many requests: retry a few times with growing pauses (S3_MAX_ATTEMPTS, default 5)
+      this.s3 = new S3Client({ ...this.s3Cfg, maxAttempts: Math.max(1, Number(config.get<string>('S3_MAX_ATTEMPTS')) || 5), retryMode: 'standard' });
     }
   }
 
@@ -435,15 +447,33 @@ export class FileStorageService implements OnModuleInit {
     return `${this.prefix}.backups/${name}`;
   }
 
-  /** uploads a local file (streamed, never read into memory) */
+  /**
+   * Uploads a local file. Small files (the .meta.json) go up from memory, big ones are streamed (never read whole into memory).
+   * When the storage says SlowDown / 503 the upload is tried again with growing pauses (2s, 4s, 8s ... up to 30s; S3_BACKUP_RETRIES, default 6 tries),
+   * because a backup that already dumped the whole database should not be thrown away for one busy moment of the storage provider.
+   * A failure keeps the provider's answer in the message and sets `.busy = true` when it was only a "too many requests" answer.
+   */
   async backupPut(name: string, file: string): Promise<void> {
     if (!this.s3) throw new Error('S3 is not the active storage');
     const { size } = await fs.stat(file);
-    try {
-      await this.s3.send(new PutObjectCommand({ Bucket: this.bucket, Key: this.bkey(name), Body: createReadStream(file), ContentLength: size, ContentType: 'application/octet-stream', CacheControl: 'private, no-store' }));
-    } catch (e) {
-      throw new Error(`S3 upload of ${name} failed - ${this.errText(e)}`);
+    const tries = Math.max(1, Number(process.env.S3_BACKUP_RETRIES) || 6);
+    const client = (this.s3Once ??= new S3Client({ ...this.s3Cfg, maxAttempts: 1 }));
+    let last: any;
+    for (let i = 1; i <= tries; i++) {
+      try {
+        const Body = size <= 8 * 1024 * 1024 ? await fs.readFile(file) : createReadStream(file);
+        await client.send(new PutObjectCommand({ Bucket: this.bucket, Key: this.bkey(name), Body, ContentLength: size, ContentType: 'application/octet-stream', CacheControl: 'private, no-store' }));
+        if (i > 1) this.logger.log(`S3 upload of ${name} worked on try ${i}`);
+        return;
+      } catch (e) {
+        last = e;
+        if (!isS3Busy(e) || i === tries) break;
+        const wait = Math.min(30_000, 1000 * 2 ** i) + Math.floor(Math.random() * 500);
+        this.logger.warn(`S3 upload of ${name} - ${this.errText(e)}; trying again in ${Math.round(wait / 1000)}s (try ${i}/${tries})`);
+        await sleep(wait);
+      }
     }
+    throw Object.assign(new Error(`S3 upload of ${name} failed - ${this.errText(last)}`), { busy: isS3Busy(last) });
   }
 
   /** names of every backup file in the bucket */

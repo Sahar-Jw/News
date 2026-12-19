@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { spawn } from 'child_process';
 import { createReadStream, createWriteStream, promises as fs } from 'fs';
 import { Readable } from 'stream';
@@ -9,7 +9,7 @@ import * as path from 'path';
 import { DataSource } from 'typeorm';
 import { AuthUser } from '../../common/types';
 import { AuditService } from '../audit/audit.service';
-import { FileStorageService } from '../files/file-storage.service';
+import { FileStorageService, isS3Busy } from '../files/file-storage.service';
 import { backupKey, dumpDatabase, openProtected, writeEncryptedOrPlain } from './backup-core';
 import { buildSchema } from './backup-schema';
 import { ndjsonToSql } from './backup-sql';
@@ -38,6 +38,13 @@ export interface BackupInfo {
 
 const ID_RE = /^backup-\d{8}-\d{6}$/;
 const FILE_RE = /^backup-\d{8}-\d{6}\.(json\.gz|files\.tar\.gz|meta\.json)$/;
+
+/** the storage provider said "too many requests" (SlowDown / 503): a moment later the same backup works */
+const BUSY_AR = 'مزوّد التخزين (S3) مشغول مؤقتاً ورفض الطلب لكثرة الطلبات (SlowDown / 503). لم يتضرر شيء: انتظر دقيقة أو دقيقتين ثم أعد إنشاء النسخة.';
+const friendlyBackupError = (e: any): { text: string; busy: boolean } => {
+  const busy = !!e?.busy || isS3Busy(e) || /SlowDown|Please reduce your request rate|HTTP 503/i.test(String(e?.message ?? ''));
+  return { busy, text: busy ? BUSY_AR : String(e?.message ?? e).slice(0, 300) };
+};
 
 /**
  * Backups of the database (every table, as compressed JSON) and of the uploaded files (when they live on this server's disk).
@@ -103,6 +110,7 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
     const started = Date.now();
     const key = backupKey();
     const id = `backup-${this.stamp()}`;
+    let busy = false; // the failure was the storage provider asking us to slow down
     const info: BackupInfo = { id, createdAt: new Date().toISOString(), trigger, by: actor?.fullName ?? null, ok: false, encrypted: !!key, durationMs: 0 };
     try {
       await fs.mkdir(this.dir, { recursive: true, mode: 0o700 });
@@ -131,11 +139,13 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
       if (this.useS3) {
         await this.storage.backupPut(dbFile, path.join(this.dir, dbFile));
         if (info.filesFile) await this.storage.backupPut(info.filesFile, path.join(this.dir, info.filesFile));
+        await new Promise((r) => setTimeout(r, 1500)); // a short breath before the next requests (the meta file, the cleanup): the provider counts requests per second
       }
       info.ok = true;
     } catch (e) {
-      info.error = (e as Error).message.slice(0, 300);
-      this.logger.error(`Backup ${id} failed: ${info.error}`);
+      info.error = friendlyBackupError(e).text;
+      busy = friendlyBackupError(e).busy;
+      this.logger.error(`Backup ${id} failed: ${(e as Error).message}`.slice(0, 400));
     } finally {
       this.running = false;
       info.durationMs = Date.now() - started;
@@ -147,16 +157,22 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
         if (info.ok) await this.storage.backupPut(`${id}.meta.json`, path.join(this.dir, `${id}.meta.json`));
       } catch (e) {
         info.ok = false;
-        info.error = (e as Error).message.slice(0, 300);
-        this.logger.error(`Backup ${id} failed: ${info.error}`);
+        info.error = friendlyBackupError(e).text;
+        busy = friendlyBackupError(e).busy;
+        this.logger.error(`Backup ${id} failed: ${(e as Error).message}`.slice(0, 400));
       }
-      if (!info.ok) for (const n of [info.dbFile, info.filesFile]) if (n) await this.storage.backupDelete(n).catch(() => undefined);
+      // a backup that is not complete is removed from the bucket; if the provider is still busy the delete may fail too: prune() removes such leftovers later
+      if (!info.ok) for (const n of [info.dbFile, info.filesFile]) if (n) await this.storage.backupDelete(n).catch((e) => this.logger.warn(`could not remove ${n} yet: ${(e as Error).message}`));
       // the bucket is the store now: the local copy was only a work file
       for (const ext of ['json.gz', 'files.tar.gz', 'meta.json']) await fs.rm(path.join(this.dir, `${id}.${ext}`), { force: true }).catch(() => undefined);
     }
     await this.audit.log({ category: 'backup', action: info.ok ? 'create' : 'create.failed', description: info.ok ? `نسخة احتياطية ${id} (${trigger === 'manual' ? 'يدوية' : 'تلقائية'})` : `فشل النسخ الاحتياطي ${id}`, actorId: actor?.id ?? null, details: { ok: info.ok, rows: info.rows, tables: info.tables, error: info.error } });
     if (info.ok) await this.prune();
-    if (!info.ok) throw new BadRequestException(`فشل النسخ الاحتياطي: ${info.error}`);
+    if (!info.ok) {
+      // a busy storage is a temporary 503 (try again), not a mistake in the request (400)
+      if (busy) throw new ServiceUnavailableException(`فشل النسخ الاحتياطي: ${info.error}`);
+      throw new BadRequestException(`فشل النسخ الاحتياطي: ${info.error}`);
+    }
     return info;
   }
 
@@ -182,7 +198,7 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
 
   private async listS3(): Promise<BackupInfo[]> {
     let names: string[];
-    try { names = await this.storage.backupNames(); } catch (e) { throw new BadGatewayException(`تعذّر قراءة النسخ من S3: ${(e as Error).message}`.slice(0, 300)); }
+    try { names = await this.storage.backupNames(); } catch (e) { throw friendlyBackupError(e).busy ? new ServiceUnavailableException(BUSY_AR) : new BadGatewayException(`تعذّر قراءة النسخ من S3: ${(e as Error).message}`.slice(0, 300)); }
     const present = new Set(names);
     const out: BackupInfo[] = [];
     for (const n of names.filter((x) => x.endsWith('.meta.json') && ID_RE.test(x.replace('.meta.json', '')))) {
@@ -222,6 +238,23 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
     const all = await this.list();
     const okOnes = all.filter((b) => b.ok);
     for (const b of [...okOnes.slice(keep), ...all.filter((x) => !x.ok).slice(5)]) await this.removeFiles(b.id).catch(() => undefined);
+    await this.removeOrphans().catch((e) => this.logger.warn(`orphan cleanup skipped: ${(e as Error).message}`));
+  }
+
+  /** bucket only: data / files of a backup that never got its .meta.json (the upload was cut by a SlowDown, a restart ...) are invisible in the page but still cost space. Older than 1 hour = safe to delete. */
+  private async removeOrphans() {
+    if (!this.useS3 || this.running) return;
+    const names = await this.storage.backupNames();
+    const withMeta = new Set(names.filter((n) => n.endsWith('.meta.json')).map((n) => n.replace('.meta.json', '')));
+    for (const n of names) {
+      const id = n.replace(/\.(json\.gz|files\.tar\.gz|meta\.json)$/, '');
+      if (withMeta.has(id) || !ID_RE.test(id)) continue;
+      const m = /^backup-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/.exec(id);
+      const at = m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : NaN; // the stamp is UTC
+      if (!Number.isFinite(at) || Date.now() - at < 3600_000) continue;
+      await this.storage.backupDelete(n).catch(() => undefined);
+      this.logger.log(`removed leftover backup file ${n} (no meta file)`);
+    }
   }
 
   private async removeFiles(id: string) {
