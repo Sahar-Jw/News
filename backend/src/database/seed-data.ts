@@ -352,10 +352,17 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('promo', 'button_ar', 'text'), s('promo', 'button_en', 'text'),
   s('promo', 'link', 'text'), s('promo', 'image', 'file'), s('promo', 'visible', 'boolean', 'true'),
   s('sections_home', 'breaking_visible', 'boolean', 'true'), // show / hide the breaking-news ticker
-  // chairman's word card next to the hero slider (it takes a quarter of the slider's row and opens the list of the news that contain "كلمة رئيس الغرفة")
+  // chairman's word card next to the hero slider (it takes a quarter of the slider's row and opens the page with the written word)
   s('chairman', 'visible', 'boolean', 'true'), s('chairman', 'image', 'file'),
   s('chairman', 'title_ar', 'text', 'كلمة رئيس الغرفة'), s('chairman', 'title_en', 'text', "Chairman's word"),
   s('chairman', 'description_ar', 'text'), s('chairman', 'description_en', 'text'),
+  // the full text of the word, shown when the card is opened (the card no longer lists news)
+  s('chairman', 'word_ar', 'text'), s('chairman', 'word_en', 'text'),
+  // chairwoman's word card of the Women Business Committee page (beside its hero, same card as the chairman's)
+  s('women', 'chair_visible', 'boolean', 'true'), s('women', 'chair_image', 'file'),
+  s('women', 'chair_title_ar', 'text', 'كلمة رئيسة اللجنة'), s('women', 'chair_title_en', 'text', "Chairwoman's word"),
+  s('women', 'chair_description_ar', 'text'), s('women', 'chair_description_en', 'text'),
+  s('women', 'chair_word_ar', 'text'), s('women', 'chair_word_en', 'text'),
   // About slider next to the chairman's word card (section order / visibility are in sections_home -> about_*)
   ...ABOUT_SETTINGS.map(([k, type, v]) => s('about', k, type, v)),
   // medical-center slider of the home page (section order / visibility are in sections_home -> medical_*)

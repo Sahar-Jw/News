@@ -152,6 +152,9 @@ const WOMEN_AR: Record<string, string> = {
   contact_website: 'موقع اللجنة', social_facebook_url: 'فيسبوك اللجنة', social_x_url: 'إكس اللجنة',
   social_instagram_url: 'إنستغرام اللجنة', social_linkedin_url: 'لينكدإن اللجنة', social_youtube_url: 'يوتيوب اللجنة',
   social_whatsapp_url: 'واتساب اللجنة', social_telegram_url: 'تيليغرام اللجنة',
+  chair_visible: 'بطاقة كلمة رئيسة اللجنة — إظهار البطاقة بجانب الصورة الرئيسية', chair_image: 'بطاقة كلمة رئيسة اللجنة — الصورة',
+  chair_title: 'بطاقة كلمة رئيسة اللجنة — العنوان', chair_description: 'بطاقة كلمة رئيسة اللجنة — الوصف القصير على البطاقة',
+  chair_word: 'كلمة رئيسة اللجنة — النص الكامل (يظهر عند فتح البطاقة)',
 };
 
 /** labels of the "incubator" settings category */
@@ -217,8 +220,8 @@ export function keyLabel(category: string, key: string, lang: string): string {
     if (key === 'interval_seconds') return 'شريط «عن الموقع» — مدة بقاء الشريحة (ثوانٍ، من 3 إلى 60)';
   }
   if (category === 'chairman') {
-    const p = /^(title|description)_(ar|en)$/.exec(key);
-    if (p) return `كلمة رئيس الغرفة — ${p[1] === 'title' ? 'العنوان' : 'الوصف'}${p[2] === 'ar' ? ' (عربي)' : ' (إنجليزي)'}`;
+    const p = /^(title|description|word)_(ar|en)$/.exec(key);
+    if (p) return `كلمة رئيس الغرفة — ${p[1] === 'title' ? 'العنوان' : p[1] === 'word' ? 'النص الكامل (يظهر عند فتح البطاقة)' : 'الوصف القصير على البطاقة'}${p[2] === 'ar' ? ' (عربي)' : ' (إنجليزي)'}`;
     if (key === 'image') return 'كلمة رئيس الغرفة — الصورة';
     if (key === 'visible') return 'كلمة رئيس الغرفة — إظهار البطاقة بجانب شريط «عن الموقع»';
   }

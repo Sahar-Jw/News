@@ -12,7 +12,8 @@ import { Center, Spinner } from '@/components/ui/ui';
 import { NotFoundContent } from '@/components/site/not-found-content';
 import { PlayBadge } from '@/components/site/play-badge';
 import { ContactIcon, SocialIcon } from './icons';
-import { readWomenMenu, WOMEN_BUILT_IN_PAGES } from '@/lib/women-menu';
+import { readWomenMenu, womenPageHref, WOMEN_BUILT_IN_PAGES } from '@/lib/women-menu';
+import { ChairmanCard, useWomenChairCard } from '@/components/site/chairman-card';
 import { WomenPages } from '@/components/women/women-pages';
 import { Paged } from '@/components/women/women-pager';
 import { WomenManageBar } from '@/components/women/women-manage';
@@ -127,6 +128,7 @@ function ActivityList({ items, empty }: { items: Activity[]; empty: string }) {
 export function CommitteeView({ path, womenPage = 'home' }: { path: string; womenPage?: string }) {
   const { lang, t, href } = useI18n();
   const { loc, s } = useSite();
+  const chairWoman = useWomenChairCard(); // the chairwoman's word card beside the women page hero (Settings -> Women Business Committee)
   const [c, setC] = useState<CommitteeData | null>(null);
   const [state, setState] = useState<'load' | 'ok' | '404' | 'error'>('load');
   useCrumbTitle(path.includes('/women') ? null : c?.name);
@@ -211,26 +213,29 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
   const women = c.kind === 'women';
   if (women && !WOMEN_BUILT_IN_PAGES.has(womenPage) && !customPage) return <WomenNotFound lang={lang} />;
 
-  const OWN = ['home', 'about', 'organization', 'initiatives', 'activities', 'success', 'news', 'archive', 'contact'];
+  const OWN = ['home', 'about', 'organization', 'initiatives', 'activities', 'success', 'news', 'archive', 'contact', 'chair-word'];
   if (women && OWN.includes(womenPage)) {
     return (
       <div className="women-theme">
         <div className="mx-auto max-w-6xl px-4 py-6">
           {womenPage === 'home' && <div className="mb-5"><WomenManageBar quickAdd /></div>}
           {womenPage === 'home' && (
-            <header className="relative mb-6 overflow-hidden rounded-3xl bg-secondary text-white shadow-card">
+            <div className={`mb-6 grid items-stretch gap-5 ${chairWoman ? 'lg:grid-cols-4' : ''}`}>
+            <header className={`relative overflow-hidden rounded-3xl bg-secondary text-white shadow-card ${chairWoman ? 'lg:col-span-3' : ''}`}>
               <div className="pointer-events-none absolute -top-28 end-[-5rem] h-80 w-80 rounded-full bg-accent/25 blur-3xl" aria-hidden="true" />
               <div className="relative grid items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
                 <img src={c.logoUrl ? fileUrl(c.logoUrl) : '/brand/women-committee-icon.svg'} alt={c.name} className="mx-auto h-40 w-auto max-w-[12rem] object-contain md:h-48" />
                 <div className="min-w-0 text-center md:text-start">
                   <h1 className="text-2xl font-extrabold leading-snug md:text-4xl">{c.name}</h1>
                   <p className="mt-2 text-base font-semibold text-accent">{loc('women', 'tagline') || t('women.tagline')}</p>
-                  {c.chairName && <p className="mt-3 text-sm text-white/75">{t('cm.chair')}: <b className="text-white">{c.chairName}</b></p>}
+                  {c.chairName && <p className="mt-3 text-sm text-white/75">{t('cm.chairWoman')}: <b className="text-white">{c.chairName}</b></p>}
                   {c.summary && <p className="mt-4 max-w-3xl leading-7 text-white/85">{c.summary}</p>}
                 </div>
               </div>
               <div className="h-1.5 bg-gradient-to-r from-transparent via-accent to-transparent" aria-hidden="true" />
             </header>
+            {chairWoman && <div className="lg:col-span-1"><ChairmanCard data={chairWoman} to={womenPageHref('chair-word')} /></div>}
+            </div>
           )}
           <WomenPages c={c} page={womenPage} reload={() => load(true)} />
         </div>
@@ -250,7 +255,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
             <div className="min-w-0 text-center md:text-start">
               <h1 className="text-2xl font-extrabold leading-snug md:text-4xl">{c.name}</h1>
               <p className="mt-2 text-base font-semibold text-accent">{loc('women', 'tagline') || t('women.tagline')}</p>
-              {c.chairName && <p className="mt-3 text-sm text-white/75">{t('cm.chair')}: <b className="text-white">{c.chairName}</b></p>}
+              {c.chairName && <p className="mt-3 text-sm text-white/75">{t('cm.chairWoman')}: <b className="text-white">{c.chairName}</b></p>}
               {c.tags.length > 0 && (
                 <p className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs md:justify-start">
                   {c.tags.map((x) => <span key={x} className="rounded-full bg-accent/20 px-2.5 py-0.5 font-semibold text-white ring-1 ring-accent/50">{x}</span>)}

@@ -14,6 +14,7 @@ import { ContactIcon, SocialIcon } from '@/components/site/icons';
 import { NewsCard, type Card as NewsCardData } from '@/components/site/cards';
 import type { CommitteeData, Activity, Member, NewsItem } from '@/components/site/committee-view';
 import { ProIcon, IconTile, NumberedList, iconFor } from '@/components/site/pro-icon';
+import { WordView } from '@/components/site/word-view';
 import { Paged } from './women-pager';
 import { WomenCalendar, type CalItem } from './women-calendar';
 import { ActGroup, DialogState, Dialogs, ItemTools, ManageButton, WomenAdminProvider, WomenManageBar, useCanManage, useTr } from './women-manage';
@@ -207,11 +208,19 @@ export function WomenPages({ c, page, reload }: { c: CommitteeData; page: string
       {page === 'news' && <NewsPage c={c} open={setDialog} />}
       {page === 'archive' && <ArchivePage c={c} open={setDialog} />}
       {page === 'contact' && <ContactPage />}
+      {page === 'chair-word' && <ChairWordPage />}
       <Dialogs state={dialog} close={() => setDialog(null)} />
     </WomenAdminProvider>
   );
 }
 type Open = (d: DialogState) => void;
+
+/** The chairwoman's word: only the word written in Settings -> Women Business Committee (page language), no news list. */
+function ChairWordPage() {
+  const { loc } = useSite();
+  const data = { image: '', title: loc('women', 'chair_title'), description: '', word: loc('women', 'chair_word') };
+  return <div className="-mx-4 -my-6"><WordView data={data} /></div>;
+}
 
 function EditActTools({ a, group, open }: { a: Activity; group: ActGroup; open: Open }) {
   return <ItemTools kind="activity" id={a.id} archived={a.archived} canArchive={!autoArchived(a)} onEdit={() => open({ type: 'activity', group, editId: a.id })} />;

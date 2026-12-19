@@ -34,7 +34,7 @@ export const WOMEN_PAGE_CATALOG: WomenMenuPage[] = [
 
 export const WOMEN_BUILT_IN_PAGES = new Set([
   'home', 'about', 'organization', 'initiatives', 'activities', 'success',
-  'news', 'archive', 'media', 'contact',
+  'news', 'archive', 'media', 'contact', 'chair-word',
 ]);
 
 const page = (slug: string, labelAr: string, labelEn: string): WomenMenuPage => ({

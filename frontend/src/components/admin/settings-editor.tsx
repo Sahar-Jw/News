@@ -313,7 +313,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
       out.push(...rowsBlock('home:about:options', ar ? 'شريط «عن الموقع»' : 'About slider', rest, true, ar ? 'يظهر تحت الشريط الرئيسي بعرض 3/4 الصف، وبطاقة كلمة رئيس الغرفة في الربع الباقي. اكتب في كل شريحة عنواناً ونصاً (وصف الموقع وأهدافه…)، والشريحة الفارغة لا تظهر.' : 'Shown under the hero slider on 3/4 of the row, with the chairman’s word card in the remaining quarter. Write a title and a text on each slide (what the site is, its goals…); an empty slide is not shown.'));
       [...slides.entries()].sort((a, b) => a[0] - b[0]).forEach(([n, list]) => out.push(...rowsBlock(`home:about:slide${n}`, ar ? `الشريحة ${n}` : `Slide ${n}`, list, n === first, ar ? 'العنوان والنص بالعربية والإنجليزية' : 'Title and text in Arabic and English')));
     } else if (homeTab === 'chairman') {
-      out.push(...rowsBlock('home:chairman', ar ? 'بطاقة كلمة رئيس الغرفة' : 'Chairman’s word card', rest, true, ar ? 'الصورة والعنوان والوصف، وإظهار البطاقة بجانب شريط «عن الموقع» (ربع المساحة). تفتح البطاقة قائمة الأخبار التي تحمل عبارة «كلمة رئيس الغرفة»' : 'Picture, title, description and the switch of the card next to the About slider (a quarter of the row). It opens the news that contain «كلمة رئيس الغرفة»'));
+      out.push(...rowsBlock('home:chairman', ar ? 'بطاقة كلمة رئيس الغرفة' : 'Chairman’s word card', rest, true, ar ? 'الصورة والعنوان والوصف القصير والنص الكامل، وإظهار البطاقة بجانب شريط «عن الموقع» (ربع المساحة). تفتح البطاقة صفحة تعرض «النص الكامل» للكلمة فقط (بالعربية في الموقع العربي وبالإنجليزية في الموقع الإنجليزي)' : 'Picture, title, short description and the switch of the card next to the About slider (a quarter of the row). The card opens a page that shows only the full text of the word (Arabic on the Arabic site, English on the English site)'));
     } else if (homeTab === 'shortcuts') {
       out.push(...panelBlock('part:shortcuts'));
       out.push(...rowsBlock('home:shortcuts:texts', ar ? 'عنوان القسم ونصوصه' : 'Section title & texts', bySection.get('shortcuts') ?? []));
@@ -438,7 +438,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
             ) : isPageLink(edit) ? (
               <PageSelect label={keyLabel(edit.category, edit.key, lang)} value={String(val ?? '')} onChange={setVal} />
             ) : edit.valueType === 'json' || edit.valueType === 'text' ? (
-              <textarea rows={edit.valueType === 'json' ? 10 : 4} dir={edit.valueType === 'json' ? 'ltr' : undefined} className={`${inputCls} ${edit.valueType === 'json' ? 'font-mono text-xs' : ''}`} value={val ?? ''} onChange={(e) => setVal(e.target.value)} />
+              <textarea rows={edit.valueType === 'json' || /(^|_)word(_|$)/.test(edit.key) ? 10 : 4} dir={edit.valueType === 'json' ? 'ltr' : undefined} className={`${inputCls} ${edit.valueType === 'json' ? 'font-mono text-xs' : ''}`} value={val ?? ''} onChange={(e) => setVal(e.target.value)} />
             ) : (
               <input type={edit.valueType === 'number' ? 'number' : 'url'} step="any" dir="ltr" className={inputCls} value={val ?? ''} onChange={(e) => setVal(e.target.value)} />
             )}

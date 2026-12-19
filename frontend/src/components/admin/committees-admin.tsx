@@ -365,7 +365,7 @@ export function CommitteesAdmin({ kind = 'sector' }: { kind?: 'sector' | 'women'
           </div>
         </div>
         <dl className="mt-4 grid gap-2 sm:grid-cols-3">
-          {fact(t('cm.chair'), women.chairNameAr)}
+          {fact(t('cm.chairWoman'), women.chairNameAr)}
           {fact(t('faq.order'), String(women.sortOrder))}
           {fact(t('faq.active'), yn(women.isActive))}
         </dl>
