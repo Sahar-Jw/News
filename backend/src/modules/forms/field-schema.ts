@@ -45,8 +45,8 @@ export interface FieldDef {
 }
 export const OPTIONS_SOURCES = ['g2t_spaces', 'g2t_packages'] as const;
 export type OptionsSource = (typeof OPTIONS_SOURCES)[number];
-/** a form can be tied to a record of another part of the system (the course being registered for, the space being booked) */
-export const CONTEXT_TYPES = ['course', 'g2t'] as const;
+/** a form can be tied to a record of another part of the system (the course being registered for, the space being booked, or the newsletter subscriber list) */
+export const CONTEXT_TYPES = ['course', 'g2t', 'newsletter'] as const;
 export type ContextType = (typeof CONTEXT_TYPES)[number];
 /** what to do when the same e-mail sends the same form again */
 export const DEDUPE_MODES = ['open-email', 'context-email', 'recent-email'] as const;

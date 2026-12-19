@@ -13,13 +13,24 @@ import { ContactApplicantDto, SaveFormDto, SubmissionsQueryDto, SubmitFormDto, U
 import { FormDefinition, FormSubmission, FormSubmissionFile, FormSubmissionMessage } from './forms.entity';
 import { FormsWebhookService } from './forms-webhook.service';
 import { Get2TradeService } from '../get2trade/get2trade.service';
+import { normalizePhone } from '../subscribers/subscribers.dto';
+import { SubscribersService } from '../subscribers/subscribers.service';
 import { TrainingService } from '../training/training.service';
+import { PHONE_PROBLEMS_AR, PhoneProblem, checkWhatsappNumber } from '../../common/utils/whatsapp-number';
 import { decryptValue, encryptValue, encryptionEnabled } from './forms-crypto';
 import { SubAction, allowedSlugs, pagesOf } from './form-pages';
 import { DEFAULT_STATUSES, DISPLAY_TYPES, FieldDef, checkAnswers, fieldsFail, cleanCategories, cleanFields, cleanIntegrations, cleanStatuses, displayValue, isValidSlug } from './field-schema';
 
 export const FORMS_FOLDER = 'private/forms';
 export const SENSITIVE_PERM = 'forms.submissions.sensitive';
+const PHONE_PROBLEMS_EN: Record<PhoneProblem, string> = {
+  format: 'Invalid WhatsApp number: enter digits with the country code, e.g. +963933123456',
+  country: 'Unknown country code in the WhatsApp number; check the selected country',
+  short: 'The WhatsApp number is too short; enter the full number',
+  long: 'The WhatsApp number is too long; make sure the country code is not repeated',
+  landline: 'This is a landline number; WhatsApp needs a mobile number',
+  invalid: 'Invalid WhatsApp number: it does not match mobile numbers in this country',
+};
 const MASK = '••••••';
 const esc = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const reference = (s: { id: number; createdAt: Date }) => `FRM-${new Date(s.createdAt).getFullYear()}-${String(s.id).padStart(5, '0')}`;
@@ -41,6 +52,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     private readonly hooks: FormsWebhookService,
     private readonly training: TrainingService,
     private readonly g2t: Get2TradeService,
+    private readonly subscribers: SubscribersService,
   ) {}
 
   onModuleInit() {
@@ -258,6 +270,15 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     const fields = await this.withSourcedOptions(form.fields);
     const { answers, fileFields, errors: fieldErrors } = checkAnswers(fields, input, lang);
 
+    // Newsletter subscription validates the optional WhatsApp mobile number with the same numbering-plan rules as /public/subscribe
+    const newsletterPhoneField = form.contextType === 'newsletter' ? fields.find((x) => x.key === 'phone' && x.type === 'phone') : undefined;
+    if (newsletterPhoneField && answers.phone !== undefined) {
+      const normalized = normalizePhone(answers.phone);
+      const check = checkWhatsappNumber(normalized);
+      if (!check.ok) fieldErrors.phone = lang === 'en' ? PHONE_PROBLEMS_EN[check.problem] : PHONE_PROBLEMS_AR[check.problem];
+      else answers.phone = check.e164;
+    }
+
     const roleValue = (role: string) => {
       const f = form.fields.find((x) => x.role === role);
       const v = f ? answers[f.key] : undefined;
@@ -321,6 +342,16 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     const ref = reference(sub);
     // the log names the request, never the answers (personal data stays in form_submissions only)
     await this.audit.log({ category: 'forms', action: 'submit', description: `طلب جديد ${ref} (${form.slug})`, entityType: 'form_submissions', entityId: sub.id });
+    if (form.contextType === 'newsletter') {
+      if (email) {
+        const topics = Array.isArray(answers.topics) ? answers.topics : undefined;
+        const waPhone = newsletterPhoneField && typeof answers.phone === 'string' ? answers.phone : undefined;
+        await this.subscribers.subscribe(email, lang, topics, waPhone);
+      }
+      this.hooks.dispatch(form, 'submitted', { ...this.hookPayload(form, sub, ref, answers), context: sub.context });
+      // Never leak whether the address was already subscribed (same response shape as /public/subscribe)
+      return { id: 0, reference: '', message: this.successText(form, lang) };
+    }
     this.notify(form, sub, ref, saved.length, lang);
     this.hooks.dispatch(form, 'submitted', { ...this.hookPayload(form, sub, ref, answers), context: sub.context });
     return { id: sub.id, reference: ref, message: this.successText(form, lang) };

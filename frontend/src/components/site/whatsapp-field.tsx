@@ -40,8 +40,8 @@ export function splitPhone(full: string): { code: string; local: string } {
  * Optional WhatsApp number: a country select (every country, names in the page language) and the number. The parent keeps `code` (the country)
  * and `local` and builds the final value with buildPhone(). The number is shown left-to-right in both languages.
  */
-export function PhoneField({ code, local, onChange, invalid = false, disabled = false, compact = false }: {
-  code: string; local: string; onChange: (code: string, local: string) => void; invalid?: boolean; disabled?: boolean; compact?: boolean;
+export function PhoneField({ code, local, onChange, invalid = false, disabled = false, compact = false, label, hint, error }: {
+  code: string; local: string; onChange: (code: string, local: string) => void; invalid?: boolean; disabled?: boolean; compact?: boolean; label?: string; hint?: string; error?: string;
 }) {
   const { t, lang } = useI18n();
   const [touched, setTouched] = useState(false);
@@ -62,7 +62,7 @@ export function PhoneField({ code, local, onChange, invalid = false, disabled = 
   const box = `h-11 rounded-xl border bg-white text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60 ${bad ? 'border-red-500' : showGood ? 'border-emerald-500' : 'border-line'}`;
   return (
     <div className={compact ? '' : 'mt-3'}>
-      <label className="mb-1 block text-start text-xs font-semibold text-secondary" htmlFor="wa-number">{t('sub.phone')}</label>
+      <label className="mb-1 block text-start text-xs font-semibold text-secondary" htmlFor="wa-number">{label ?? t('sub.phone')}</label>
       <div className="flex gap-2" dir="ltr">
         <select aria-label={t('sub.country')} value={code} disabled={disabled} onChange={(e) => onChange(e.target.value, local)} className={`${box} w-40 shrink-0 px-2 sm:w-52`}>
           {options.head.map((o) => <option key={o.c} value={o.c}>{o.label}</option>)}
@@ -79,7 +79,7 @@ export function PhoneField({ code, local, onChange, invalid = false, disabled = 
       <p id="wa-number-note" className={`mt-1 text-start text-[11px] ${showBad || invalid ? 'font-semibold text-red-600' : showGood ? 'font-semibold text-emerald-700' : 'text-gray-500'}`} role={showBad ? 'alert' : undefined}>
         {showBad && check && !check.ok ? phoneProblemText(check.problem, lang === 'ar' ? 'ar' : 'en')
           : showGood && check && check.ok ? `✓ ${lang === 'ar' ? 'رقم جوال صالح' : 'Valid mobile number'}: ${check.e164}`
-          : invalid ? t('sub.phoneInvalid') : t('sub.phoneHint')}
+          : invalid ? (error ?? t('sub.phoneInvalid')) : (hint ?? t('sub.phoneHint'))}
       </p>
     </div>
   );

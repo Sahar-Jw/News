@@ -1,4 +1,5 @@
 import type { ContextType, DedupeMode, FieldDef, FieldOption, FormCategory, FormStatus } from './field-schema';
+import { NEWSLETTER_TOPICS, NEWSLETTER_TOPIC_LABELS } from '../../common/newsletter-topics';
 
 /**
  * The forms that used to be hard-coded (membership, trainer application, course registration, incubator, EXPO x3, Get2Trade x2),
@@ -180,5 +181,22 @@ export const CONTACT_FORM: LegacyForm = {
     EMAIL(),
     f('subject', 'text', 'الموضوع', 'Subject', { ...req, minLength: 2, maxLength: 255 }),
     f('message', 'textarea', 'الرسالة', 'Message', { ...req, minLength: 5, maxLength: 5000 }),
+  ],
+};
+
+/**
+ * The newsletter subscription form (home page section and /subscribe page). Kept apart from LEGACY_FORMS because it is added by its own
+ * migration (1768800000000) and stays synced with the `subscribers` table (verification link, topics, optional WhatsApp number).
+ */
+export const NEWSLETTER_FORM: Omit<LegacyForm, 'notifyFrom'> = {
+  slug: 'newsletter-subscribe', titleAr: 'الاشتراك في النشرة البريدية', titleEn: 'Newsletter subscription', contextType: 'newsletter', dedupe: null, isListed: false,
+  successAr: 'شكراً لك! أرسلنا إليك رسالة لتأكيد بريدك الإلكتروني.', successEn: 'Thank you! We sent you an e-mail to confirm your address.',
+  statuses: [st('new', 'جديد', 'New', '#2563eb'), st('reviewed', 'تمت المراجعة', 'Reviewed', '#059669')], categories: [],
+  fields: [
+    EMAIL(),
+    f('phone', 'phone', 'رقم الواتساب (اختياري)', 'WhatsApp number (optional)', { role: 'phone', helpAr: 'للحصول على الأخبار عبر واتساب أيضاً (بالصيغة الدولية)', helpEn: 'To also receive news on WhatsApp (international format)' }),
+    f('topics', 'multiselect', 'المواضيع التي ترغب باستلامها', 'Topics you want to receive', {
+      options: NEWSLETTER_TOPICS.map((k) => o(k, NEWSLETTER_TOPIC_LABELS[k].ar, NEWSLETTER_TOPIC_LABELS[k].en)),
+    }),
   ],
 };

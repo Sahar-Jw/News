@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
-import { FieldDef, checkAnswers, cleanAnswers, cleanFields } from './field-schema';
+import { CONTEXT_TYPES, FieldDef, checkAnswers, cleanAnswers, cleanFields } from './field-schema';
+import { CONTACT_FORM, LEGACY_FORMS, NEWSLETTER_FORM } from './legacy-templates';
 
 describe('forms field-schema validation', () => {
   const fields: FieldDef[] = [
@@ -47,5 +48,14 @@ describe('forms field-schema validation', () => {
   it('rejects reserved field keys in cleanFields', () => {
     expect(() => cleanFields([{ key: '__proto__', type: 'text', labelAr: 'x' }])).toThrow(BadRequestException);
     expect(() => cleanFields([{ key: 'consent', type: 'checkbox', labelAr: 'x' }])).toThrow(BadRequestException);
+  });
+
+  it('keeps all form templates (including newsletter-subscribe) valid for cleanFields', () => {
+    expect(CONTEXT_TYPES).toContain('newsletter');
+    for (const tpl of [...LEGACY_FORMS, CONTACT_FORM, NEWSLETTER_FORM]) {
+      expect(() => cleanFields(tpl.fields)).not.toThrow();
+    }
+    const cleaned = cleanFields(NEWSLETTER_FORM.fields);
+    expect(cleaned.map((f) => f.key)).toEqual(['email', 'phone', 'topics']);
   });
 });

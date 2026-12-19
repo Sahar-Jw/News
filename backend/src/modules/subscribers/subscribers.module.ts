@@ -7,5 +7,5 @@ import { SubscribersController } from './subscribers.controller';
 import { SubscribersService } from './subscribers.service';
 import { WhatsappService } from './whatsapp.service';
 
-@Module({ imports: [TypeOrmModule.forFeature([Subscriber, News])], controllers: [SubscribersController], providers: [SubscribersService, NewsletterService, WhatsappService] })
+@Module({ imports: [TypeOrmModule.forFeature([Subscriber, News])], controllers: [SubscribersController], providers: [SubscribersService, NewsletterService, WhatsappService], exports: [SubscribersService] })
 export class SubscribersModule {}
