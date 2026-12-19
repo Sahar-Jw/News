@@ -1,11 +1,11 @@
 /**
  * "About" slider of the home page (next to the chairman's word card): default values, used by the migration and by the seed on an empty
- * database. Up to ABOUT_SLIDES text slides (title + text, Arabic and English); an empty slide is not shown. Everything is edited later from
+ * database. Up to ABOUT_SLIDES slides (title + text, Arabic and English, and an optional picture); an empty slide is not shown. Everything is edited later from
  * Settings -> Home page -> About.
  */
-export const ABOUT_SLIDES = 5;
+export const ABOUT_SLIDES = 6;
 
-type Entry = [key: string, type: 'text' | 'number' | 'boolean', value: string | null];
+type Entry = [key: string, type: 'text' | 'number' | 'boolean' | 'file', value: string | null];
 
 const SLIDES: { titleAr: string; titleEn: string; textAr: string; textEn: string }[] = [
   {
@@ -34,6 +34,7 @@ export const ABOUT_SETTINGS: Entry[] = [
       [`slide${n}_title_en`, 'text', d?.titleEn ?? null],
       [`slide${n}_text_ar`, 'text', d?.textAr ?? null],
       [`slide${n}_text_en`, 'text', d?.textEn ?? null],
+      [`slide${n}_image`, 'file', null],
     ];
   }).flat(),
 ];

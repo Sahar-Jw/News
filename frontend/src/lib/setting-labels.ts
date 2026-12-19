@@ -213,8 +213,8 @@ export function keyLabel(category: string, key: string, lang: string): string {
   if (category === 'one_stop' && ONE_STOP_AR[base]) return `${ONE_STOP_AR[base]}${suffix}`;
   if (category === 'women' && WOMEN_AR[base]) return `${WOMEN_AR[base]}${suffix}`;
   if (category === 'about') {
-    const s = /^slide(\d+)_(title|text)$/.exec(base);
-    if (s) return `الشريحة ${s[1]} — ${s[2] === 'title' ? 'العنوان' : 'النص'}${suffix}`;
+    const s = /^slide(\d+)_(title|text|image)$/.exec(base);
+    if (s) return `الشريحة ${s[1]} — ${s[2] === 'title' ? 'العنوان' : s[2] === 'text' ? 'النص' : 'الصورة (اختيارية، تظهر بجانب النص كاملة بلا قص)'}${suffix}`;
     if (key === 'visible') return 'شريط «عن الموقع» — إظهار الشريط';
     if (key === 'autoplay') return 'شريط «عن الموقع» — تقليب الشرائح تلقائياً';
     if (key === 'interval_seconds') return 'شريط «عن الموقع» — مدة بقاء الشريحة (ثوانٍ، من 3 إلى 60)';

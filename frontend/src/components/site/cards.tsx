@@ -183,7 +183,7 @@ export function NewsCard({ n }: { n: Card }) {
           {n.images[0]
             ? wide
               ? <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [480, 640, 960])} sizes="(max-width: 640px) 100vw, 640px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
-              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [320, 480, 640])} sizes="(max-width: 640px) 100vw, 400px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain sm:object-cover sm:object-top" />
+              : <img ref={cover.ref} onLoad={cover.onLoad} src={fileUrl(n.images[0], 640)} srcSet={fileSrcSet(n.images[0], [320, 480, 640])} sizes="(max-width: 640px) 100vw, 400px" alt={n.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain object-center" />
             : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-secondary/15 text-primary/50" aria-hidden><NewsGlyph className="h-12 w-12" /></div>}
           {n.hasVideo && <span className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-secondary/80 text-xs text-white shadow-sm" aria-label={tr('فيديو', 'Video')}>▶</span>}
         </div>

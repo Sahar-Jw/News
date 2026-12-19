@@ -49,6 +49,8 @@ img { image-rendering: auto; }
 
 /* ---------- motion ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes about-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes about-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes word-up { from { transform: translateY(110%); } to { transform: none; } }
 @keyframes drift { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(36px, -26px, 0); } }
