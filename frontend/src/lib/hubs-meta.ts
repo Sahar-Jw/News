@@ -18,6 +18,8 @@ export interface HubTabMeta {
   homeTab?: HomeTabId;
   /** a settings tab of the Media center: only the Media Kit's settings ('kit') or only the others ('general') */
   mediaPart?: 'kit' | 'general';
+  /** a settings tab of the Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */
+  womenPart?: 'chair' | 'general';
 }
 export interface HubMeta {
   key: string; ar: string; en: string; hintAr: string; hintEn: string; icon: string; color: string; tabs: HubTabMeta[];
@@ -54,7 +56,7 @@ export const HUBS: HubMeta[] = [
   },
   {
     key: 'women', ar: 'لجنة سيدات الأعمال', en: 'Women Business Committee', hintAr: 'محتوى اللجنة وهوية صفحتها المستقلة', hintEn: 'Committee content and its separate page identity', icon: '✿', color: '#8b3d63', nav: ['/committees/women'],
-    tabs: [{ key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['committees.read', 'forms.submissions.read'] }, settings(['women']), { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S }],
+    tabs: [{ key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['committees.read', 'forms.submissions.read'] }, { ...settings(['women']), womenPart: 'general' }, { key: 'chair', ar: 'كلمة رئيسة اللجنة', en: 'Chairwoman’s word', perms: S, settingsGroups: ['women'], womenPart: 'chair' }, { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S }],
   },
   {
     key: 'membership', ar: 'الانتساب والخدمات', en: 'Membership & services', hintAr: 'خدمات الغرفة وطلبات الانتساب ومحتوى الصفحة', hintEn: 'Chamber services, membership requests and page content', icon: '☑', color: '#0f766e', nav: ['/membership'],

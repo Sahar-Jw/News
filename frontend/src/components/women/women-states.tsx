@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ProIcon } from '@/components/site/pro-icon';
+import { Spinner } from '@/components/ui/ui';
 
 /** Loading / 404 / error screens of the women site. Plain components (no providers) so loading.tsx, error.tsx, not-found.tsx and the 404.html can all use them. */
 const T = {
@@ -16,27 +17,14 @@ const T = {
 };
 const text = (lang: 'ar' | 'en') => T[lang];
 
-const Pulse = ({ className = '' }: { className?: string }) => <div className={`animate-pulse rounded-lg bg-primary/15 ${className}`} />;
-
-/** Skeleton of a women page: title banner, a row of tabs and a grid of cards, all in the committee colours. */
+/**
+ * Loading of a women page's content: the same plain spinner the other pages use, only inside the page's content area (the header, menu and
+ * footer of the committee stay as they are). No skeleton and no full-page loader.
+ */
 export function WomenLoader({ lang }: { lang: 'ar' | 'en' }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true" aria-label={text(lang).loading} className="late-in mx-auto max-w-6xl space-y-6 px-4 py-6">
-      <div className="overflow-hidden rounded-3xl bg-secondary/90 shadow-card">
-        <div className="flex items-center gap-4 px-6 py-7 md:px-9">
-          <div className="h-14 w-14 shrink-0 animate-pulse rounded-2xl bg-white/20" />
-          <div className="flex-1 space-y-3"><div className="h-6 w-1/3 animate-pulse rounded-lg bg-white/25" /><div className="h-3 w-2/3 animate-pulse rounded-lg bg-white/15" /></div>
-        </div>
-        <div className="h-1 bg-gradient-to-r from-transparent via-accent to-transparent" aria-hidden="true" />
-      </div>
-      <div className="flex gap-2"><Pulse className="h-9 w-24 !rounded-full" /><Pulse className="h-9 w-24 !rounded-full" /><Pulse className="h-9 w-24 !rounded-full" /></div>
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="space-y-3 rounded-2xl bg-white p-5 shadow-card ring-1 ring-line">
-            <Pulse className="h-3 w-1/3" /><Pulse className="h-5 w-4/5" /><Pulse className="h-3 w-full" /><Pulse className="h-3 w-2/3" />
-          </div>
-        ))}
-      </div>
+    <div role="status" aria-live="polite" aria-busy="true" aria-label={text(lang).loading} className="flex min-h-[40vh] items-center justify-center px-4 py-10">
+      <Spinner />
     </div>
   );
 }

@@ -68,7 +68,7 @@ const ICON_TYPES = ['image/x-icon', 'image/vnd.microsoft.icon'];
  * The site-settings editor. Without `groups` it is the full dashboard (tiles, search, one accordion per group); with `groups` it shows
  * only the settings of those groups as plain lists (the "Settings" tab of one page in the Settings hub). Needs settings.read; editing needs settings.update.
  */
-export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: GroupId[]; /** Media center: only the Media Kit settings (kit_*) or only the other media settings */ mediaPart?: 'kit' | 'general'; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
+export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart }: { groups?: GroupId[]; /** Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */ womenPart?: 'chair' | 'general'; /** Media center: only the Media Kit settings (kit_*) or only the other media settings */ mediaPart?: 'kit' | 'general'; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
   const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
@@ -190,8 +190,9 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
   };
   const isOrderRow = (r: Row) => (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) || (r.category === 'promo' && r.key === 'visible'); // the banner's switch is in Sections & order, not in the Banner tab
   const mediaPartOk = (r: { category: string; key: string }) => !mediaPart || r.category !== 'media' || (mediaPart === 'kit') === r.key.startsWith('kit_');
+  const womenPartOk = (r: { category: string; key: string }) => !womenPart || r.category !== 'women' || (womenPart === 'chair') === r.key.startsWith('chair_');
   const eligibleRows = (rows ?? []).filter((r) =>
-    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r),
+    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
   const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => (homeTab ? p.tab === homeTab : !only || only.includes(p.group))) : [];
@@ -219,14 +220,14 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart }: { groups?: 
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
       if (homeTab && homeTabOf(r.category, r.key) !== homeTab) continue;
-      if (!mediaPartOk(r)) continue;
+      if (!mediaPartOk(r) || !womenPartOk(r)) continue;
       if (!m.has(g)) m.set(g, new Map());
       const cm = m.get(g)!;
       if (!cm.has(r.category)) cm.set(r.category, []);
       cm.get(r.category)!.push(r);
     }
     return SETTING_GROUPS.filter((g) => m.has(g.id)).map((g) => ({ ...g, cats: [...m.get(g.id)!.entries()].map(([category, list]) => ({ category, list })) }));
-  }, [rows, only, homeTab, mediaPart]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, only, homeTab, mediaPart, womenPart]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleGroup = (id: GroupId) => setOpen(openIds.includes(id) ? openIds.filter((x) => x !== id) : [...openIds, id]);
   // the page counter and the previous / next buttons: shown at the end of the filter row, and again under the list

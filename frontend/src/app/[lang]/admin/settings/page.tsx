@@ -129,7 +129,7 @@ function Hub() {
 
   const content = () => {
     if (!hub || !tab) return null;
-    if (tab.settingsGroups) return <SettingsEditor groups={tab.settingsGroups.length ? tab.settingsGroups : undefined} homeTab={tab.homeTab} mediaPart={tab.mediaPart} />;
+    if (tab.settingsGroups) return <SettingsEditor groups={tab.settingsGroups.length ? tab.settingsGroups : undefined} homeTab={tab.homeTab} mediaPart={tab.mediaPart} womenPart={tab.womenPart} />;
     return SCREENS[`${hub.key}.${tab.key}`]?.() ?? null;
   };
 
@@ -162,7 +162,9 @@ function Hub() {
 
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
             {/* desktop: grouped side menu instead of 3 wrapped rows of tabs */}
-            <nav aria-label={t('adm.settings')} className="hidden w-64 shrink-0 space-y-4 rounded-2xl bg-white p-3 shadow-card ring-1 ring-line lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            <nav aria-label={t('adm.settings')} className="hidden w-64 shrink-0 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line lg:sticky lg:top-24 lg:block">
+              {/* the card clips (rounded corners); only this inner box scrolls, so the scrollbar stays inside the card's border */}
+              <div className="space-y-4 p-3 [scrollbar-width:thin] lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
               {[
                 { label: ar ? 'المحتوى والإعلام' : 'Content & Media', keys: ['media', 'gallery', 'occasions', 'agenda', 'documents', 'library', 'ads', 'subscribers'] },
                 { label: ar ? 'الصفحات والمراكز' : 'Pages & Centers', keys: ['home', 'board', 'committees', 'women', 'training', 'expo', 'incubator', 'get2trade', 'membership', 'services', 'medical', 'about', 'privacy', 'terms', 'faq'] },
@@ -206,6 +208,7 @@ function Hub() {
                   </div>
                 );
               })()}
+              </div>
             </nav>
 
             <section className="min-w-0 flex-1 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line md:p-6">
