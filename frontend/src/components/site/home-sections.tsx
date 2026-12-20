@@ -12,6 +12,7 @@ import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
 import { MedicalHomeCard, useMedicalInfo } from './medical-home-card';
+import { MerchantServicesSlider, useMerchantServices } from './merchant-services-slider';
 import { MoreLink } from './more-link';
 import { ChairmanCard, useChairmanCard } from './chairman-card';
 import { AboutSlider, useAboutSlides } from './about-slider';
@@ -140,28 +141,42 @@ function ExpoColumn() {
 }
 
 /**
- * Home row "medical center + DCC EXPO": the center's card (logo, name, description, services; it opens the medical page) next to the
- * EXPO banner. It is the home section `medical` (order / visibility / title in Settings -> Home page); without any medical data the EXPO banner
- * simply takes the whole row.
+ * Home row "medical center + Merchant Service Center": the medical center's card next to the slider of the Merchant Service Center
+ * (an introduction slide, then one slide per service). It is the home section `medical` (order / visibility / title in Settings -> Home page).
+ * The DCC EXPO banner takes its own full-width line under the two when both are there; with only one of them, the EXPO banner sits beside it
+ * as before, and without any medical data or services it simply takes the whole row.
  */
 export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
+  const { t } = useI18n();
   const { loc, s } = useSite();
   const { hasInfo } = useMedicalInfo();
+  const services = useMerchantServices();
+  const hasMerchant = !!services && services.length > 0;
   // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on; otherwise the medical card takes the whole row
   const showExpo = !!loc('promo', 'title') && s('promo', 'visible') !== false;
-  if (!hasInfo && !showExpo) return null;
+  if (!hasInfo && !showExpo && !hasMerchant) return null;
+
+  const cols: React.ReactNode[] = [];
+  if (hasInfo) cols.push(
+    <div key="medical" className="flex h-full flex-col">
+      <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
+      <div className="flex-1"><MedicalHomeCard /></div>
+    </div>,
+  );
+  if (hasMerchant) cols.push(
+    <div key="merchant" className="flex h-full flex-col">
+      <ColumnTitle title={t('os.title')} />
+      <div className="flex-1"><MerchantServicesSlider items={services!} /></div>
+    </div>,
+  );
+  const expoBelow = cols.length === 2 && showExpo;
+  if (showExpo && !expoBelow) cols.push(<ExpoColumn key="expo" />);
+
   return (
     <section id={`sec-${code}`} className="relative scroll-mt-20">
       <div className="relative mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <Reveal className={`grid items-stretch gap-8 ${hasInfo && showExpo ? 'lg:grid-cols-2' : ''}`}>
-          {hasInfo && (
-            <div className="flex h-full flex-col">
-              <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-              <div className="flex-1"><MedicalHomeCard /></div>
-            </div>
-          )}
-          {showExpo && <ExpoColumn />}
-        </Reveal>
+        <Reveal className={`grid items-stretch gap-8 ${cols.length > 1 ? 'lg:grid-cols-2' : ''}`}>{cols}</Reveal>
+        {expoBelow && <Reveal className="mt-8"><ExpoColumn /></Reveal>}
       </div>
     </section>
   );

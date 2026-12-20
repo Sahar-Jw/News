@@ -130,7 +130,6 @@ function ServicesTab({ items, tools, onPageChange }: { items: PublicService[] | 
     return (items ?? []).filter((x) => (!kind || x.kind === kind) && (!dept || x.department === dept) && (!needle || `${x.name} ${x.description}`.toLowerCase().includes(needle)));
   }, [items, q, kind, dept]);
   const filtered = !!(q.trim() || kind || dept);
-  const kindCount = (k: string) => (items ?? []).filter((x) => x.kind === k).length;
   const pg = paginate(shown, page, SERVICES_PER_PAGE);
   useEffect(() => { setPage(1); }, [q, kind, dept]);
 
@@ -148,13 +147,6 @@ function ServicesTab({ items, tools, onPageChange }: { items: PublicService[] | 
         </select>
         {filtered && <Button type="button" variant="outline" onClick={() => { setQ(''); setKind(''); setDept(''); }}>{t('os.clear')}</Button>}
       </div>
-
-      {kinds.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('os.typeCount')}>
-          <button type="button" aria-pressed={!kind} onClick={() => setKind('')} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${!kind ? 'bg-secondary text-white shadow-card' : 'bg-primary/10 text-ink/80 hover:bg-primary/20'}`}>{t('os.allTypes')} ({(items ?? []).length})</button>
-          {kinds.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? '' : k)} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${kind === k ? 'bg-secondary text-white shadow-card' : 'bg-primary/10 text-ink/80 hover:bg-primary/20'}`}>{t(`svc.kind.${k}`)} ({kindCount(k)})</button>)}
-        </div>
-      )}
 
       {!items ? <Center><Spinner /></Center> : items.length === 0 ? <Center>{t('os.noServices')}</Center> : shown.length === 0 ? <Center>{t('os.empty')}</Center> : (
         <>
