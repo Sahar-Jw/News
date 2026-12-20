@@ -14,9 +14,17 @@ import { CreateServiceDto, PublicServicesQueryDto, ServicesAdminQueryDto, Update
 const X_TEXT_FIELDS = [
   'nameEn', 'descriptionEn', 'audienceAr', 'audienceEn', 'documentsAr', 'documentsEn', 'stepsAr', 'stepsEn',
   'locationAr', 'locationEn', 'departmentAr', 'departmentEn', 'departmentUrl', 'durationAr', 'durationEn', 'feeAr', 'feeEn', 'formUrl',
+  // price levels (one "label | amount" per line) and notes (one per line); added last because present() slices the list from index 2
+  'feeTiersAr', 'feeTiersEn', 'notesAr', 'notesEn',
 ] as const;
 
 const lines = (v: string | null | undefined) => (v ?? '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+
+/** price levels: "ممتازة | 11,075 ل.س" per line -> [{ label, amount }]; a line without a bar or without an amount is ignored */
+const tiers = (v: string | null | undefined) => lines(v).map((l) => {
+  const i = l.indexOf('|');
+  return i < 0 ? null : { label: l.slice(0, i).trim(), amount: l.slice(i + 1).trim() };
+}).filter((x): x is { label: string; amount: string } => !!x && !!x.label && !!x.amount);
 
 /** Chamber services (the one-stop window): news rows of the main category SERVICE. Name = news title, description = news body, picture = news image. */
 @Injectable()
@@ -138,6 +146,7 @@ export class ServicesService {
       fee: pick(x.feeAr, x.feeEn, en), location: pick(x.locationAr, x.locationEn, en), formUrl: this.storage.url(x.formFile ?? null) ?? s(x.formUrl), formIsFile: !!x.formFile,
       imageUrl: this.storage.url(r.images[0] ?? null),
       documents: lines(en && x.documentsEn ? x.documentsEn : x.documentsAr), steps: lines(en && x.stepsEn ? x.stepsEn : x.stepsAr),
+      feeTiers: tiers(en && x.feeTiersEn ? x.feeTiersEn : x.feeTiersAr), notes: lines(en && x.notesEn ? x.notesEn : x.notesAr),
     };
   }
 

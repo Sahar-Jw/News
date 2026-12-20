@@ -8,7 +8,6 @@ import { useI18n } from '@/lib/i18n';
 import { paginate } from '@/lib/list';
 import { Button, Center, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
-import { Thumb } from '@/components/site/cards';
 import { ContactIcon } from '@/components/site/icons';
 import { telHref } from '@/lib/utils';
 import { ContactForm } from '@/components/site/contact-form';
@@ -16,7 +15,8 @@ import { ConfirmDelete, ItemActions, ManageBtn, PageManageBar } from '@/componen
 import { Pager } from '@/components/site/pager';
 import { useSite } from '@/components/site/site-context';
 import dynamic from 'next/dynamic';
-import { PublicService } from '@/components/site/services-shared';
+import { KIND_ICON, PublicService } from '@/components/site/services-shared';
+import { FeeTiers, PriceTag } from '@/components/site/service-ui';
 const FaqDialog = dynamic(() => import('@/components/admin/faqs-admin').then((m) => m.FaqDialog), { ssr: false });
 const ScheduleAdmin = dynamic(() => import('@/components/admin/schedule-admin').then((m) => m.ScheduleAdmin), { ssr: false });
 const ServiceDialog = dynamic(() => import('@/components/admin/services-admin').then((m) => m.ServiceDialog), { ssr: false });
@@ -161,14 +161,23 @@ function ServicesTab({ items, tools, onPageChange }: { items: PublicService[] | 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {pg.rows.map((x) => (
               <div key={x.id} className="flex flex-col gap-2">
-                <Link href={href(`/services/${x.id}`)} className="group flex-1 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:ring-accent">
-                  <Thumb src={x.imageUrl} alt="" className="h-36 w-full" />
-                  <div className="p-4">
-                    <h3 className="font-extrabold text-secondary group-hover:text-primary">{x.name}</h3>
-                    <span className="mt-1 inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">{t(`svc.kind.${x.kind}`)}</span>
-                    {x.description && <p className="mt-2 line-clamp-2 text-xs leading-6 text-gray-600">{x.description}</p>}
-                    <p className="mt-2 text-xs leading-6 text-gray-500">{[x.department, x.duration, x.fee].filter(Boolean).join(' · ')}</p>
+                <Link href={href(`/services/${x.id}`)} className="group flex flex-1 flex-col rounded-2xl bg-white p-5 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-accent">
+                  <div className="flex items-start gap-3">
+                    <IconTile name={KIND_ICON[x.kind] ?? 'pin2'} size={22} className="h-11 w-11" />
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">{t(`svc.kind.${x.kind}`)}</span>
+                      <h3 className="mt-1 font-extrabold leading-snug text-secondary group-hover:text-primary">{x.name}</h3>
+                    </div>
                   </div>
+                  {x.description && <p className="mt-3 line-clamp-2 text-xs leading-6 text-gray-600">{x.description}</p>}
+                  {(x.fee || x.feeTiers.length > 0) && <div className="mt-4 rounded-xl bg-primary/5 px-3.5 py-3 ring-1 ring-primary/10"><PriceTag s={x} /></div>}
+                  <ul className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold text-gray-600">
+                    {x.department && <li className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1"><ProIcon name="building" size={12} />{x.department}</li>}
+                    {x.duration && <li className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1"><ProIcon name="clock" size={12} />{x.duration}</li>}
+                    {x.documents.length > 0 && <li className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1"><ProIcon name="file" size={12} />{x.documents.length} {t(x.documents.length === 1 ? 'svc.docOne' : 'svc.docMany')}</li>}
+                    {x.notes.length > 0 && <li className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-amber-800"><ProIcon name="alert" size={12} />{t('svc.hasNotes')}</li>}
+                  </ul>
+                  <span className="mt-auto flex items-center justify-between pt-4 text-xs font-bold text-primary">{t('os.details')}<span aria-hidden="true" className="text-base leading-none">{lang === 'ar' ? '←' : '→'}</span></span>
                 </Link>
                 {tools(x)}
               </div>
@@ -192,22 +201,24 @@ function FeesTab({ items, onPageChange }: { items: PublicService[] | null; onPag
     <Panel title={t('os.feesTitle')}>
       {!items ? <Center><Spinner /></Center> : items.length === 0 ? <p className="text-sm text-gray-500">{t('os.empty')}</p> : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-start text-sm">
-              <thead><tr className="bg-primary/5 text-xs text-gray-600"><th className="px-3 py-2 text-start font-semibold">{t('os.feeService')}</th><th className="px-3 py-2 text-start font-semibold">{t('os.typeCount')}</th><th className="px-3 py-2 text-start font-semibold">{t('os.colDepartment')}</th><th className="px-3 py-2 text-start font-semibold">{t('os.colDuration')}</th><th className="px-3 py-2 text-start font-semibold">{t('os.feeAmount')}</th></tr></thead>
-              <tbody>
-                {pg.rows.map((x) => (
-                  <tr key={x.id} className="border-t border-line">
-                    <td className="px-3 py-2"><Link href={href(`/services/${x.id}`)} className="font-semibold text-secondary hover:text-primary">{x.name}</Link></td>
-                    <td className="px-3 py-2 text-gray-600">{t(`svc.kind.${x.kind}`)}</td>
-                    <td className="px-3 py-2 text-gray-600">{x.department || '—'}</td>
-                    <td className="px-3 py-2 text-gray-600">{x.duration || '—'}</td>
-                    <td className="px-3 py-2 font-bold text-secondary">{x.fee || <span className="font-normal text-gray-400">{t('os.noFee')}</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="space-y-3">
+            {pg.rows.map((x) => (
+              <li key={x.id} className="rounded-2xl bg-white p-4 ring-1 ring-line">
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <IconTile name={KIND_ICON[x.kind] ?? 'pin2'} size={18} className="h-9 w-9" />
+                    <div className="min-w-0">
+                      <Link href={href(`/services/${x.id}`)} className="font-extrabold text-secondary hover:text-primary">{x.name}</Link>
+                      <p className="mt-0.5 text-xs text-gray-500">{[t(`svc.kind.${x.kind}`), x.department, x.duration].filter(Boolean).join(' · ')}</p>
+                    </div>
+                  </div>
+                  {x.feeTiers.length === 0 && (x.fee ? <PriceTag s={x} /> : <span className="text-xs text-gray-400">{t('os.noFee')}</span>)}
+                </div>
+                {x.feeTiers.length > 0 && <div className="mt-3"><FeeTiers tiers={x.feeTiers} compact /></div>}
+                {x.notes.length > 0 && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900"><ProIcon name="alert" size={13} className="mt-1" />{x.notes[0]}{x.notes.length > 1 && ` (+${x.notes.length - 1})`}</p>}
+              </li>
+            ))}
+          </ul>
           <Pager page={pg.page} totalPages={pg.totalPages} onPage={(p) => { setPage(p); onPageChange(); }} />
         </>
       )}

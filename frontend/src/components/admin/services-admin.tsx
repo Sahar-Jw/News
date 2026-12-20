@@ -12,12 +12,12 @@ import { Col, DataTable } from '@/components/admin/data-table';
 import { RequirePerm } from '@/components/admin/guard';
 import { SERVICE_KINDS } from '@/components/site/services-shared';
 
-type Text = 'nameEn' | 'descriptionAr' | 'descriptionEn' | 'audienceAr' | 'audienceEn' | 'documentsAr' | 'documentsEn' | 'stepsAr' | 'stepsEn' | 'locationAr' | 'locationEn' | 'departmentAr' | 'departmentEn' | 'departmentUrl' | 'formUrl' | 'durationAr' | 'durationEn' | 'feeAr' | 'feeEn';
+type Text = 'nameEn' | 'descriptionAr' | 'descriptionEn' | 'audienceAr' | 'audienceEn' | 'documentsAr' | 'documentsEn' | 'stepsAr' | 'stepsEn' | 'locationAr' | 'locationEn' | 'departmentAr' | 'departmentEn' | 'departmentUrl' | 'formUrl' | 'durationAr' | 'durationEn' | 'feeAr' | 'feeEn' | 'feeTiersAr' | 'feeTiersEn' | 'notesAr' | 'notesEn';
 type Fields = Record<Text, string>;
 interface Row extends Fields { id: number; kind: string; nameAr: string; sortOrder: number; isActive: boolean; imageUrl: string | null; formFileUrl: string | null }
 interface Draft extends Fields { id?: number; kind: string; nameAr: string; sortOrder: string; isActive: boolean; imageUrl: string | null; removeImage: boolean; formFileUrl: string | null; removeForm: boolean }
 
-const TEXT: Text[] = ['nameEn', 'descriptionAr', 'descriptionEn', 'audienceAr', 'audienceEn', 'documentsAr', 'documentsEn', 'stepsAr', 'stepsEn', 'locationAr', 'locationEn', 'departmentAr', 'departmentEn', 'departmentUrl', 'formUrl', 'durationAr', 'durationEn', 'feeAr', 'feeEn'];
+const TEXT: Text[] = ['nameEn', 'descriptionAr', 'descriptionEn', 'audienceAr', 'audienceEn', 'documentsAr', 'documentsEn', 'stepsAr', 'stepsEn', 'locationAr', 'locationEn', 'departmentAr', 'departmentEn', 'departmentUrl', 'formUrl', 'durationAr', 'durationEn', 'feeAr', 'feeEn', 'feeTiersAr', 'feeTiersEn', 'notesAr', 'notesEn'];
 const blank = (): Fields => Object.fromEntries(TEXT.map((k) => [k, ''])) as Fields;
 const EMPTY: Draft = { ...blank(), kind: 'other', nameAr: '', sortOrder: '0', isActive: true, imageUrl: null, removeImage: false, formFileUrl: null, removeForm: false };
 
@@ -31,7 +31,7 @@ export function ServiceDialog({ id, onClose, onSaved }: { id?: number; onClose: 
   const [draft, setDraft] = useState<Draft | null>(id ? null : { ...EMPTY });
   const [image, setImage] = useState<File | null>(null);
   const [formFile, setFormFile] = useState<File | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<'nameAr' | 'sortOrder' | 'image', string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<'nameAr' | 'sortOrder' | 'image' | 'feeTiersAr' | 'feeTiersEn', string>>>({});
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -59,6 +59,10 @@ export function ServiceDialog({ id, onClose, onSaved }: { id?: number; onClose: 
     if (draft.nameAr.trim().length < 2) err.nameAr = t('svc.nameRequired');
     const order = Number(draft.sortOrder);
     if (draft.sortOrder.trim() === '' || !Number.isInteger(order) || order < 0 || order > 100000) err.sortOrder = t('svc.orderInvalid');
+    // price levels: every filled line must be "level name | amount"
+    for (const k of ['feeTiersAr', 'feeTiersEn'] as const) {
+      if (draft[k].split(/\r?\n/).some((l) => l.trim() && !/^[^|]+\|[^|]+$/.test(l.trim()))) err[k] = t('svc.tiersInvalid');
+    }
     setErrors(err);
     if (Object.keys(err).length) return;
     const fd = new FormData();
@@ -78,13 +82,13 @@ export function ServiceDialog({ id, onClose, onSaved }: { id?: number; onClose: 
     finally { setBusy(false); }
   };
 
-  const pair = (label: string, a: Text, b: Text, opts: { area?: boolean; max: number; hint?: string }) => draft && (
+  const pair = (label: string, a: Text, b: Text, opts: { area?: boolean; max: number; hint?: string; errors?: [string | undefined, string | undefined]; rows?: number }) => draft && (
     <>
-      <Field label={t(label + 'Ar')} hint={opts.hint}>
-        {opts.area ? <textarea rows={4} maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} /> : <input maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} />}
+      <Field label={t(label + 'Ar')} hint={opts.hint} error={opts.errors?.[0]}>
+        {opts.area ? <textarea rows={opts.rows ?? 4} maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} /> : <input maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} />}
       </Field>
-      <Field label={t(label + 'En')} hint={opts.hint}>
-        {opts.area ? <textarea rows={4} maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} /> : <input maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} />}
+      <Field label={t(label + 'En')} hint={opts.hint} error={opts.errors?.[1]}>
+        {opts.area ? <textarea rows={opts.rows ?? 4} maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} /> : <input maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} />}
       </Field>
     </>
   );
@@ -113,6 +117,8 @@ export function ServiceDialog({ id, onClose, onSaved }: { id?: number; onClose: 
               </Field>
               {pair('svc.duration', 'durationAr', 'durationEn', { max: 100 })}
               {pair('svc.fee', 'feeAr', 'feeEn', { max: 150, hint: t('svc.feeHint') })}
+              {pair('svc.feeTiers', 'feeTiersAr', 'feeTiersEn', { area: true, rows: 6, max: 1500, hint: t('svc.feeTiersHint'), errors: [errors.feeTiersAr, errors.feeTiersEn] })}
+              {pair('svc.notes', 'notesAr', 'notesEn', { area: true, max: 2000, hint: t('svc.notesHint') })}
               <div className="md:col-span-2">
                 <Field label={t('svc.formFile')} hint={t('svc.formFileHint')}>
                   <input type="file" accept=".pdf,.doc,.docx,application/pdf" className={inputCls} onChange={(e) => { setFormFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
