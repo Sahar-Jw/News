@@ -129,7 +129,7 @@ function Hub() {
 
   const content = () => {
     if (!hub || !tab) return null;
-    if (tab.settingsGroups) return <SettingsEditor groups={tab.settingsGroups.length ? tab.settingsGroups : undefined} homeTab={tab.homeTab} mediaPart={tab.mediaPart} womenPart={tab.womenPart} />;
+    if (tab.settingsGroups) return <SettingsEditor groups={tab.settingsGroups.length ? tab.settingsGroups : undefined} homeTab={tab.homeTab} mediaPart={tab.mediaPart} womenPart={tab.womenPart} servicesPart={tab.servicesPart} />;
     return SCREENS[`${hub.key}.${tab.key}`]?.() ?? null;
   };
 

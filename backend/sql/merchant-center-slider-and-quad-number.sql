@@ -1,0 +1,56 @@
+-- Merchant Service Center (/one-stop): "Chamber four-digit number" contact setting + the home slider settings.
+-- Only rows of site_settings are added (no table changes). Safe to run more than once: existing values are never overwritten.
+-- The same rows are inserted by the migration AddMerchantSliderAndQuadNumber1768800000000, so running both is harmless (the second finds the rows already there).
+INSERT INTO "site_settings" ("category", "key", "value", "value_type", "updated_at")
+VALUES
+  ('one_stop', 'contact_quad_phone', NULL, 'text', now()),
+  ('one_stop', 'slider_visible', 'true', 'boolean', now()),
+  ('one_stop', 'slider_autoplay', 'true', 'boolean', now()),
+  ('one_stop', 'slider_interval_seconds', '7', 'number', now()),
+  ('one_stop', 'slider_intro_visible', 'true', 'boolean', now()),
+  ('one_stop', 'slider_intro_badge_ar', 'تعريف بالمركز', 'text', now()),
+  ('one_stop', 'slider_intro_badge_en', 'About the center', 'text', now()),
+  ('one_stop', 'slider_intro_title_ar', 'مركز خدمة التجار', 'text', now()),
+  ('one_stop', 'slider_intro_title_en', 'Merchant Service Center', 'text', now()),
+  ('one_stop', 'slider_intro_text_ar', 'نافذتك الواحدة لخدمات غرفة تجارة دمشق: تعرّف على الخدمة التي تحتاجها، وما تتطلبه من وثائق وخطوات ورسوم حسب درجتك، قبل أن تتوجه إلى الغرفة.', 'text', now()),
+  ('one_stop', 'slider_intro_text_en', 'Your single window to the services of the Damascus Chamber of Commerce: find the service you need and see its required documents, steps and fees for your grade before you visit the Chamber.', 'text', now()),
+  ('one_stop', 'slider_intro_button_ar', 'تصفّح كل الخدمات', 'text', now()),
+  ('one_stop', 'slider_intro_button_en', 'Browse all services', 'text', now()),
+  ('one_stop', 'slider_intro_image', NULL, 'file', now()),
+  ('one_stop', 'slider_show_services', 'true', 'boolean', now()),
+  ('one_stop', 'slider_slide1_title_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide1_title_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide1_text_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide1_text_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide1_image', NULL, 'file', now()),
+  ('one_stop', 'slider_slide1_link', NULL, 'text', now()),
+  ('one_stop', 'slider_slide1_button_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide1_button_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_title_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_title_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_text_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_text_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_image', NULL, 'file', now()),
+  ('one_stop', 'slider_slide2_link', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_button_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide2_button_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_title_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_title_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_text_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_text_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_image', NULL, 'file', now()),
+  ('one_stop', 'slider_slide3_link', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_button_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide3_button_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_title_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_title_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_text_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_text_en', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_image', NULL, 'file', now()),
+  ('one_stop', 'slider_slide4_link', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_button_ar', NULL, 'text', now()),
+  ('one_stop', 'slider_slide4_button_en', NULL, 'text', now())
+ON CONFLICT ("category", "key") DO NOTHING;
+
+-- to undo:
+-- DELETE FROM "site_settings" WHERE "category" = 'one_stop' AND ("key" = 'contact_quad_phone' OR "key" LIKE 'slider\_%');

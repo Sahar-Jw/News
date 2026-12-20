@@ -259,11 +259,14 @@ function ContactTab() {
   // the window's own contact details, falling back to the chamber's general ones
   const phone = s('one_stop', 'contact_phone') || s('contact', 'phone'), email = s('one_stop', 'contact_email') || s('contact', 'email'), map = s('one_stop', 'contact_map_url') || s('contact', 'map_url');
   const address = loc('one_stop', 'contact_address');
-  type Row = { label: string; value: string | null; icon: 'phone' | 'email' | 'address'; ltr: boolean; link?: string };
+  // the chamber's four-digit short number (Settings -> Services & appointments -> Settings)
+  const quad = s('one_stop', 'contact_quad_phone');
+  type Row = { id: string; label: string; value: string | null; icon: 'phone' | 'email' | 'address'; ltr: boolean; link?: string };
   const rows: Row[] = [
-    { label: t('site.phone'), value: phone ? String(phone) : null, icon: 'phone', ltr: true, link: phone ? telHref(String(phone)) : undefined },
-    { label: t('site.email'), value: email ? String(email) : null, icon: 'email', ltr: true, link: email ? `mailto:${String(email)}` : undefined },
-    { label: t('os.address'), value: address || null, icon: 'address', ltr: false },
+    { id: 'phone', label: t('site.phone'), value: phone ? String(phone) : null, icon: 'phone', ltr: true, link: phone ? telHref(String(phone)) : undefined },
+    { id: 'quad', label: t('os.quadPhone'), value: quad ? String(quad) : null, icon: 'phone', ltr: true, link: quad ? telHref(String(quad)) : undefined },
+    { id: 'email', label: t('site.email'), value: email ? String(email) : null, icon: 'email', ltr: true, link: email ? `mailto:${String(email)}` : undefined },
+    { id: 'address', label: t('os.address'), value: address || null, icon: 'address', ltr: false },
   ];
   return (
     <Panel title={t('os.contact')}>
@@ -273,7 +276,7 @@ function ContactTab() {
             {rows.filter((r) => r.value).map((r) => {
               const text = r.ltr ? <bdi dir="ltr">{r.value}</bdi> : r.value;
               return (
-                <li key={r.icon} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                <li key={r.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ContactIcon name={r.icon} size={16} /></span>
                   <div className="min-w-0">
                     <div className="text-xs text-gray-500">{r.label}</div>

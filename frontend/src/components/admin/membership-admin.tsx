@@ -8,7 +8,6 @@ import { Button, Center, Field, Modal, Spinner, inputCls } from '@/components/ui
 import { useToast } from '@/components/ui/toast';
 import { Col, DataTable } from '@/components/admin/data-table';
 import { RequirePerm } from '@/components/admin/guard';
-import { PlainEditor } from '@/components/admin/plain-editor';
 
 const STATUSES = ['new', 'in_review', 'accepted', 'rejected'];
 const COLOR: Record<string, string> = { new: 'bg-blue-100 text-blue-700', in_review: 'bg-amber-100 text-amber-700', accepted: 'bg-emerald-100 text-emerald-700', rejected: 'bg-red-100 text-red-700' };
@@ -84,9 +83,9 @@ function Applications() {
   );
 }
 
-type S = Record<'conditionsAr' | 'conditionsEn' | 'documentsAr' | 'documentsEn' | 'feesAr' | 'feesEn' | 'stepsAr' | 'stepsEn' | 'notifyEmail', string> & { isOpen: boolean };
-const KEYS = ['conditionsAr', 'conditionsEn', 'documentsAr', 'documentsEn', 'feesAr', 'feesEn', 'stepsAr', 'stepsEn', 'notifyEmail'] as const;
+type S = { notifyEmail: string; isOpen: boolean };
 
+/** Membership settings: who is e-mailed about each application and whether applications are open. The page's information is the membership service (Services). */
 function Content() {
   const { t } = useI18n();
   const toast = useToast();
@@ -95,7 +94,7 @@ function Content() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<Record<string, any>>('/admin/membership/settings').then((r) => setS({ ...(Object.fromEntries(KEYS.map((k) => [k, r[k] ?? ''])) as Record<(typeof KEYS)[number], string>), isOpen: !!r.isOpen })).catch((e) => toast(e.message, 'err'));
+    api<Record<string, any>>('/admin/membership/settings').then((r) => setS({ notifyEmail: r.notifyEmail ?? '', isOpen: !!r.isOpen })).catch((e) => toast(e.message, 'err'));
   }, [toast]);
 
   const save = async (e: React.FormEvent) => {
@@ -105,18 +104,9 @@ function Content() {
     try { await api('/admin/membership/settings', { method: 'PATCH', body: s }); toast(t('app.saved')); } catch (err: any) { toast(err.message, 'err'); } finally { setBusy(false); }
   };
   if (!s) return <Center><Spinner /></Center>;
-  const rich = (k: 'conditions' | 'documents' | 'fees', label: string) => (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Field plain label={`${label} — ${t('mb.adm.ar')}`}><PlainEditor key={`${k}Ar`} value={s[`${k}Ar`]} onChange={(h) => setS((x) => (x ? { ...x, [`${k}Ar`]: h } : x))} dir="rtl" /></Field>
-      <Field plain label={`${label} — ${t('mb.adm.en')}`}><PlainEditor key={`${k}En`} value={s[`${k}En`]} onChange={(h) => setS((x) => (x ? { ...x, [`${k}En`]: h } : x))} dir="ltr" /></Field>
-    </div>
-  );
   return (
     <form onSubmit={save} className="space-y-5">
-      {rich('conditions', t('mb.conditions'))}{rich('documents', t('mb.documents'))}{rich('fees', t('mb.fees'))}
       <div className="grid gap-3 lg:grid-cols-2">
-        <Field label={`${t('mb.steps')} — ${t('mb.adm.ar')}`} hint={t('mb.adm.stepsHint')}><textarea rows={6} maxLength={3000} dir="rtl" className={inputCls} value={s.stepsAr} onChange={(e) => setS({ ...s, stepsAr: e.target.value })} /></Field>
-        <Field label={`${t('mb.steps')} — ${t('mb.adm.en')}`} hint={t('mb.adm.stepsHint')}><textarea rows={6} maxLength={3000} dir="ltr" className={inputCls} value={s.stepsEn} onChange={(e) => setS({ ...s, stepsEn: e.target.value })} /></Field>
         <Field label={t('mb.adm.notifyEmail')} hint={t('mb.adm.notifyHint')}><input type="email" maxLength={190} dir="ltr" className={inputCls} value={s.notifyEmail} onChange={(e) => setS({ ...s, notifyEmail: e.target.value })} /></Field>
         <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={s.isOpen} onChange={(e) => setS({ ...s, isOpen: e.target.checked })} />{t('mb.adm.open2')}</label>
       </div>

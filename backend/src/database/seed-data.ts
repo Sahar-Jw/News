@@ -2,6 +2,7 @@ import { DEFAULT_APPOINTMENT_STATUSES, statusSettingRows } from '../modules/appo
 import { EXPO_NEW_SETTINGS } from './expo-settings';
 import { ABOUT_SETTINGS } from './about-defaults';
 import { MEDICAL_SETTINGS } from './medical-defaults';
+import { MERCHANT_SLIDER_SETTINGS } from './merchant-slider-defaults';
 import { Language, PERM, SpecialCategory, NEWS_CREATE_PERMISSIONS, NEWS_DELETE_PERMISSIONS, NEWS_READ_PERMISSIONS, NEWS_UPDATE_PERMISSIONS } from '../common/constants';
 import { SettingValueType } from '../modules/settings/site-setting.entity';
 
@@ -365,6 +366,8 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('women', 'chair_word_ar', 'text'), s('women', 'chair_word_en', 'text'),
   // About slider next to the chairman's word card (section order / visibility are in sections_home -> about_*)
   ...ABOUT_SETTINGS.map(([k, type, v]) => s('about', k, type, v)),
+  // Merchant Service Center: the four-digit chamber number and the center's home slider
+  ...MERCHANT_SLIDER_SETTINGS.map(([k, type, v]) => s('one_stop', k, type, v)),
   // medical-center slider of the home page (section order / visibility are in sections_home -> medical_*)
   ...MEDICAL_SETTINGS.map(([k, type, v]) => s('medical', k, type, v)),
   // Media Kit (shown on the media center only when "kit_enabled" is on)

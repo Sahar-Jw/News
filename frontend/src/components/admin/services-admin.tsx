@@ -25,10 +25,10 @@ const EMPTY: Draft = { ...blank(), kind: 'other', nameAr: '', sortOrder: '0', is
  * The add / edit window of one service. Used by the Settings table and by the public One-Stop page (so a manager does not have
  * to leave the page). Give `id` to edit (loaded here); without it a new service is added. Errors show under each field.
  */
-export function ServiceDialog({ id, onClose, onSaved }: { id?: number; onClose: () => void; onSaved: () => void }) {
+export function ServiceDialog({ id, defaultKind, onClose, onSaved }: { id?: number; /** the type a NEW service starts with (e.g. "membership" when added from the Membership page) */ defaultKind?: string; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [draft, setDraft] = useState<Draft | null>(id ? null : { ...EMPTY });
+  const [draft, setDraft] = useState<Draft | null>(id ? null : { ...EMPTY, kind: defaultKind ?? EMPTY.kind });
   const [image, setImage] = useState<File | null>(null);
   const [formFile, setFormFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<'nameAr' | 'sortOrder' | 'image' | 'feeTiersAr' | 'feeTiersEn', string>>>({});

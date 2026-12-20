@@ -20,6 +20,8 @@ export interface HubTabMeta {
   mediaPart?: 'kit' | 'general';
   /** a settings tab of the Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */
   womenPart?: 'chair' | 'general';
+  /** a settings tab of the Merchant Service Center: only the home slider's settings (slider_*) or only the other settings (contact details, texts) */
+  servicesPart?: 'slider' | 'general';
 }
 export interface HubMeta {
   key: string; ar: string; en: string; hintAr: string; hintEn: string; icon: string; color: string; tabs: HubTabMeta[];
@@ -59,8 +61,8 @@ export const HUBS: HubMeta[] = [
     tabs: [{ key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['committees.read', 'forms.submissions.read'] }, { ...settings(['women']), womenPart: 'general' }, { key: 'chair', ar: 'كلمة رئيسة اللجنة', en: 'Chairwoman’s word', perms: S, settingsGroups: ['women'], womenPart: 'chair' }, { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S }],
   },
   {
-    key: 'membership', ar: 'الانتساب والخدمات', en: 'Membership & services', hintAr: 'خدمات الغرفة وطلبات الانتساب ومحتوى الصفحة', hintEn: 'Chamber services, membership requests and page content', icon: '☑', color: '#0f766e', nav: ['/membership'],
-    tabs: [{ key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['membership.read', 'forms.submissions.read'] }, { key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['membership.read'] }],
+    key: 'membership', ar: 'الانتساب والخدمات', en: 'Membership & services', hintAr: 'خدمات الغرفة وطلبات الانتساب وإعداداته', hintEn: 'Chamber services, membership requests and its settings', icon: '☑', color: '#0f766e', nav: ['/membership'],
+    tabs: [{ key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['membership.read', 'forms.submissions.read'] }, { key: 'content', ar: 'إعدادات الانتساب', en: 'Membership settings', perms: ['membership.read'] }],
   },
   {
     key: 'medical', ar: 'المركز الطبي', en: 'Medical center', hintAr: 'الاسم والشعار والوصف والخدمات والأطباء ودوامهم وأرقام التواصل', hintEn: 'Name, logo, description, services, doctors and their hours, phones', icon: '✚', color: '#dc2626', nav: ['/medical'],
@@ -78,7 +80,8 @@ export const HUBS: HubMeta[] = [
     key: 'services', ar: 'الخدمات والمواعيد', en: 'Services & appointments', hintAr: 'مركز خدمة التجار والخدمات والمواعيد والعملاء', hintEn: 'Merchant Service Center, services, appointments and customers', icon: '☰', color: '#0e7490', nav: ['/one-stop'],
     tabs: [
       { key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'hours', ar: 'أوقات الدوام', en: 'Opening hours', perms: ['settings.read'] }, { key: 'dates', ar: 'المواعيد', en: 'Appointments', perms: ['appointments.read'] },
-      { key: 'dashboard', ar: 'لوحة المواعيد', en: 'Appointments dashboard', perms: ['appointments.dashboard'] }, { key: 'customers', ar: 'العملاء', en: 'Customers', perms: ['customers.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['services.read', 'forms.submissions.read'] }, settings(['services']),
+      { key: 'dashboard', ar: 'لوحة المواعيد', en: 'Appointments dashboard', perms: ['appointments.dashboard'] }, { key: 'customers', ar: 'العملاء', en: 'Customers', perms: ['customers.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['services.read', 'forms.submissions.read'] }, { ...settings(['services']), servicesPart: 'general' },
+      { key: 'slider', ar: 'سلايدر الصفحة الرئيسية', en: 'Home slider', perms: S, settingsGroups: ['services'], servicesPart: 'slider' },
     ],
   },
   { key: 'forms', ar: 'النماذج', en: 'Forms', hintAr: 'بناء النماذج وتعديل حقولها (طلبات كل نموذج تظهر في إعدادات صفحته)', hintEn: 'Build forms and edit their inputs (the requests of each form are in the settings of its own page)', icon: '✎', color: '#0f766e', tabs: [{ key: 'builder', ar: 'النماذج', en: 'Forms', perms: ['forms.read'] }] },

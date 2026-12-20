@@ -68,7 +68,7 @@ const ICON_TYPES = ['image/x-icon', 'image/vnd.microsoft.icon'];
  * The site-settings editor. Without `groups` it is the full dashboard (tiles, search, one accordion per group); with `groups` it shows
  * only the settings of those groups as plain lists (the "Settings" tab of one page in the Settings hub). Needs settings.read; editing needs settings.update.
  */
-export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart }: { groups?: GroupId[]; /** Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */ womenPart?: 'chair' | 'general'; /** Media center: only the Media Kit settings (kit_*) or only the other media settings */ mediaPart?: 'kit' | 'general'; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
+export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, servicesPart }: { groups?: GroupId[]; /** Merchant Service Center: only the home slider's settings (slider_*) or only the other settings */ servicesPart?: 'slider' | 'general'; /** Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */ womenPart?: 'chair' | 'general'; /** Media center: only the Media Kit settings (kit_*) or only the other media settings */ mediaPart?: 'kit' | 'general'; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
   const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
@@ -191,8 +191,9 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart }: 
   const isOrderRow = (r: Row) => (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) || (r.category === 'promo' && r.key === 'visible'); // the banner's switch is in Sections & order, not in the Banner tab
   const mediaPartOk = (r: { category: string; key: string }) => !mediaPart || r.category !== 'media' || (mediaPart === 'kit') === r.key.startsWith('kit_');
   const womenPartOk = (r: { category: string; key: string }) => !womenPart || r.category !== 'women' || (womenPart === 'chair') === r.key.startsWith('chair_');
+  const servicesPartOk = (r: { category: string; key: string }) => !servicesPart || r.category !== 'one_stop' || (servicesPart === 'slider') === r.key.startsWith('slider_');
   const eligibleRows = (rows ?? []).filter((r) =>
-    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r),
+    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r) && servicesPartOk(r),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
   const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => (homeTab ? p.tab === homeTab : !only || only.includes(p.group))) : [];
@@ -220,14 +221,14 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart }: 
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
       if (homeTab && homeTabOf(r.category, r.key) !== homeTab) continue;
-      if (!mediaPartOk(r) || !womenPartOk(r)) continue;
+      if (!mediaPartOk(r) || !womenPartOk(r) || !servicesPartOk(r)) continue;
       if (!m.has(g)) m.set(g, new Map());
       const cm = m.get(g)!;
       if (!cm.has(r.category)) cm.set(r.category, []);
       cm.get(r.category)!.push(r);
     }
     return SETTING_GROUPS.filter((g) => m.has(g.id)).map((g) => ({ ...g, cats: [...m.get(g.id)!.entries()].map(([category, list]) => ({ category, list })) }));
-  }, [rows, only, homeTab, mediaPart, womenPart]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, only, homeTab, mediaPart, womenPart, servicesPart]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleGroup = (id: GroupId) => setOpen(openIds.includes(id) ? openIds.filter((x) => x !== id) : [...openIds, id]);
   // the page counter and the previous / next buttons: shown at the end of the filter row, and again under the list
@@ -327,6 +328,27 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart }: 
     }
     return out.map((b) => <Part key={b.id} id={b.id} title={b.title} hint={b.hint} count={b.count} defaultOpen={b.defaultOpen ?? true} forceOpen={!!needle && b.count !== undefined}>{b.body}</Part>);
   })();
+  /**
+   * The Merchant Service Center's home slider tab: the switches, the introduction slide, then one block per extra slide of the admin's own
+   * (the slider also shows one slide per active service, unless switched off here).
+   */
+  const sliderBlocks = (() => {
+    if (servicesPart !== 'slider') return [];
+    const options: Row[] = [], intro: Row[] = [], slides = new Map<number, Row[]>();
+    for (const r of visibleRows) {
+      if (r.category !== 'one_stop') continue;
+      const sl = /^slider_slide(\d+)_/.exec(r.key);
+      if (sl) slides.set(Number(sl[1]), [...(slides.get(Number(sl[1])) ?? []), r]);
+      else if (r.key.startsWith('slider_intro_')) intro.push(r);
+      else options.push(r);
+    }
+    const blocks: { id: string; title: string; hint: string; list: Row[]; open: boolean }[] = [
+      { id: 'slider:options', title: ar ? 'إعدادات السلايدر' : 'Slider options', hint: ar ? 'يظهر بجانب بطاقة المركز الطبي في الصفحة الرئيسية. يمكنك إخفاؤه، وتغيير مدة الشريحة، وإيقاف شرائح الخدمات التلقائية.' : 'Shown next to the medical center card on the home page. You can hide it, change the time per slide and turn off the automatic service slides.', list: options, open: true },
+      { id: 'slider:intro', title: ar ? 'شريحة التعريف' : 'Introduction slide', hint: ar ? 'أول شريحة: تعرّف بالمركز وتفتح صفحته. اترك الحقل فارغاً ليُستخدم النص الافتراضي.' : 'The first slide: it introduces the center and opens its page. Leave a field empty to use the default text.', list: intro, open: true },
+      ...[...slides.entries()].sort((a, b) => a[0] - b[0]).map(([n, list]) => ({ id: `slider:slide${n}`, title: ar ? `شريحة إضافية ${n}` : `Extra slide ${n}`, hint: ar ? 'العنوان والنص بالعربية والإنجليزية وصورة وزر اختياريان؛ الشريحة الفارغة لا تظهر.' : 'Title and text in Arabic and English, with an optional picture and button; an empty slide is not shown.', list, open: false })),
+    ];
+    return blocks.filter((b) => b.list.length > 0).map((b) => <Part key={b.id} id={b.id} title={b.title} hint={b.hint} count={b.list.length} defaultOpen={b.open} forceOpen={!!needle}>{rowList(b.list)}</Part>);
+  })();
   const partBlocks = shownParts.map((p) => <Part key={p.id} id={p.id} title={partLabel(p)} hint={ar ? p.hintAr : p.hintEn} forceOpen={false}>{partBody(p.id)}</Part>);
 
   return (
@@ -338,7 +360,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart }: 
         <>
         {filterBar}
         <div className="space-y-3">
-          {homeTab ? homeTabBlocks : <>
+          {homeTab ? homeTabBlocks : servicesPart === 'slider' ? sliderBlocks : <>
             {partBlocks}
             {groups.flatMap((g) => g.cats).map((cat) => ({ ...cat, list: cat.list.filter((r) => visibleIds.has(r.id)) })).filter((cat) => cat.list.length > 0).map(catBlock)}
           </>}

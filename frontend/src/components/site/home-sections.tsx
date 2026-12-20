@@ -12,7 +12,7 @@ import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
 import { MedicalHomeCard, useMedicalInfo } from './medical-home-card';
-import { MerchantServicesSlider, useMerchantServices } from './merchant-services-slider';
+import { MerchantServicesSlider, useMerchantSlider } from './merchant-services-slider';
 import { MoreLink } from './more-link';
 import { ChairmanCard, useChairmanCard } from './chairman-card';
 import { AboutSlider, useAboutSlides } from './about-slider';
@@ -150,8 +150,8 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
   const { t } = useI18n();
   const { loc, s } = useSite();
   const { hasInfo } = useMedicalInfo();
-  const services = useMerchantServices();
-  const hasMerchant = !!services && services.length > 0;
+  const merchant = useMerchantSlider(); // null = switched off in Settings, still loading, or nothing to show
+  const hasMerchant = !!merchant;
   // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on; otherwise the medical card takes the whole row
   const showExpo = !!loc('promo', 'title') && s('promo', 'visible') !== false;
   if (!hasInfo && !showExpo && !hasMerchant) return null;
@@ -166,7 +166,7 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
   if (hasMerchant) cols.push(
     <div key="merchant" className="flex h-full flex-col">
       <ColumnTitle title={t('os.title')} />
-      <div className="flex-1"><MerchantServicesSlider items={services!} /></div>
+      <div className="flex-1"><MerchantServicesSlider {...merchant!} /></div>
     </div>,
   );
   const expoBelow = cols.length === 2 && showExpo;

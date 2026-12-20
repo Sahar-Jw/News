@@ -63,7 +63,8 @@ export class MembershipService {
     const x: Record<string, any> = {};
     for (const k of ['conditionsEn', 'documentsAr', 'documentsEn', 'feesAr', 'feesEn'] as const) if (dto[k] !== undefined) x[k] = sanitizeRichText(dto[k]);
     for (const k of ['stepsAr', 'stepsEn'] as const) if (dto[k] !== undefined) x[k] = dto[k]?.trim() || null;
-    await this.store.update(i.id, { body: dto.conditionsAr === undefined ? undefined : sanitizeRichText(dto.conditionsAr), x });
+    // the page texts are no longer edited (the page shows the membership service), so a save with only the e-mail / switch leaves the record alone
+    if (dto.conditionsAr !== undefined || Object.keys(x).length > 0) await this.store.update(i.id, { body: dto.conditionsAr === undefined ? undefined : sanitizeRichText(dto.conditionsAr), x });
     const st = await this.settingsRow();
     if (dto.notifyEmail !== undefined) st.notifyEmail = dto.notifyEmail?.trim() || null;
     if (dto.isOpen !== undefined) st.isOpen = !!dto.isOpen;

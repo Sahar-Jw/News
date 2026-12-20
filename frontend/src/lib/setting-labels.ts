@@ -141,7 +141,22 @@ const EXPO_AR: Record<string, string> = {
 const ONE_STOP_AR: Record<string, string> = {
   contact_phone: 'هاتف مركز خدمة التجار', contact_email: 'بريد مركز خدمة التجار', contact_address: 'عنوان مركز خدمة التجار', contact_map_url: 'رابط موقع مركز خدمة التجار على الخريطة',
   fees_note: 'ملاحظة تحت جدول الرسوم', eservices: 'نص قسم «الخدمات الإلكترونية (قريباً)»',
+  contact_quad_phone: 'رقم الغرفة الرباعي',
 };
+
+/** the slider of the Merchant Service Center on the home page (one_stop.slider_*) */
+const SLIDER_AR: Record<string, string> = {
+  visible: 'إظهار السلايدر في الصفحة الرئيسية', autoplay: 'تقليب الشرائح تلقائياً', interval_seconds: 'مدة بقاء الشريحة (ثوانٍ، من 3 إلى 60)', show_services: 'إظهار شريحة لكل خدمة بعد شريحة التعريف',
+  intro_visible: 'شريحة التعريف — إظهار الشريحة', intro_badge: 'شريحة التعريف — الشارة الصغيرة', intro_title: 'شريحة التعريف — العنوان', intro_text: 'شريحة التعريف — النص', intro_button: 'شريحة التعريف — نص الزر',
+  intro_image: 'شريحة التعريف — صورة (اختيارية، بدل الأيقونة)',
+};
+const SLIDER_EN: Record<string, string> = {
+  visible: 'Slider — show on the home page', autoplay: 'Slider — turn slides automatically', interval_seconds: 'Slider — seconds per slide (3 to 60)', show_services: 'Slider — one slide per service after the introduction',
+  intro_visible: 'Introduction slide — show', intro_badge: 'Introduction slide — small badge', intro_title: 'Introduction slide — title', intro_text: 'Introduction slide — text', intro_button: 'Introduction slide — button text',
+  intro_image: 'Introduction slide — picture (optional, replaces the icon)',
+};
+const SLIDE_PART_AR2: Record<string, string> = { title: 'العنوان', text: 'النص', image: 'الصورة (اختيارية)', link: 'رابط الزر (مسار داخل الموقع يبدأ بـ / أو رابط كامل)', button: 'نص الزر' };
+const SLIDE_PART_EN2: Record<string, string> = { title: 'title', text: 'text', image: 'picture (optional)', link: 'button link (a path inside the site starting with / or a full link)', button: 'button text' };
 
 const WOMEN_AR: Record<string, string> = {
   name: 'اسم الصفحة', tagline: 'الشعار النصي', logo: 'شعار اللجنة', primary_color: 'اللون الأساسي', accent_color: 'لون التمييز',
@@ -190,8 +205,19 @@ export const categoryLabel = (category: string, lang: string) => (lang === 'ar' 
 const STATUS_AR: Record<string, string> = { scheduled: 'مجدول', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
 const STATUS_PART_AR: Record<string, string> = { ar: 'الاسم بالعربية', en: 'الاسم بالإنجليزية', color: 'اللون' };
 
+/** English names of the new Merchant Service Center settings (the other keys keep their raw name in English) */
+function oneStopEn(key: string): string | null {
+  if (key === 'contact_quad_phone') return 'Chamber four-digit number';
+  const m = /^slider_(.+?)(?:_(ar|en))?$/.exec(key);
+  if (!m) return null;
+  const suf = m[2] ? (m[2] === 'ar' ? ' (Arabic)' : ' (English)') : '';
+  const sl = /^slide(\d+)_(title|text|image|link|button)$/.exec(m[1]);
+  if (sl) return `Slide ${sl[1]} — ${SLIDE_PART_EN2[sl[2]]}${suf}`;
+  return SLIDER_EN[m[1]] ? `${SLIDER_EN[m[1]]}${suf}` : null;
+}
+
 export function keyLabel(category: string, key: string, lang: string): string {
-  if (lang !== 'ar') return key;
+  if (lang !== 'ar') return (category === 'one_stop' && oneStopEn(key)) || key;
   if (category === 'appointments') {
     const st = /^status_(.+)_(ar|en|color)$/.exec(key); // date statuses: status_<code>_ar / _en / _color
     if (st) return `حالة الموعد «${STATUS_AR[st[1]] ?? st[1]}» — ${STATUS_PART_AR[st[2]]}`;
@@ -210,6 +236,12 @@ export function keyLabel(category: string, key: string, lang: string): string {
   if (category === 'incubator' && INCUBATOR_AR[base]) return `${INCUBATOR_AR[base]}${suffix}`;
   if (category === 'medical' && MEDICAL_AR[base]) return `${MEDICAL_AR[base]}${suffix}`;
   if (category === 'expo' && EXPO_AR[base]) return `${EXPO_AR[base]}${suffix}`;
+  if (category === 'one_stop' && base.startsWith('slider_')) {
+    const part = base.slice(7);
+    const sl = /^slide(\d+)_(title|text|image|link|button)$/.exec(part);
+    if (sl) return `الشريحة ${sl[1]} — ${SLIDE_PART_AR2[sl[2]]}${suffix}`;
+    if (SLIDER_AR[part]) return `${SLIDER_AR[part]}${suffix}`;
+  }
   if (category === 'one_stop' && ONE_STOP_AR[base]) return `${ONE_STOP_AR[base]}${suffix}`;
   if (category === 'women' && WOMEN_AR[base]) return `${WOMEN_AR[base]}${suffix}`;
   if (category === 'about') {

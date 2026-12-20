@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { api, onSiteChange, readSnap, writeSnap } from '@/lib/api';
+import { api, fileUrl, onSiteChange, readSnap, writeSnap } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { useSite } from './site-context';
 import { ProIcon, IconTile } from './pro-icon';
 import { PriceTag } from './service-ui';
 import { KIND_ICON, PublicService, amountUnit, amountValue, fmtAmount } from './services-shared';
@@ -26,7 +27,47 @@ export function useMerchantServices() {
   return items;
 }
 
-const SECONDS = 7;
+const DEFAULT_SECONDS = 7;
+const CUSTOM_SLIDES = 4;
+const off = (v: unknown) => v === false || v === 'false' || v === 0 || v === '0';
+
+export interface MerchantCustomSlide { title: string; text: string; image: string; link: string; button: string }
+export interface MerchantSliderData {
+  services: PublicService[];
+  /** the introduction slide (null = switched off in Settings) */
+  intro: { badge: string; title: string; text: string; button: string; image: string } | null;
+  /** the slides the admin wrote by hand (Settings -> Services & appointments -> Home slider) */
+  custom: MerchantCustomSlide[];
+  autoplay: boolean;
+  seconds: number;
+}
+
+/**
+ * Everything the home slider of the Merchant Service Center shows, from the settings of Settings -> Services & appointments -> Home slider
+ * (switch, autoplay, seconds, introduction slide, extra slides, one slide per service on / off) plus the active services.
+ * Returns null while loading, when the slider is switched off, or when there is nothing to show (no service and no extra slide).
+ */
+export function useMerchantSlider(): MerchantSliderData | null {
+  const { t } = useI18n();
+  const { s, loc, img } = useSite();
+  const items = useMerchantServices();
+  if (!items || off(s('one_stop', 'slider_visible'))) return null;
+  const services = off(s('one_stop', 'slider_show_services')) ? [] : items;
+  const custom: MerchantCustomSlide[] = [];
+  for (let n = 1; n <= CUSTOM_SLIDES; n++) {
+    const pick = (k: string) => (loc('one_stop', `slider_slide${n}_${k}`) || String(s('one_stop', `slider_slide${n}_${k}_ar`) ?? '')).trim();
+    const slide = { title: pick('title'), text: pick('text'), image: String(img('one_stop', `slider_slide${n}_image`) ?? ''), link: String(s('one_stop', `slider_slide${n}_link`) ?? '').trim(), button: pick('button') };
+    if (slide.title || slide.text || slide.image) custom.push(slide);
+  }
+  // the center's own slides need a service or an extra slide to be worth a place on the home page
+  if (items.length === 0 && custom.length === 0) return null;
+  const introOn = !off(s('one_stop', 'slider_intro_visible'));
+  const text = (k: string, fallback: string) => (loc('one_stop', `slider_intro_${k}`) || String(s('one_stop', `slider_intro_${k}_ar`) ?? '')).trim() || fallback;
+  const intro = introOn ? { badge: text('badge', t('ms.intro')), title: text('title', t('os.title')), text: text('text', t('ms.introText')), button: text('button', t('ms.browse')), image: String(img('one_stop', 'slider_intro_image') ?? '') } : null;
+  if (!intro && services.length === 0 && custom.length === 0) return null;
+  const sec = Number(s('one_stop', 'slider_interval_seconds'));
+  return { services, intro, custom, autoplay: !off(s('one_stop', 'slider_autoplay')), seconds: Number.isFinite(sec) && sec >= 3 ? Math.min(sec, 60) : DEFAULT_SECONDS };
+}
 const chip = 'inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600';
 const btnMain = 'inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-bold text-white shadow-card transition hover:-translate-y-px hover:brightness-110';
 const btnGhost = 'inline-flex items-center gap-2 rounded-full border border-primary px-5 py-2 text-sm font-bold text-primary transition hover:bg-primary hover:text-white';
@@ -48,25 +89,34 @@ function TierChips({ tiers }: { tiers: PublicService['feeTiers'] }) {
   );
 }
 
+/** a button link: a page of this site stays in the tab, a full address opens in a new one */
+function SlideLink({ to, className, children }: { to: string; className: string; children: React.ReactNode }) {
+  const { href } = useI18n();
+  return /^https?:/i.test(to)
+    ? <a href={to} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+    : <Link href={href(to.startsWith('/') ? to : `/${to}`)} className={className}>{children}</Link>;
+}
+
 /**
- * Home slider of the Merchant Service Center, shown next to the medical center. Slide 1 explains the center and opens its page;
- * every other slide is one service (type, name, short description, price or price levels, documents) with a button to its details page.
+ * Home slider of the Merchant Service Center, shown next to the medical center. The introduction slide explains the center and opens its page;
+ * then one slide per service (type, name, short description, price or price levels, documents) with a button to its details page, then the
+ * extra slides the admin wrote. What shows, its texts and its speed are set in Settings -> Services & appointments -> Home slider.
  * Autoplays (paused on hover / focus, off for people who asked for less motion), arrows, dots and swipe.
  */
-export function MerchantServicesSlider({ items }: { items: PublicService[] }) {
+export function MerchantServicesSlider({ services: items, intro, custom, autoplay, seconds }: MerchantSliderData) {
   const { lang, t, href } = useI18n();
   const ar = lang === 'ar';
-  const count = items.length + 1; // the introduction + one slide per service
+  const count = (intro ? 1 : 0) + items.length + custom.length;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(false);
   const touch = useRef<number | null>(null);
   useEffect(() => { setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, []);
   useEffect(() => {
-    if (paused || still || count < 2) return;
-    const timer = window.setTimeout(() => setI((c) => (c + 1) % count), SECONDS * 1000);
+    if (paused || still || !autoplay || count < 2) return;
+    const timer = window.setTimeout(() => setI((c) => (c + 1) % count), seconds * 1000);
     return () => window.clearTimeout(timer);
-  }, [i, paused, still, count]);
+  }, [i, paused, still, autoplay, seconds, count]);
   const cur = Math.min(i, count - 1);
   const go = (d: number) => setI((c) => (Math.min(c, count - 1) + d + count) % count);
 
@@ -84,25 +134,27 @@ export function MerchantServicesSlider({ items }: { items: PublicService[] }) {
 
   const slides: React.ReactNode[] = [];
 
-  // slide 1: what the center is
-  slides.push(
+  // the introduction: what the center is (texts, button and picture come from Settings)
+  if (intro) slides.push(
     <div className="flex h-full flex-col justify-center">
       <div className="flex items-center gap-4">
-        <IconTile name="store" size={32} className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+        {intro.image
+          ? <img src={fileUrl(intro.image, 400)} alt="" loading="lazy" decoding="async" draggable={false} className="h-16 w-16 shrink-0 rounded-2xl bg-primary/5 object-contain p-1 ring-1 ring-line md:h-20 md:w-20" />
+          : <IconTile name="store" size={32} className="h-16 w-16 shrink-0 md:h-20 md:w-20" />}
         <div className="min-w-0">
-          <span className="inline-block rounded-full bg-accent/20 px-3 py-0.5 text-[11px] font-bold text-secondary">{t('ms.intro')}</span>
-          <h3 className="mt-1 text-xl font-extrabold leading-snug text-secondary md:text-2xl">{t('os.title')}</h3>
+          <span className="inline-block rounded-full bg-accent/20 px-3 py-0.5 text-[11px] font-bold text-secondary">{intro.badge}</span>
+          <h3 className="mt-1 text-xl font-extrabold leading-snug text-secondary md:text-2xl">{intro.title}</h3>
         </div>
       </div>
-      <p className="mt-4 text-sm leading-7 text-gray-600">{t('ms.introText')}</p>
+      <p className="mt-4 whitespace-pre-line text-sm leading-7 text-gray-600">{intro.text}</p>
       <ul className="mt-4 grid gap-2 sm:grid-cols-3">
         {([['file', 'ms.hl.docs'], ['card', 'ms.hl.fees'], ['clipboard', 'ms.hl.steps']] as const).map(([icon, key]) => (
           <li key={key} className="flex items-center gap-2 rounded-xl bg-primary/[0.06] px-3 py-2.5 text-xs font-bold text-secondary ring-1 ring-primary/10"><span className="text-primary"><ProIcon name={icon} size={16} /></span>{t(key)}</li>
         ))}
       </ul>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Link href={href('/one-stop')} className={btnMain}>{t('ms.browse')}{more}</Link>
-        <span className="text-xs font-semibold text-gray-500"><bdi dir="ltr" className="text-base font-extrabold text-primary">{items.length}</bdi> {t('ms.available')}</span>
+        <Link href={href('/one-stop')} className={btnMain}>{intro.button}{more}</Link>
+        {items.length > 0 && <span className="text-xs font-semibold text-gray-500"><bdi dir="ltr" className="text-base font-extrabold text-primary">{items.length}</bdi> {t('ms.available')}</span>}
       </div>
     </div>,
   );
@@ -134,6 +186,18 @@ export function MerchantServicesSlider({ items }: { items: PublicService[] }) {
         <Link href={href(`/services/${x.id}`)} className={btnMain}>{t('ms.viewDetails')}{more}</Link>
         <Link href={href('/one-stop')} className={btnGhost}>{t('ms.allServices')}</Link>
       </div>
+    </div>,
+  ));
+
+  // the slides written by hand
+  custom.forEach((x) => slides.push(
+    <div className="flex h-full flex-col justify-center">
+      <div className="flex items-start gap-4">
+        {x.image && <img src={fileUrl(x.image, 600)} alt={x.title} loading="lazy" decoding="async" draggable={false} className="h-20 w-28 shrink-0 rounded-xl bg-primary/5 object-contain ring-1 ring-line md:h-24 md:w-36" />}
+        <div className="min-w-0">{x.title && <h3 className="text-lg font-extrabold leading-snug text-secondary md:text-xl">{x.title}</h3>}</div>
+      </div>
+      {x.text && <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm leading-7 text-gray-600">{x.text}</p>}
+      {x.link && <div className="mt-5"><SlideLink to={x.link} className={btnMain}>{x.button || t('ms.viewDetails')}{more}</SlideLink></div>}
     </div>,
   ));
 
