@@ -47,6 +47,7 @@ const FILE_RE = /^backup-\d{8}-\d{6}\.(json\.gz|files\.tar\.gz|meta\.json)$/;
  *  BACKUP_KEEP               how many backups are kept; older ones are deleted (default 14)
  *  BACKUP_ENCRYPTION_KEY     encrypts the backup files (AES-256-GCM). Keep this key somewhere else: without it an encrypted backup cannot be restored.
  *  BACKUP_INCLUDE_FILES=false  database only
+ *  BACKUP_PART_MB            size of each part of a files download (default 100)
  *  BACKUP_STORAGE=local      keep the backups on BACKUP_DIR even when the uploaded files are in S3 (by default, with S3 storage, the backups go to the SAME
  *                            bucket under "<S3_PREFIX>/.backups/" - never served by any file URL - and BACKUP_DIR is only a temporary work folder)
  * Restoring is deliberately NOT a button: it replaces all data, so it is a command (npm run backup:restore, see README).
@@ -242,23 +243,6 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
     return { deleted: true };
   }
 
-  /**
-   * One file of a backup (only names this service made; never a path from the client).
-   * readable = true: the file is decrypted on the way out (a plain .json.gz / .tar.gz that any archive tool opens), so an encrypted backup can be
-   * looked at or restored without the key. Needs the same permission as the download, and is written to the audit log.
-   */
-  async fileOf(id: string, kind: 'db' | 'files', actor: AuthUser, readable = false) {
-    const b = (await this.list()).find((x) => x.id === id && x.ok);
-    const name = kind === 'db' ? b?.dbFile : b?.filesFile;
-    if (!b || !name || !FILE_RE.test(name)) throw new NotFoundException('الملف غير موجود');
-    await this.audit.log({ category: 'backup', action: readable && b.encrypted ? 'download.readable' : 'download', description: `تنزيل ${name}${readable && b.encrypted ? ' (بعد فك التشفير)' : ''}`, actorId: actor.id });
-    if (!readable || !b.encrypted) {
-      if (this.useS3) return { name, stream: (await this.storage.backupStream(name)).stream as Readable };
-      return { name, stream: createReadStream(path.join(this.dir, name)) as Readable };
-    }
-    return { name, stream: await this.openPlain(name) };
-  }
-
   /** a backup file as plain bytes: decrypted when it was encrypted (needs BACKUP_ENCRYPTION_KEY). From the bucket it is first copied to a work file, because decryption needs the authentication tag at the end of the file. */
   private async openPlain(name: string): Promise<Readable> {
     const key = backupKey();
@@ -281,41 +265,76 @@ export class BackupService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /**
-   * The backup as a ZIP holding one folder: the restorable SQL script (backup-X/backup-X.sql) and, when withFiles, every uploaded file
-   * in a "files" folder (backup-X/files/news/abc.jpg ...). The files are read from storage at download time (disk or S3), so they are the
-   * current ones, not a frozen copy from the minute the backup ran.
-   * protectedZip = true: the ZIP is AES-256 password protected, the password being BACKUP_ENCRYPTION_KEY (7-Zip / WinRAR / WinZip ask for it).
-   */
-  async sqlZip(id: string, actor: AuthUser, protectedZip: boolean, withFiles = true) {
+  /** the uploaded files cut into groups of about BACKUP_PART_MB (default 100 MB). Sorted, so every request gets the same groups. A single bigger file has its own part. */
+  private async fileParts(): Promise<string[][]> {
+    const limit = Math.max(10, Number(process.env.BACKUP_PART_MB) || 100) * 1024 * 1024;
+    const all: { rel: string; size: number }[] = [];
+    for await (const f of this.storage.listStoredFilesWithSize()) all.push(f);
+    all.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+    const parts: string[][] = [[]];
+    let size = 0;
+    for (const f of all) {
+      if (size + f.size > limit && parts[parts.length - 1].length) { parts.push([]); size = 0; }
+      parts[parts.length - 1].push(f.rel);
+      size += f.size;
+    }
+    return parts;
+  }
+
+  private async find(id: string) {
     const b = (await this.list()).find((x) => x.id === id && x.ok && x.dbFile);
     if (!b || !b.dbFile || !FILE_RE.test(b.dbFile)) throw new NotFoundException('الملف غير موجود');
-    const password = protectedZip ? (process.env.BACKUP_ENCRYPTION_KEY ?? '').trim() : '';
-    if (protectedZip && !password) throw new BadRequestException('لا يوجد BACKUP_ENCRYPTION_KEY على الخادم، فلا يمكن تنزيل نسخة مشفّرة.');
-    const files = withFiles && process.env.BACKUP_INCLUDE_FILES !== 'false';
-    await this.audit.log({ category: 'backup', action: protectedZip ? 'download.sql.encrypted' : 'download.sql', description: `تنزيل ${id}.zip ${protectedZip ? '(مشفّر بكلمة مرور)' : '(غير مشفّر)'}${files ? ' مع الملفات' : ''}`, actorId: actor.id });
-    const gz = b.encrypted
-      ? await this.openPlain(b.dbFile)
-      : this.useS3 ? (await this.storage.backupStream(b.dbFile)).stream : (createReadStream(path.join(this.dir, b.dbFile)) as Readable);
-    const gunzip = createGunzip();
-    gz.on('error', (e) => gunzip.destroy(e));
-    gz.pipe(gunzip);
-    const raw = ndjsonToSql(gunzip, (schema, tables) => buildSchema(this.ds, schema, tables));
-    gunzip.on('error', (e) => raw.destroy(e));
-    // wait for the first piece (the structure part): a broken backup or a database error then answers with a normal error message instead of a cut-off download
-    const it = raw[Symbol.asyncIterator]();
-    let first: IteratorResult<unknown>;
-    try { first = await it.next(); } catch (e) { gz.destroy(); throw new BadRequestException(`تعذّر تجهيز ملف SQL: ${(e as Error).message}`.slice(0, 200)); }
-    const sql = Readable.from((async function* () { if (!first.done) yield first.value as Buffer; for await (const c of { [Symbol.asyncIterator]: () => it }) yield c as Buffer; })());
+    return b;
+  }
+
+  private checkKind(kind: string): asserts kind is 'db' | 'files' | 'all' {
+    if (!['db', 'files', 'all'].includes(kind)) throw new BadRequestException('نوع التنزيل غير معروف');
+  }
+
+  async plan(id: string, kind: string) {
+    this.checkKind(kind);
+    await this.find(id);
+    return { parts: kind === 'db' ? 1 : (await this.fileParts()).length };
+  }
+
+  /**
+   * One download as a ZIP (never password protected). Every part holds the same top folder (backup-X/), so extracting all parts
+   * into one place rebuilds backup-X/backup-X.sql and backup-X/files/... . Files are read from storage at download time.
+   */
+  async zip(id: string, kind: string, part: number, actor: AuthUser) {
+    this.checkKind(kind);
+    const b = await this.find(id);
+    const parts = kind === 'db' ? [[]] as string[][] : await this.fileParts();
+    if (!Number.isInteger(part) || part < 1 || part > parts.length) throw new NotFoundException('الجزء غير موجود');
+    const name = `${id}-${kind === 'all' ? 'full' : kind}${parts.length > 1 ? `-part${part}of${parts.length}` : ''}.zip`;
+
+    let sql: Readable | null = null;
+    if (kind === 'db' || (kind === 'all' && part === 1)) {
+      const gz = b.encrypted
+        ? await this.openPlain(b.dbFile!)
+        : this.useS3 ? (await this.storage.backupStream(b.dbFile!)).stream : (createReadStream(path.join(this.dir, b.dbFile!)) as Readable);
+      const gunzip = createGunzip();
+      gz.on('error', (e) => gunzip.destroy(e));
+      gz.pipe(gunzip);
+      const raw = ndjsonToSql(gunzip, (schema, tables) => buildSchema(this.ds, schema, tables));
+      gunzip.on('error', (e) => raw.destroy(e));
+      // wait for the first piece: a broken backup then answers with a normal error message instead of a cut-off download
+      const it = raw[Symbol.asyncIterator]();
+      let first: IteratorResult<unknown>;
+      try { first = await it.next(); } catch (e) { gz.destroy(); throw new BadRequestException(`تعذّر تجهيز ملف SQL: ${(e as Error).message}`.slice(0, 200)); }
+      sql = Readable.from((async function* () { if (!first.done) yield first.value as Buffer; for await (const c of { [Symbol.asyncIterator]: () => it }) yield c as Buffer; })());
+    }
+    await this.audit.log({ category: 'backup', action: kind === 'db' ? 'download.sql' : 'download', description: `تنزيل ${name}`, actorId: actor.id });
+
     const storage = this.storage;
+    const files = parts[part - 1];
     async function* entries(): AsyncGenerator<ZipEntry> {
-      yield { name: `${id}/${id}.sql`, open: () => sql };
-      if (!files) return;
-      for await (const rel of storage.listStoredFiles()) {
-        yield { name: `${id}/files/${rel}`, open: () => storage.openStored(rel), store: /\.(jpe?g|png|gif|webp|pdf|docx)$/i.test(rel) };
+      if (sql) yield { name: `${id}/${id}.sql`, open: () => sql };
+      for (const rel of files) {
+        yield { name: `${id}/files/${rel}`, open: () => storage.openStored(rel), store: /\.(jpe?g|png|gif|webp|avif|pdf|docx|xlsx|pptx|zip|gz|mp4|webm|mp3)$/i.test(rel) };
       }
     }
-    return { name: `${id}${protectedZip ? '-encrypted' : ''}.zip`, stream: zipEntries(entries(), password || undefined) };
+    return { name, stream: zipEntries(entries()) };
   }
 
   /**

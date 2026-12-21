@@ -91,7 +91,7 @@ export function zipEntries(entries: AsyncIterable<ZipEntry> | Iterable<ZipEntry>
       let usize = 0;
       let sum = 0;
       const tap = new Transform({ transform(chunk: Buffer, _e, cb) { sum = crc(sum, chunk); usize += chunk.length; cb(null, chunk); } });
-      const deflate = createDeflateRaw({ level: entry.store ? 0 : 6 });
+      const deflate = createDeflateRaw({ level: entry.store ? 0 : 9 });
       source.on('error', (e) => tap.destroy(e));
       tap.on('error', (e) => deflate.destroy(e));
       source.pipe(tap).pipe(deflate);

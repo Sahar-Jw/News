@@ -24,7 +24,7 @@ export const groupOf = (category: string): GroupId => SETTING_GROUPS.find((g) =>
  * The Home page has many settings, so its Settings entry is split into tabs - one per part of the page - and everything that belongs to a
  * part sits in ONE tab (the hero slider's slides, its title and its buttons are all in "hero"; the sections' titles and their order are in "sections").
  */
-export type HomeTabId = 'hero' | 'about' | 'chairman' | 'shortcuts' | 'banner' | 'sections';
+export type HomeTabId = 'hero' | 'about' | 'chairman' | 'shortcuts' | 'merchant' | 'banner' | 'sections';
 
 /** the tab of the Home settings a setting belongs to (null = not a home-page setting) */
 export const homeTabOf = (category: string, key: string): HomeTabId | null => {
@@ -32,6 +32,7 @@ export const homeTabOf = (category: string, key: string): HomeTabId | null => {
   if (category === 'about') return 'about'; // the About slider under the hero (3/4 of the row)
   if (category === 'chairman') return 'chairman'; // the card next to the About slider (1/4 of the row)
   if (category === 'promo') return 'banner';
+  if (category === 'one_stop' && key.startsWith('slider_')) return 'merchant';
   if (category === 'shortcuts') return 'shortcuts';
   if (category === 'sections_home') {
     if (key.startsWith('hero_')) return 'hero'; // the title of the hero section belongs with the slider

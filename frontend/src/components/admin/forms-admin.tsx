@@ -592,6 +592,8 @@ export function FormSubmissionsAdmin({ slugs }: { slugs?: string[] } = {}) {
 interface Backup { filesCount?: number; filesTotalBytes?: number; id: string; createdAt: string; trigger: string; by: string | null; ok: boolean; tables?: number; rows?: number; dbBytes?: number; filesFile?: string | null; filesBytes?: number; filesNote?: string; encrypted: boolean; durationMs: number }
 interface BackupStatus { store?: 's3' | 'disk'; persistent?: boolean; dir: string; running: boolean; encrypted: boolean; automatic: boolean; intervalHours: number; keep: number; filesDriver: string }
 
+type Kind = 'db' | 'files' | 'all';
+
 export function BackupsAdmin() {
   const L = useL();
   const { lang } = useI18n();
@@ -605,24 +607,38 @@ export function BackupsAdmin() {
   const create = async () => { setBusy(true); try { await api('/admin/backups', { method: 'POST' }); toast(L('تم إنشاء النسخة الاحتياطية', 'Backup created')); load(); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); } };
   // the download in progress (one per button): its button is disabled and says what is happening, with the bytes received so far
   const [dl, setDl] = useState<Record<string, number | null>>({});
-  const get = async (b: Backup, kind: 'db' | 'files', encrypted: boolean) => {
-    const k = `${b.id}:${kind}:${encrypted ? 1 : 0}`;
+  const [saved, setSaved] = useState<string[]>([]);
+  const [asking, setAsking] = useState('');
+  const [split, setSplit] = useState<{ id: string; kind: Kind; parts: number } | null>(null);
+  const get = async (b: Backup, kind: Kind, part = 1, parts = 1) => {
+    const k = `${b.id}:${kind}:${part}`;
     if (k in dl) return;
     setDl((d) => ({ ...d, [k]: 0 }));
     const done = () => setDl((d) => { const n = { ...d }; delete n[k]; return n; });
+    const fileName = `${b.id}-${kind === 'all' ? 'full' : kind}${parts > 1 ? `-part${part}of${parts}` : ''}.zip`;
     try {
-      const r = await downloadStream(`/admin/backups/${b.id}/${kind}`, encrypted ? { encrypted: 1 } : {}, kind === 'db' ? `${b.id}${encrypted ? '-encrypted' : ''}.zip` : `${b.id}.files.tar.gz`, (bytes) => setDl((d) => (k in d ? { ...d, [k]: bytes } : d)));
-      if (r === 'saved') toast(L('تم حفظ الملف', 'File saved'));
-      else if (r === 'started') { toast(L('بدأ التنزيل: تابعه من قائمة تنزيلات المتصفح', 'Download started: follow it in your browser\'s downloads')); await new Promise((ok) => setTimeout(ok, 5000)); }
+      const r = await downloadStream(`/admin/backups/${b.id}/${kind}`, { part }, fileName, (bytes) => setDl((d) => (k in d ? { ...d, [k]: bytes } : d)));
+      if (r === 'saved') { setSaved((x) => [...x, k]); toast(L('تم حفظ الملف', 'File saved')); }
+      else if (r === 'started') { toast(L('بدأ التنزيل: تابعه من قائمة تنزيلات المتصفح', 'Download started: follow it in your browser\'s downloads')); await new Promise((ok) => setTimeout(ok, 3000)); }
     } catch (e: any) { toast(e.message, 'err'); } finally { done(); }
   };
-  /** a download button: while its file is being downloaded it is disabled and shows "Downloading… 120 MB" */
-  const dlBtn = (b: Backup, kind: 'db' | 'files', encrypted: boolean, label: string) => {
-    const k = `${b.id}:${kind}:${encrypted ? 1 : 0}`;
-    const on = k in dl;
+  /** files / both: ask how many parts first; one part downloads at once, several are listed to download one by one */
+  const pick = async (b: Backup, kind: Kind) => {
+    if (kind === 'db') return get(b, kind);
+    setAsking(`${b.id}:${kind}`);
+    try {
+      const { parts } = await api<{ parts: number }>(`/admin/backups/${b.id}/plan`, { params: { kind }, cache: 'no-store' });
+      if (parts > 1) setSplit({ id: b.id, kind, parts });
+      else { setSplit(null); await get(b, kind); }
+    } catch (e: any) { toast(e.message, 'err'); } finally { setAsking(''); }
+  };
+  /** a download button: while busy it is disabled and shows the megabytes received */
+  const dlBtn = (b: Backup, kind: Kind, label: string, part = 1, parts = 1) => {
+    const k = `${b.id}:${kind}:${part}`;
+    const on = k in dl || (parts === 1 && asking === `${b.id}:${kind}`);
     return (
-      <Button size="sm" variant="outline" disabled={on} aria-busy={on} onClick={() => get(b, kind, encrypted)}>
-        {on ? <span className="inline-flex items-center gap-1.5"><Spinner />{L('جارٍ التنزيل…', 'Downloading…')}{dl[k] ? <span dir="ltr" className="text-[11px] text-gray-500">{kb(dl[k] as number)}</span> : null}</span> : label}
+      <Button key={k} size="sm" variant="outline" disabled={on} aria-busy={on} onClick={() => (parts > 1 ? get(b, kind, part, parts) : pick(b, kind))}>
+        {on ? <span className="inline-flex items-center gap-1.5"><Spinner />{L('جارٍ التنزيل…', 'Downloading…')}{dl[k] ? <span dir="ltr" className="text-[11px] text-gray-500">{kb(dl[k] as number)}</span> : null}</span> : `${saved.includes(k) ? '✓ ' : ''}${label}`}
       </Button>
     );
   };
@@ -638,6 +654,16 @@ export function BackupsAdmin() {
         </div>
       )}
       {can('backups.create') && <Button disabled={busy || st.running} onClick={create}>{busy ? L('جارٍ النسخ…', 'Backing up…') : L('إنشاء نسخة احتياطية الآن', 'Back up now')}</Button>}
+      {split && (() => {
+        const b = data.data.find((x) => x.id === split.id);
+        return b ? (
+          <div className="rounded-2xl bg-primary/5 p-4 ring-1 ring-primary/20">
+            <p className="mb-1 text-sm font-bold text-secondary">{split.kind === 'all' ? L('الاثنان معاً', 'Both') : L('الملفات فقط', 'Files only')} — <span dir="ltr">{b.id}</span></p>
+            <p className="mb-3 text-xs leading-6 text-gray-600">{L('نزّل كل الأجزاء ثم فك ضغطها في المجلد نفسه. إذا انقطع جزء، أعد تنزيله وحده.', 'Download every part, then extract them all into the same folder. If a part is cut off, download only that part again.')}</p>
+            <div className="flex flex-wrap gap-1.5">{Array.from({ length: split.parts }, (_, n) => dlBtn(b, split.kind, `${L('الجزء', 'Part')} ${n + 1}/${split.parts}`, n + 1, split.parts))}</div>
+          </div>
+        ) : null;
+      })()}
       <div className="overflow-x-auto rounded-2xl ring-1 ring-line">
         <table className="w-full min-w-[46rem] text-sm">
           <thead className="bg-canvas text-xs text-gray-600"><tr><th className="p-3 text-start">{L('النسخة', 'Backup')}</th><th className="p-3 text-start">{L('التاريخ', 'Date')}</th><th className="p-3 text-start">{L('المحتوى', 'Content')}</th><th className="p-3 text-start">{L('الحجم', 'Size')}</th><th className="p-3" /></tr></thead>
@@ -654,9 +680,11 @@ export function BackupsAdmin() {
                   return <><span className="block text-sm font-bold text-secondary" dir="ltr">{kb((b.dbBytes ?? 0) + files)}</span><span className="block text-gray-500">{L('قاعدة البيانات', 'Database')} {kb(b.dbBytes ?? 0)}{files > 0 ? ` + ${L('الملفات', 'files')} ${kb(files)}` : ''}</span></>;
                 })() : '—'}</td>
                 <td className="p-3"><span className="flex flex-wrap justify-end gap-1">
-                  {b.ok && can('backups.download') && dlBtn(b, 'db', false, L('تنزيل', 'Download'))}
-                  {b.ok && st.encrypted && can('backups.download') && dlBtn(b, 'db', true, L('تنزيل مشفّر', 'Download encrypted'))}
-                  {b.ok && b.filesFile && can('backups.download') && <Button size="sm" variant="outline" onClick={() => get(b, 'files', false)}>{L('تنزيل الملفات', 'Download files')}</Button>}
+                  {b.ok && can('backups.download') && <>
+                    {dlBtn(b, 'db', L('قاعدة البيانات فقط', 'Database only'))}
+                    {dlBtn(b, 'files', L('الملفات فقط', 'Files only'))}
+                    {dlBtn(b, 'all', L('الاثنان معاً', 'Both'))}
+                  </>}
                   {can('backups.delete') && <Button size="sm" variant="danger" onClick={() => del(b)}>{L('حذف', 'Delete')}</Button>}
                 </span></td>
               </tr>

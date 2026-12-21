@@ -188,7 +188,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
     const categoryMatch = !categoryFilter || r.category === categoryFilter; // a part filter ("part:...") matches no plain row
     return textMatch && categoryMatch;
   };
-  const isOrderRow = (r: Row) => (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) || (r.category === 'promo' && r.key === 'visible'); // the banner's switch is in Sections & order, not in the Banner tab
+  const isOrderRow = (r: Row) => (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) || (r.category === 'promo' && r.key === 'visible') || (r.category === 'one_stop' && r.key === 'slider_visible'); // the banner's switch is in Sections & order, not in the Banner tab
   const mediaPartOk = (r: { category: string; key: string }) => !mediaPart || r.category !== 'media' || (mediaPart === 'kit') === r.key.startsWith('kit_');
   const womenPartOk = (r: { category: string; key: string }) => !womenPart || r.category !== 'women' || (womenPart === 'chair') === r.key.startsWith('chair_');
   const servicesPartOk = (r: { category: string; key: string }) => !servicesPart || r.category !== 'one_stop' || (servicesPart === 'slider') === r.key.startsWith('slider_');
@@ -333,7 +333,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
    * (the slider also shows one slide per active service, unless switched off here).
    */
   const sliderBlocks = (() => {
-    if (servicesPart !== 'slider') return [];
+    if (homeTab !== 'merchant') return [];
     const options: Row[] = [], intro: Row[] = [], slides = new Map<number, Row[]>();
     for (const r of visibleRows) {
       if (r.category !== 'one_stop') continue;
@@ -360,7 +360,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
         <>
         {filterBar}
         <div className="space-y-3">
-          {homeTab ? homeTabBlocks : servicesPart === 'slider' ? sliderBlocks : <>
+          {homeTab === 'merchant' ? sliderBlocks : homeTab ? homeTabBlocks : <>
             {partBlocks}
             {groups.flatMap((g) => g.cats).map((cat) => ({ ...cat, list: cat.list.filter((r) => visibleIds.has(r.id)) })).filter((cat) => cat.list.length > 0).map(catBlock)}
           </>}

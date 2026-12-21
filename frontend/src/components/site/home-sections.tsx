@@ -160,13 +160,13 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
   if (hasInfo) cols.push(
     <div key="medical" className="flex h-full flex-col">
       <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-      <div className="flex-1"><MedicalHomeCard /></div>
+      <div className="mt-auto h-[500px]"><MedicalHomeCard /></div>
     </div>,
   );
   if (hasMerchant) cols.push(
     <div key="merchant" className="flex h-full flex-col">
       <ColumnTitle title={t('os.title')} />
-      <div className="flex-1"><MerchantServicesSlider {...merchant!} /></div>
+      <div className="mt-auto h-[500px]"><MerchantServicesSlider {...merchant!} /></div>
     </div>,
   );
   const expoBelow = cols.length === 2 && showExpo;
@@ -175,7 +175,7 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
   return (
     <section id={`sec-${code}`} className="relative scroll-mt-20">
       <div className="relative mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <Reveal className={`grid items-stretch gap-8 ${cols.length > 1 ? 'lg:grid-cols-2' : ''}`}>{cols}</Reveal>
+        <Reveal className={`grid grid-cols-1 items-stretch gap-8 ${cols.length > 1 ? 'lg:grid-cols-2' : ''}`}>{cols}</Reveal>
         {expoBelow && <Reveal className="mt-8"><ExpoColumn /></Reveal>}
       </div>
     </section>

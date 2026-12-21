@@ -36,7 +36,7 @@ const homeTab = (id: HomeTabId, ar: string, en: string): HubTabMeta => ({ key: i
 
 export const HUBS: HubMeta[] = [
   { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، ترتيب الأقسام، الاختصارات وبانر DCC EXPO', hintEn: 'Hero slider, section order, shortcuts and DCC EXPO banner / slider', icon: '⌂', color: '#0f6b4a', nav: ['/'],
-    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الموقع', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), homeTab('banner', 'Expo', 'Expo'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
+    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الموقع', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), { ...homeTab('merchant', 'سلايدر مركز خدمة التجار', 'Merchant center slider'), settingsGroups: ['services'] }, homeTab('banner', 'Expo', 'Expo'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
   {
     key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & menu', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية', hintEn: 'Logo, colours, contact details, footer and main menu', icon: '✦', color: '#b8892b',
     tabs: [settings(['identity', 'other']), settings(['uploads'], 'حدود الرفع', 'Upload limits', 'uploads'), { key: 'footer', ar: 'التذييل', en: 'Footer', perms: ['footer.read'] }, { key: 'menu', ar: 'القائمة الرئيسية', en: 'Main menu', perms: ['nav.read'] }],
@@ -81,7 +81,6 @@ export const HUBS: HubMeta[] = [
     tabs: [
       { key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'hours', ar: 'أوقات الدوام', en: 'Opening hours', perms: ['settings.read'] }, { key: 'dates', ar: 'المواعيد', en: 'Appointments', perms: ['appointments.read'] },
       { key: 'dashboard', ar: 'لوحة المواعيد', en: 'Appointments dashboard', perms: ['appointments.dashboard'] }, { key: 'customers', ar: 'العملاء', en: 'Customers', perms: ['customers.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['services.read', 'forms.submissions.read'] }, { ...settings(['services']), servicesPart: 'general' },
-      { key: 'slider', ar: 'سلايدر الصفحة الرئيسية', en: 'Home slider', perms: S, settingsGroups: ['services'], servicesPart: 'slider' },
     ],
   },
   { key: 'forms', ar: 'النماذج', en: 'Forms', hintAr: 'بناء النماذج وتعديل حقولها (طلبات كل نموذج تظهر في إعدادات صفحته)', hintEn: 'Build forms and edit their inputs (the requests of each form are in the settings of its own page)', icon: '✎', color: '#0f766e', tabs: [{ key: 'builder', ar: 'النماذج', en: 'Forms', perms: ['forms.read'] }] },

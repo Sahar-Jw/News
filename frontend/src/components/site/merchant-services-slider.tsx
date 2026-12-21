@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, fileUrl, onSiteChange, readSnap, writeSnap } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { useSite } from './site-context';
-import { ProIcon, IconTile } from './pro-icon';
+import { ProIcon } from './pro-icon';
 import { PriceTag } from './service-ui';
 import { KIND_ICON, PublicService, amountUnit, amountValue, fmtAmount } from './services-shared';
 
@@ -68,20 +68,21 @@ export function useMerchantSlider(): MerchantSliderData | null {
   const sec = Number(s('one_stop', 'slider_interval_seconds'));
   return { services, intro, custom, autoplay: !off(s('one_stop', 'slider_autoplay')), seconds: Number.isFinite(sec) && sec >= 3 ? Math.min(sec, 60) : DEFAULT_SECONDS };
 }
-const chip = 'inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600';
-const btnMain = 'inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-bold text-white shadow-card transition hover:-translate-y-px hover:brightness-110';
-const btnGhost = 'inline-flex items-center gap-2 rounded-full border border-primary px-5 py-2 text-sm font-bold text-primary transition hover:bg-primary hover:text-white';
+const btnMain = 'inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white transition hover:brightness-110';
+const btnGhost = 'inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-white underline-offset-4 hover:underline';
+const chip = 'inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[11px] font-semibold text-white/90';
 
-/** the price levels of a service as small chips: grade name + amount */
-function TierChips({ tiers }: { tiers: PublicService['feeTiers'] }) {
+/** the price levels as a ledger: grade name, dotted leader, amount */
+function TierLedger({ tiers }: { tiers: PublicService['feeTiers'] }) {
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="rounded-xl bg-white px-3.5 py-1.5 text-secondary">
       {tiers.map((x, i) => {
         const n = amountValue(x.amount);
         return (
-          <li key={`${i}-${x.label}`} className="rounded-lg bg-primary/[0.07] px-2.5 py-1.5 ring-1 ring-primary/10">
-            <span className="block text-[10px] font-bold leading-4 text-primary">{x.label}</span>
-            {n === null ? <span className="text-xs font-extrabold text-secondary">{x.amount}</span> : <span className="text-sm font-extrabold tabular-nums text-secondary"><bdi dir="ltr">{fmtAmount(n)}</bdi><span className="ms-1 text-[10px] font-semibold text-gray-500">{amountUnit(x.amount)}</span></span>}
+          <li key={`${i}-${x.label}`} className="flex items-baseline gap-2 py-1">
+            <span className="text-xs font-bold">{x.label}</span>
+            <span className="min-w-4 flex-1 border-b-2 border-dotted border-primary/30" aria-hidden="true" />
+            {n === null ? <span className="text-xs font-extrabold">{x.amount}</span> : <span className="text-sm font-extrabold tabular-nums text-primary"><bdi dir="ltr">{fmtAmount(n)}</bdi><span className="ms-1 text-[10px] font-semibold text-gray-500">{amountUnit(x.amount)}</span></span>}
           </li>
         );
       })}
@@ -98,10 +99,8 @@ function SlideLink({ to, className, children }: { to: string; className: string;
 }
 
 /**
- * Home slider of the Merchant Service Center, shown next to the medical center. The introduction slide explains the center and opens its page;
- * then one slide per service (type, name, short description, price or price levels, documents) with a button to its details page, then the
- * extra slides the admin wrote. What shows, its texts and its speed are set in Settings -> Services & appointments -> Home slider.
- * Autoplays (paused on hover / focus, off for people who asked for less motion), arrows, dots and swipe.
+ * Home slider of the Merchant Service Center: a dark panel (unlike the white medical card beside it, same height and width) with a
+ * progress bar at the bottom. Settings: Settings -> Home page -> Merchant center slider; show / hide in Sections & order.
  */
 export function MerchantServicesSlider({ services: items, intro, custom, autoplay, seconds }: MerchantSliderData) {
   const { lang, t, href } = useI18n();
@@ -120,86 +119,68 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
   const cur = Math.min(i, count - 1);
   const go = (d: number) => setI((c) => (Math.min(c, count - 1) + d + count) % count);
 
-  // arrows are on fixed sides; in Arabic "next" is on the left (reading goes right to left)
-  const arrow = (side: 'left' | 'right') => {
-    const next = ar ? side === 'left' : side === 'right';
-    return (
-      <button type="button" onClick={() => go(next ? 1 : -1)} aria-label={next ? t('med.next') : t('med.prev')}
-        className={`absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/60 text-white ring-1 ring-accent/50 transition hover:bg-secondary/85 md:flex ${side === 'left' ? 'left-2' : 'right-2'}`}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={side === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} /></svg>
-      </button>
-    );
-  };
   const more = <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="rtl:rotate-180"><path d="M3 8h10" /><path d="m9 4 4 4-4 4" /></svg>;
 
   const slides: React.ReactNode[] = [];
 
-  // the introduction: what the center is (texts, button and picture come from Settings)
   if (intro) slides.push(
-    <div className="flex h-full flex-col justify-center">
-      <div className="flex items-center gap-4">
-        {intro.image
-          ? <img src={fileUrl(intro.image, 400)} alt="" loading="lazy" decoding="async" draggable={false} className="h-16 w-16 shrink-0 rounded-2xl bg-primary/5 object-contain p-1 ring-1 ring-line md:h-20 md:w-20" />
-          : <IconTile name="store" size={32} className="h-16 w-16 shrink-0 md:h-20 md:w-20" />}
-        <div className="min-w-0">
-          <span className="inline-block rounded-full bg-accent/20 px-3 py-0.5 text-[11px] font-bold text-secondary">{intro.badge}</span>
-          <h3 className="mt-1 text-xl font-extrabold leading-snug text-secondary md:text-2xl">{intro.title}</h3>
-        </div>
-      </div>
-      <p className="mt-4 whitespace-pre-line text-sm leading-7 text-gray-600">{intro.text}</p>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+    <div className="flex min-h-full flex-col">
+      {intro.image
+        ? <img src={fileUrl(intro.image, 400)} alt="" loading="lazy" decoding="async" draggable={false} className="h-20 w-20 rounded-xl bg-white object-contain p-1" />
+        : <span className="text-accent"><ProIcon name="store" size={44} /></span>}
+      <span className="mt-4 text-xs font-bold text-accent">{intro.badge}</span>
+      <h3 className="mt-1 text-2xl font-extrabold leading-snug md:text-3xl">{intro.title}</h3>
+      <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm leading-7 text-white/85">{intro.text}</p>
+      <ul className="mt-4 divide-y divide-white/15 border-y border-white/15">
         {([['file', 'ms.hl.docs'], ['card', 'ms.hl.fees'], ['clipboard', 'ms.hl.steps']] as const).map(([icon, key]) => (
-          <li key={key} className="flex items-center gap-2 rounded-xl bg-primary/[0.06] px-3 py-2.5 text-xs font-bold text-secondary ring-1 ring-primary/10"><span className="text-primary"><ProIcon name={icon} size={16} /></span>{t(key)}</li>
+          <li key={key} className="flex items-center gap-3 py-2 text-xs font-bold"><span className="text-accent"><ProIcon name={icon} size={16} /></span>{t(key)}</li>
         ))}
       </ul>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
         <Link href={href('/one-stop')} className={btnMain}>{intro.button}{more}</Link>
-        {items.length > 0 && <span className="text-xs font-semibold text-gray-500"><bdi dir="ltr" className="text-base font-extrabold text-primary">{items.length}</bdi> {t('ms.available')}</span>}
+        {items.length > 0 && <span className="text-xs font-semibold text-white/70"><bdi dir="ltr" className="text-base font-extrabold text-white">{items.length}</bdi> {t('ms.available')}</span>}
       </div>
     </div>,
   );
 
-  // the other slides: one service each
   items.forEach((x) => slides.push(
-    <div className="flex h-full flex-col">
-      <div className="flex items-start gap-4">
-        <IconTile name={KIND_ICON[x.kind] ?? 'pin2'} size={28} className="h-14 w-14 shrink-0 md:h-16 md:w-16" />
-        <div className="min-w-0">
-          <span className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">{t(`svc.kind.${x.kind}`)}</span>
-          <h3 className="mt-1 text-lg font-extrabold leading-snug text-secondary md:text-xl">{x.name}</h3>
-        </div>
-      </div>
-      {x.description && <p className="mt-3 line-clamp-3 text-sm leading-7 text-gray-600">{x.description}</p>}
+    <div className="flex min-h-full flex-col">
+      <span className="flex items-center gap-2 text-xs font-bold text-accent"><ProIcon name={KIND_ICON[x.kind] ?? 'pin2'} size={18} />{t(`svc.kind.${x.kind}`)}</span>
+      <h3 className="mt-2 text-xl font-extrabold leading-snug md:text-2xl">{x.name}</h3>
+      {x.description && <p className="mt-2 line-clamp-2 text-sm leading-7 text-white/80">{x.description}</p>}
       {(x.feeTiers.length > 0 || x.fee) && (
-        <div className="mt-4">
+        <div className="mt-3">
           {x.feeTiers.length > 0
-            ? <><div className="mb-1.5 text-[11px] font-bold text-gray-500">{t('svc.tiers')}</div><TierChips tiers={x.feeTiers} /></>
-            : <div className="rounded-xl bg-primary/[0.06] px-3.5 py-3 ring-1 ring-primary/10"><PriceTag s={x} /></div>}
+            ? <><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></>
+            : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>}
         </div>
       )}
       <ul className="mt-3 flex flex-wrap gap-1.5">
         {x.documents.length > 0 && <li className={chip}><ProIcon name="file" size={12} />{x.documents.length} {t(x.documents.length === 1 ? 'svc.docOne' : 'svc.docMany')}</li>}
         {x.duration && <li className={chip}><ProIcon name="clock" size={12} />{x.duration}</li>}
-        {x.notes.length > 0 && <li className={`${chip} !bg-amber-100 !text-amber-800`}><ProIcon name="alert" size={12} />{t('svc.hasNotes')}</li>}
+        {x.notes.length > 0 && <li className={`${chip} !bg-amber-100 !text-amber-900`}><ProIcon name="alert" size={12} />{t('svc.hasNotes')}</li>}
       </ul>
-      <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+      <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
         <Link href={href(`/services/${x.id}`)} className={btnMain}>{t('ms.viewDetails')}{more}</Link>
         <Link href={href('/one-stop')} className={btnGhost}>{t('ms.allServices')}</Link>
       </div>
     </div>,
   ));
 
-  // the slides written by hand
   custom.forEach((x) => slides.push(
-    <div className="flex h-full flex-col justify-center">
-      <div className="flex items-start gap-4">
-        {x.image && <img src={fileUrl(x.image, 600)} alt={x.title} loading="lazy" decoding="async" draggable={false} className="h-20 w-28 shrink-0 rounded-xl bg-primary/5 object-contain ring-1 ring-line md:h-24 md:w-36" />}
-        <div className="min-w-0">{x.title && <h3 className="text-lg font-extrabold leading-snug text-secondary md:text-xl">{x.title}</h3>}</div>
-      </div>
-      {x.text && <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm leading-7 text-gray-600">{x.text}</p>}
-      {x.link && <div className="mt-5"><SlideLink to={x.link} className={btnMain}>{x.button || t('ms.viewDetails')}{more}</SlideLink></div>}
+    <div className="flex min-h-full flex-col">
+      {x.image && <img src={fileUrl(x.image, 600)} alt={x.title} loading="lazy" decoding="async" draggable={false} className="mb-4 h-44 w-full shrink-0 rounded-xl bg-white object-contain" />}
+      {x.title && <h3 className="text-xl font-extrabold leading-snug md:text-2xl">{x.title}</h3>}
+      {x.text && <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm leading-7 text-white/85">{x.text}</p>}
+      {x.link && <div className="mt-auto pt-4"><SlideLink to={x.link} className={btnMain}>{x.button || t('ms.viewDetails')}{more}</SlideLink></div>}
     </div>,
   ));
+
+  const step = (d: 1 | -1) => (
+    <button type="button" onClick={() => go(d)} aria-label={d === 1 ? t('med.next') : t('med.prev')} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/30 transition hover:bg-white/15">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="rtl:rotate-180"><path d={d === 1 ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6'} /></svg>
+    </button>
+  );
 
   return (
     <div
@@ -209,30 +190,25 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
         if (touch.current === null) return;
         const dx = e.changedTouches[0].clientX - touch.current;
         touch.current = null;
-        if (Math.abs(dx) > 40) go((dx < 0) !== ar ? 1 : -1); // swipe towards the reading direction = next
+        if (Math.abs(dx) > 40) go((dx < 0) !== ar ? 1 : -1);
       }}
-      aria-roledescription="carousel" aria-label={t('os.title')} className="flex h-full flex-col"
+      aria-roledescription="carousel" aria-label={t('os.title')} className="flex h-full flex-col overflow-hidden rounded-2xl bg-secondary text-white shadow-card"
     >
-      <div className="relative flex-1 overflow-hidden rounded-2xl bg-white p-5 shadow-card ring-1 ring-line md:px-12 md:py-6">
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-accent to-primary" aria-hidden="true" />
-        <span className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full bg-primary/[0.07]" aria-hidden="true" />
-        {/* every slide sits in the same grid cell, so the box keeps the height of the tallest one and nothing jumps */}
-        <div className="relative grid min-h-[260px]">
-          {slides.map((sl, k) => (
-            <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} role="group" aria-roledescription="slide" aria-label={`${k + 1} / ${count}`} className={`col-start-1 row-start-1 transition-opacity duration-500 ${k === cur ? 'opacity-100' : 'invisible opacity-0'}`}>{sl}</div>
-          ))}
-        </div>
-        {count > 1 && <>{arrow('left')}{arrow('right')}</>}
+      <div className="relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]">
+        {slides.map((sl, k) => (
+          <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} role="group" aria-roledescription="slide" aria-label={`${k + 1} / ${count}`} className={`col-start-1 row-start-1 min-h-0 overflow-y-auto p-5 [scrollbar-width:thin] md:p-6 ${k === cur ? 'opacity-100 transition-opacity duration-500' : 'invisible opacity-0'}`}>{sl}</div>
+        ))}
       </div>
       {count > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-1.5" role="tablist">
-          {count <= 10
-            ? slides.map((_, k) => (
-              <button key={k} type="button" role="tab" aria-selected={k === cur} aria-label={`${k + 1} / ${count}`} onClick={() => setI(k)} className="py-2">
-                <span className={`block h-2 rounded-full transition-all ${k === cur ? 'w-6 bg-accent' : 'w-2 bg-primary/30 hover:bg-primary/60'}`} />
-              </button>
-            ))
-            : <span className="py-1 text-xs font-bold text-gray-500" dir="ltr">{cur + 1} / {count}</span>}
+        <div className="flex items-center gap-3 border-t border-white/15 px-4 py-3">
+          {step(-1)}
+          <div className="flex flex-1 gap-1">
+            {slides.map((_, n) => (
+              <button key={n} type="button" aria-label={`${n + 1} / ${count}`} aria-current={n === cur} onClick={() => setI(n)} className="flex-1 py-2"><span className={`block h-1 rounded-full ${n === cur ? 'bg-accent' : 'bg-white/25'}`} /></button>
+            ))}
+          </div>
+          <span className="text-xs font-bold tabular-nums text-white/70" dir="ltr">{cur + 1}/{count}</span>
+          {step(1)}
         </div>
       )}
     </div>

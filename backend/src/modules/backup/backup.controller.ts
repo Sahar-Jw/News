@@ -21,18 +21,23 @@ export class BackupController {
     return this.service.run('manual', u);
   }
 
-  /** db = a ZIP with the restorable .sql and a "files" folder holding the uploaded files (?encrypted=1: password-protected ZIP; ?files=0: SQL only); files = the separate .tar.gz made at backup time (decrypted) */
+  /** how many ZIP parts a download has (the files are split so each download stays small enough to finish) */
+  @Get(':id/plan')
+  @Permissions('backups.download')
+  plan(@Param('id') id: string, @Query('kind') kind: string) {
+    return this.service.plan(id, kind);
+  }
+
+  /** db = the restorable .sql only; files = the uploaded files only; all = both (the .sql is in part 1) */
   @Get(':id/:kind')
   @Permissions('backups.download')
-  async download(@Param('id') id: string, @Param('kind') kind: string, @Query('encrypted') encrypted: string | undefined, @Query('files') withFiles: string | undefined, @Res() res: Response, @CurrentUser() u: AuthUser) {
-    const { name, stream } = kind === 'files'
-      ? await this.service.fileOf(id, 'files', u, true)
-      : await this.service.sqlZip(id, u, encrypted === '1' || encrypted === 'true', withFiles !== '0' && withFiles !== 'false');
-    res.setHeader('Content-Type', kind === 'files' ? 'application/gzip' : 'application/zip');
+  async download(@Param('id') id: string, @Param('kind') kind: string, @Query('part') part: string | undefined, @Res() res: Response, @CurrentUser() u: AuthUser) {
+    const { name, stream } = await this.service.zip(id, kind, Number(part) || 1, u);
+    res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
     res.setHeader('Cache-Control', 'private, no-store');
     stream.on('error', () => res.destroy());
-    res.on('close', () => stream.destroy()); // the browser gave up: stop reading (and let the work file go)
+    res.on('close', () => stream.destroy()); // the browser gave up: stop reading
     stream.pipe(res);
   }
 

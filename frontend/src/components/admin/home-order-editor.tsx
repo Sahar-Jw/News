@@ -18,6 +18,7 @@ const EXTRAS = [
   { code: 'breaking', after: '__top', category: 'sections_home', key: 'breaking_visible', ar: 'شريط الأخبار العاجلة (أعلى الصفحة)', en: 'Breaking news ticker (top of the page)' },
   { code: 'chairman', after: 'about', category: 'chairman', key: 'visible', ar: 'بطاقة كلمة رئيس الغرفة (بجانب شريط «عن الموقع»)', en: 'Chairman’s word card (next to the About slider)' },
   { code: 'aboutSlider', after: 'about', category: 'about', key: 'visible', ar: 'شريط «عن الموقع» (3/4 الصف)', en: 'About slider (3/4 of the row)' },
+  { code: 'merchant', after: 'medical', category: 'one_stop', key: 'slider_visible', ar: 'سلايدر مركز خدمة التجار (بجانب المركز الطبي)', en: 'Merchant Service Center slider (next to the medical center)' },
   { code: 'expo', after: 'medical', category: 'promo', key: 'visible', ar: 'بانر DCC EXPO', en: 'DCC EXPO banner' },
 ] as const;
 
