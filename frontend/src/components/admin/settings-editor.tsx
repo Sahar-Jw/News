@@ -193,7 +193,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
   const womenPartOk = (r: { category: string; key: string }) => !womenPart || r.category !== 'women' || (womenPart === 'chair') === r.key.startsWith('chair_');
   const servicesPartOk = (r: { category: string; key: string }) => !servicesPart || r.category !== 'one_stop' || (servicesPart === 'slider') === r.key.startsWith('slider_');
   const eligibleRows = (rows ?? []).filter((r) =>
-    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r) && servicesPartOk(r),
+    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && !(r.category === 'women' && r.key === 'membership') && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r) && servicesPartOk(r),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
   const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => (homeTab ? p.tab === homeTab : !only || only.includes(p.group))) : [];
@@ -217,7 +217,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
     for (const r of rows ?? []) {
       if (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) continue;
       if (isHeroButtonRow(r) || isOrderRow(r)) continue;
-      if (r.key === 'page_links' || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
+      if (r.key === 'page_links' || (r.category === 'women' && r.key === 'membership') || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
       if (homeTab && homeTabOf(r.category, r.key) !== homeTab) continue;

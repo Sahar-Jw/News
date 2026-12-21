@@ -106,7 +106,6 @@ function WomenChrome({ children }: { children: React.ReactNode }) {
   const addItems = [
     { slug: 'initiatives', add: 'initiative', label: ar ? '＋ مبادرة / مشروع' : '＋ Initiative / project' },
     { slug: 'activities', add: 'activity', label: ar ? '＋ نشاط / فعالية' : '＋ Activity / event' },
-    { slug: 'success', add: 'success', label: ar ? '＋ قصة نجاح' : '＋ Success story' },
   ];
   const logoutUser = async () => {
     await logout();

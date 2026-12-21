@@ -25,7 +25,7 @@ export const WOMEN_PAGE_CATALOG: WomenMenuPage[] = [
   { type: 'page', slug: 'organization', labelAr: 'الهيكلية التنظيمية', labelEn: 'Organizational structure', isActive: true, newTab: false },
   { type: 'page', slug: 'initiatives', labelAr: 'المبادرات والمشاريع', labelEn: 'Initiatives & projects', isActive: true, newTab: false },
   { type: 'page', slug: 'activities', labelAr: 'الأنشطة والفعاليات', labelEn: 'Activities & events', isActive: true, newTab: false },
-  { type: 'page', slug: 'success', labelAr: 'قصص النجاح', labelEn: 'Success stories', isActive: true, newTab: false },
+  { type: 'page', slug: 'membership', labelAr: 'الانتساب', labelEn: 'Membership', isActive: true, newTab: false },
   { type: 'page', slug: 'news', labelAr: 'الأخبار', labelEn: 'News', isActive: true, newTab: false },
   { type: 'page', slug: 'contact', labelAr: 'تواصل معنا', labelEn: 'Contact us', isActive: true, newTab: false },
   { type: 'page', slug: 'archive', labelAr: 'الأرشيف', labelEn: 'Archive', isActive: true, newTab: false },
@@ -33,7 +33,7 @@ export const WOMEN_PAGE_CATALOG: WomenMenuPage[] = [
 ];
 
 export const WOMEN_BUILT_IN_PAGES = new Set([
-  'home', 'about', 'organization', 'initiatives', 'activities', 'success',
+  'home', 'about', 'organization', 'initiatives', 'activities', 'membership',
   'news', 'archive', 'media', 'contact', 'chair-word',
 ]);
 
@@ -50,7 +50,7 @@ export const DEFAULT_WOMEN_MENU: WomenMenu = {
         page('organization', 'الهيكلية التنظيمية', 'Organizational structure'),
         page('initiatives', 'المبادرات والمشاريع', 'Initiatives & projects'),
         page('activities', 'الأنشطة والفعاليات', 'Activities & events'),
-        page('success', 'قصص النجاح', 'Success stories'),
+        page('membership', 'الانتساب', 'Membership'),
       ],
     },
     page('news', 'الأخبار', 'News'),
@@ -65,7 +65,7 @@ export const DEFAULT_WOMEN_MENU: WomenMenu = {
         page('organization', 'الهيكلية التنظيمية', 'Organizational structure'),
         page('initiatives', 'المبادرات والمشاريع', 'Initiatives & projects'),
         page('activities', 'الأنشطة والفعاليات', 'Activities & events'),
-        page('success', 'قصص النجاح', 'Success stories'),
+        page('membership', 'الانتساب', 'Membership'),
       ],
     },
     page('news', 'الأخبار', 'News'),
@@ -78,6 +78,8 @@ function readPage(value: unknown): WomenMenuPage | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const item = value as Record<string, unknown>;
   if (typeof item.slug !== 'string' || !/^[a-z0-9-]{1,60}$/.test(item.slug)) return null;
+  // menus saved before: «success stories» became the membership page (with its own name)
+  if (item.slug === 'success') return { ...WOMEN_PAGE_CATALOG.find((c) => c.slug === 'membership')!, isActive: item.isActive !== false };
   const knownPage = WOMEN_PAGE_CATALOG.find((candidate) => candidate.slug === item.slug);
   if (!knownPage) return null;
   return {
@@ -95,7 +97,7 @@ function fromLegacy(items: unknown, fallback: WomenMenuEntry[]): WomenMenuEntry[
     const old = item as Record<string, unknown>;
     if (typeof old.href !== 'string' || typeof old.labelAr !== 'string' || typeof old.labelEn !== 'string') return [];
     const path = old.href.split('#')[1] || old.href.split('?')[0].split('/').filter(Boolean).pop() || '';
-    const slug = path === 'overview' ? 'about' : path;
+    const slug = path === 'overview' ? 'about' : path === 'success' ? 'membership' : path;
     const knownPage = WOMEN_PAGE_CATALOG.find((candidate) => candidate.slug === slug);
     return knownPage ? [{
       ...knownPage,

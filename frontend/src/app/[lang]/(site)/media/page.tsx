@@ -9,6 +9,7 @@ import { fmtDate } from '@/lib/utils';
 import { Center, Spinner } from '@/components/ui/ui';
 import { useSite } from '@/components/site/site-context';
 import { AllNews } from '@/components/site/news-all';
+import { Card, NewsCard } from '@/components/site/cards';
 import { VideoNewsTab } from '@/components/site/video-news-tab';
 import { newsCategoryKeyOf } from '@/lib/news-categories';
 import dynamic from 'next/dynamic';
@@ -22,14 +23,20 @@ const PRESS_DRAFT: Draft = { kind: 'press', subtype: '', docNumber: '', titleAr:
 const TABS = ['news', 'video', 'press', 'kit'] as const;
 type Tab = (typeof TABS)[number];
 interface Paged<T> { data: T[]; meta: { totalPages: number } }
-interface Doc { id: number; title: string; summary: string; docDate: string | null; fileUrl: string | null }
+interface Doc { id: number; title: string; summary: string; docDate: string | null; fileUrl: string | null; images?: string[]; coverLayout?: 'wide' | 'normal' | null }
 
 interface GalleryCard { id: number; title: string; kind: 'photos' | 'video'; category: string | null; thumb: string | null; images: string[]; createdAt: string }
+
+/** a statement / occasion in the shape the news card draws */
+const asCard = (id: number, title: string, excerpt: string, images: string[], coverLayout: Doc['coverLayout']): Card => ({
+  id, title, excerpt, images, coverLayout, subject: null, mainCategory: '', subcategory: null, topics: [], rating: null, publishAt: null, viewCount: 0, language: '',
+});
 
 /** press materials and the Media Kit are documents of kind "press" / "mediakit" */
 function DocsTab({ kind, rev = 0 }: { kind: 'press' | 'mediakit'; rev?: number }) {
   const { lang, t, href } = useI18n();
   const [res, setRes] = useState<Paged<Doc> | null>(null);
+  const { can } = useAuth();
   useEffect(() => {
     setRes(null);
     api<Paged<Doc>>('/public/documents', { params: { lang, kind, limit: 50 } }).then(setRes).catch(() => setRes({ data: [], meta: { totalPages: 1 } }));
@@ -38,28 +45,26 @@ function DocsTab({ kind, rev = 0 }: { kind: 'press' | 'mediakit'; rev?: number }
   if (!res.data.length) return <Center>{t('md.empty')}</Center>;
   return (
     <>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {res.data.map((d) => (
-          <li key={d.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-5 shadow-card ring-1 ring-line">
-            <div className="min-w-0">
-              <Link href={href(`/documents/${d.id}`)} className="font-bold text-secondary hover:text-primary">{d.title}</Link>
-              {d.docDate && <p className="mt-0.5 text-xs text-gray-500">{fmtDate(lang, d.docDate)}</p>}
-              {d.summary && <p className="mt-1 line-clamp-2 text-sm leading-7 text-gray-600">{d.summary}</p>}
-            </div>
-            {d.fileUrl && <a href={downloadUrl(d.fileUrl, d.title)} download className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white transition hover:brightness-110">{t('doc.download')}</a>}
-          </li>
+          <NewsCard key={d.id} n={asCard(d.id, d.title, d.summary, d.images ?? [], d.coverLayout)} view={{
+            href: `/documents/${d.id}`, badge: t(`md.tab.${kind === 'press' ? 'press' : 'kit'}`), date: d.docDate,
+            editHref: can('documents.update') ? '/admin/settings?page=media&tab=press' : undefined,
+            action: d.fileUrl ? <a href={downloadUrl(d.fileUrl, d.title)} download className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110">{t('doc.download')}</a> : null,
+          }} />
         ))}
-      </ul>
+      </div>
     </>
   );
 }
 
-interface OccasionCard { id: number; title: string; date: string }
+interface OccasionCard { id: number; title: string; date: string; images: string[]; coverLayout?: 'wide' | 'normal' | null; location?: string; sector?: string }
 
 /** The «بيانات ومناسبات» tab: the official statements (documents of kind \"press\") and the latest occasions of the Chamber. */
 function StatementsAndOccasions({ rev = 0 }: { rev?: number }) {
   const { lang, t, href } = useI18n();
   const [occ, setOcc] = useState<OccasionCard[]>([]);
+  const { can } = useAuth();
   useEffect(() => {
     api<Paged<OccasionCard>>('/public/occasions', { params: { lang, scope: 'all', type: 'occasion', limit: 6 }, cache: 'no-store' }).then((r) => setOcc(r.data)).catch(() => setOcc([]));
   }, [lang, rev]);
@@ -75,14 +80,12 @@ function StatementsAndOccasions({ rev = 0 }: { rev?: number }) {
             <h2 className="border-s-4 border-accent ps-3 text-lg font-extrabold text-secondary">{t('md.pressOccasions')}</h2>
             <MoreLink href={href('/occasions')}>{t('md.allOccasions')}</MoreLink>
           </div>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {occ.map((o) => (
-              <li key={o.id} className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-line">
-                <Link href={href(`/occasions/${o.id}`)} className="font-bold text-secondary hover:text-primary">{o.title}</Link>
-                {o.date && <p className="mt-0.5 text-xs text-gray-500">{fmtDate(lang, o.date)}</p>}
-              </li>
+              <NewsCard key={o.id} n={asCard(o.id, o.title, [o.location, o.sector].filter(Boolean).join(' - '), o.images ?? [], o.coverLayout)}
+                view={{ href: `/occasions/${o.id}`, badge: t('md.pressOccasions'), date: o.date, editHref: can('occasions.update') ? '/admin/settings?page=occasions&tab=events' : undefined }} />
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </div>

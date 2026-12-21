@@ -574,7 +574,6 @@ export function WomenManageBar({ quickAdd = false, children }: { quickAdd?: bool
   const quick = [
     { slug: 'initiatives', add: 'initiative', label: tr('＋ مبادرة / مشروع', '＋ Initiative / project') },
     { slug: 'activities', add: 'activity', label: tr('＋ نشاط / فعالية', '＋ Activity / event') },
-    { slug: 'success', add: 'success', label: tr('＋ قصة نجاح', '＋ Success story') },
   ];
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card ring-1 ring-accent/40">

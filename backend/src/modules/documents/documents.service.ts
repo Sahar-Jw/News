@@ -1,3 +1,4 @@
+import { asCoverLayout, coverFirst, pickCover } from '../../common/utils/cover';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { uploadLimits } from '../../common/upload-limits';
 import { DOC_CODES, docCode, kindOfDocCode } from '../../common/content-categories';
@@ -43,7 +44,7 @@ export class DocumentsService {
   private view(r: Rec) {
     return {
       id: r.id, kind: kindOfDocCode(r.code) as DocumentKind, subtype: this.subtypeOf(r), docNumber: s(r.x.docNumber), titleAr: r.title, titleEn: s(r.x.titleEn), summaryAr: r.body ?? '', summaryEn: s(r.x.summaryEn),
-      issuerAr: s(r.x.issuerAr), issuerEn: s(r.x.issuerEn), docDate: (r.x.docDate ?? null) as string | null, file: (r.pdf ?? null) as string | null, fileUrl: r.pdf ? this.storage.url(r.pdf) : null, images: r.images ?? [], imageUrls: (r.images ?? []).map((p) => this.storage.url(p)), isActive: isActive(r),
+      issuerAr: s(r.x.issuerAr), issuerEn: s(r.x.issuerEn), docDate: (r.x.docDate ?? null) as string | null, file: (r.pdf ?? null) as string | null, fileUrl: r.pdf ? this.storage.url(r.pdf) : null, images: r.images ?? [], thumbnailLayout: asCoverLayout(r.x.thumbnailLayout), imageUrls: (r.images ?? []).map((p) => this.storage.url(p)), isActive: isActive(r),
       createdAt: r.createdAt, updatedAt: r.updatedAt,
     };
   }
@@ -89,10 +90,10 @@ export class DocumentsService {
       const images = await this.storage.saveImages(imageFiles, 'documents', ATTACHMENT_BOX);
       saved.push(...images);
       const r = await this.store.create(docCode(dto.kind), {
-        title: dto.titleAr.trim(), body: dto.summaryAr?.trim() || null, pdf, images,
+        title: dto.titleAr.trim(), body: dto.summaryAr?.trim() || null, pdf, images: coverFirst(images, pickCover(dto.thumbnail || null, [], images)),
         x: {
           subtype: this.subtypeInput(dto.kind, dto.subtype) ?? null, docNumber: dto.docNumber?.trim() || null, titleEn: dto.titleEn?.trim() || null, summaryEn: dto.summaryEn?.trim() || null,
-          issuerAr: dto.issuerAr?.trim() || null, issuerEn: dto.issuerEn?.trim() || null, docDate: dto.docDate ? dto.docDate.slice(0, 10) : null, isActive: dto.isActive ?? true,
+          issuerAr: dto.issuerAr?.trim() || null, issuerEn: dto.issuerEn?.trim() || null, docDate: dto.docDate ? dto.docDate.slice(0, 10) : null, isActive: dto.isActive ?? true, thumbnailLayout: asCoverLayout(dto.thumbnailLayout),
         },
       });
       await this.audit.log({ category: 'documents', action: 'create', description: `إضافة وثيقة: ${r.title}`, actorId: actor.id, entityType: 'documents', entityId: r.id });
@@ -123,12 +124,13 @@ export class DocumentsService {
       added.push(...(await this.storage.saveImages(imageFiles, 'documents', ATTACHMENT_BOX)));
       const r = await this.store.update(id, {
         code: dto.kind !== undefined ? docCode(dto.kind) : undefined, title: dto.titleAr?.trim(), body: dto.summaryAr === undefined ? undefined : dto.summaryAr?.trim() || null,
-        pdf: newPdf ?? (dropPdf ? null : undefined), images: [...keep, ...added],
+        pdf: newPdf ?? (dropPdf ? null : undefined), images: dto.thumbnail !== undefined ? coverFirst([...keep, ...added], pickCover(dto.thumbnail || null, keep, added)) : [...keep, ...added],
         x: {
           subtype: dto.kind !== undefined || dto.subtype !== undefined ? this.subtypeInput(dto.kind ?? kindOfDocCode(cur.code), dto.subtype === undefined ? s(cur.x.subtype) : dto.subtype) : undefined,
           docNumber: dto.docNumber === undefined ? undefined : dto.docNumber?.trim() || null, titleEn: dto.titleEn === undefined ? undefined : dto.titleEn?.trim() || null,
           summaryEn: dto.summaryEn === undefined ? undefined : dto.summaryEn?.trim() || null, issuerAr: dto.issuerAr === undefined ? undefined : dto.issuerAr?.trim() || null,
           issuerEn: dto.issuerEn === undefined ? undefined : dto.issuerEn?.trim() || null, docDate: dto.docDate === undefined ? undefined : dto.docDate ? dto.docDate.slice(0, 10) : null, isActive: dto.isActive,
+          thumbnailLayout: dto.thumbnailLayout === undefined ? undefined : asCoverLayout(dto.thumbnailLayout),
         },
       });
       await this.audit.log({ category: 'documents', action: 'update', description: `تعديل وثيقة: ${r!.title}`, actorId: actor.id, entityType: 'documents', entityId: id });
@@ -160,7 +162,7 @@ export class DocumentsService {
     const d = this.view(r);
     return {
       id: d.id, kind: d.kind, subtype: d.subtype, docNumber: d.docNumber, docDate: d.docDate, issuer: pick(d.issuerAr, d.issuerEn, en), title: pick(d.titleAr, d.titleEn, en),
-      summary: pick(d.summaryAr, d.summaryEn, en), fileUrl: d.fileUrl, cover: d.imageUrls[0] ?? null,
+      summary: pick(d.summaryAr, d.summaryEn, en), fileUrl: d.fileUrl, cover: d.imageUrls[0] ?? null, images: d.imageUrls, coverLayout: d.thumbnailLayout,
     };
   }
 

@@ -163,12 +163,15 @@ function shortExcerpt(text: string) {
  *  - normal (portrait, square ...): the picture on one side filling that whole side (top to bottom, edge to edge), the information on the other;
  *  - wide (landscape): the picture across the top over the card's full width, edge to edge (no side bands), at its own shape (a very little trimmed at top/bottom only when it is taller than 1.75:1).
  */
-export function NewsCard({ n }: { n: Card }) {
+/** lets other records (statements, occasions) use the news card: their own link, label and date; no views / share */
+export interface CardView { href: string; badge: string; date: string | null; editHref?: string; action?: React.ReactNode }
+
+export function NewsCard({ n, view }: { n: Card; view?: CardView }) {
   const { href, lang, t } = useI18n();
   const { can } = useAuth();
-  const link = href(`/news/${n.id}`);
+  const link = href(view ? view.href : `/news/${n.id}`);
   const section = (SECTIONS as readonly string[]).includes(n.mainCategory) ? n.mainCategory : '';
-  const mayEdit = can(newsPerm('update', section));
+  const mayEdit = view ? !!view.editHref : can(newsPerm('update', section));
   const meta = 'inline-flex items-center gap-1.5';
   const cover = useCardCover(asCoverLayout(n.coverLayout), n.images[0]);
   const wide = !!n.images[0] && cover.layout === 'wide';
@@ -189,11 +192,11 @@ export function NewsCard({ n }: { n: Card }) {
         </div>
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${wide ? 'gap-2 px-4 py-3.5 sm:px-5' : 'gap-2.5 p-4 sm:p-5'}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <Link prefetch={false} href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
+            {view ? <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white">{view.badge}</span> : <Link prefetch={false} href={href(`/media?category=${encodeURIComponent(n.mainCategory)}`)} className="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-primary">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" /><span className="truncate">{n.mainCategory}</span>
-            </Link>
+            </Link>}
             {n.subcategory && <Link prefetch={false} href={href(`/media?subcategory=${encodeURIComponent(n.subcategory)}`)} className="relative z-10 max-w-full truncate rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white">{n.subcategory}</Link>}
-            {mayEdit && <Link prefetch={false} href={href(`/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 ms-auto rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
+            {mayEdit && <Link prefetch={false} href={href(view?.editHref ?? `/admin/news/edit?id=${n.id}${section ? `&section=${section}` : ''}`)} className="relative z-10 ms-auto rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">{t('app.edit')}</Link>}
           </div>
           <h3 className={`${wide ? 'line-clamp-2' : 'line-clamp-3'} text-base font-extrabold leading-[1.7] text-secondary transition group-hover:text-primary md:text-lg`}><Link prefetch={false} href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
           {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
@@ -205,19 +208,19 @@ export function NewsCard({ n }: { n: Card }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs font-semibold text-gray-500">
           <span className={meta}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
-            {fmtDate(lang, n.publishAt)}
+            {fmtDate(lang, view ? view.date : n.publishAt)}
           </span>
-          <span className={meta}>
+          {!view && <span className={meta}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
             {fmtNum(lang, n.viewCount)} {t('site.views')}
-          </span>
+          </span>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-bold text-primary">
             {t('site.readMore')}
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"><path d="M3 8h10" /><path d="m9 4 4 4-4 4" /></svg>
           </span>
-          <div className="relative z-10 shrink-0"><ShareRow id={n.id} title={n.title} /></div>
+          <div className="relative z-10 shrink-0">{view ? view.action : <ShareRow id={n.id} title={n.title} />}</div>
         </div>
       </div>
     </article>

@@ -1,4 +1,5 @@
 'use client';
+import { WomenMembership } from './women-membership';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { fileUrl } from '@/lib/api';
@@ -204,7 +205,7 @@ export function WomenPages({ c, page, reload }: { c: CommitteeData; page: string
       {page === 'organization' && <Structure c={c} open={setDialog} />}
       {page === 'initiatives' && <Initiatives c={c} open={setDialog} />}
       {page === 'activities' && <Activities c={c} open={setDialog} />}
-      {page === 'success' && <Stories c={c} open={setDialog} />}
+      {(page === 'membership' || page === 'success') && <WomenMembership />}
       {page === 'news' && <NewsPage c={c} open={setDialog} />}
       {page === 'archive' && <ArchivePage c={c} open={setDialog} />}
       {page === 'contact' && <ContactPage />}
@@ -243,26 +244,24 @@ function Home({ c, open }: { c: CommitteeData; open: Open }) {
   const activities = [...c.meetings, ...(c.visits ?? []), ...(c.events ?? [])];
   const initiatives = c.initiatives.filter((a) => !isArchived(a)).sort(byDateDesc);
   const comingUp = activities.filter((a) => a.upcoming).sort((a, b) => (a.eventDate ?? '').localeCompare(b.eventDate ?? ''));
-  const stories = [...(c.successStories ?? [])].sort(byDateDesc);
   const { roles } = useMemberRoles();
   const leader = c.members.find((m) => m.role === roles.women[0]?.key); // the first position of the list (Settings -> Women Business Committee -> Positions)
   const stats = [
     { n: c.members.length, label: tr('عضوة', 'Members'), icon: '👥', slug: 'organization' },
     { n: c.initiatives.length, label: tr('مبادرة ومشروع', 'Initiatives'), icon: '🌱', slug: 'initiatives' },
     { n: activities.length, label: tr('نشاط وفعالية', 'Activities'), icon: '📅', slug: 'activities' },
-    { n: stories.length, label: tr('قصة نجاح', 'Success stories'), icon: '🏆', slug: 'success' },
   ];
   const cards = [
     { slug: 'about', icon: '💡', title: tr('عن اللجنة', 'About the committee'), text: tr('من نحن، رؤيتنا ورسالتنا وأهدافنا', 'Who we are, our vision, mission and goals') },
     { slug: 'organization', icon: '🏛', title: tr('الهيكلية التنظيمية', 'Organisational structure'), text: tr('الرئيسة وأمينة السر والعضوات ومهامهن', 'The chair, the secretary, the members and their tasks') },
     { slug: 'initiatives', icon: '🌱', title: tr('المبادرات والمشاريع', 'Initiatives & projects'), text: tr('ما تطلقه اللجنة: تفاصيله وأهدافه ونتائجه', 'What the committee launches: details, goals and results') },
     { slug: 'activities', icon: '📅', title: tr('الأنشطة والفعاليات', 'Activities & events'), text: tr('الاجتماعات والزيارات واللقاءات وورش العمل والمعارض', 'Meetings, visits, gatherings, workshops and exhibitions') },
-    { slug: 'success', icon: '🏆', title: tr('قصص النجاح', 'Success stories'), text: tr('تجارب سيدات الأعمال والمشاريع النسائية المميزة', 'Outstanding businesswomen and women-led projects') },
+    { slug: 'membership', icon: '🤝', title: tr('الانتساب', 'Membership'), text: tr('الشروط والوثائق والرسوم وطلب الانتساب', 'Conditions, documents, fees and the application') },
     { slug: 'news', icon: '📰', title: tr('الأخبار', 'News'), text: tr('آخر أخبار اللجنة وسيدات الأعمال', 'The latest from the committee and businesswomen') },
   ];
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {stats.map((x) => (
           <Link key={x.slug} href={href(womenPageHref(x.slug))} className="rounded-2xl bg-white p-4 text-center shadow-card ring-1 ring-line transition hover:ring-accent/60">
             <div className="mx-auto mb-1 grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true"><ProIcon name={iconFor(x.icon)} size={20} /></div>
@@ -295,9 +294,6 @@ function Home({ c, open }: { c: CommitteeData; open: Open }) {
       {comingUp.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('activities'))}>{tr('كل الأنشطة', 'All activities')}</MoreLink>}>{tr('الأنشطة القادمة', 'Coming up')}</Heading>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{comingUp.slice(0, 3).map((a) => <ActCard key={a.id} a={a} />)}</div></section>}
 
-      {stories.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('success'))}>{tr('كل القصص', 'All stories')}</MoreLink>}>{tr('قصص نجاح', 'Success stories')}</Heading>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{stories.slice(0, 3).map((a) => <ActCard key={a.id} a={a} showType={false} />)}</div></section>}
-
       {c.news.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('news'))}>{tr('كل الأخبار', 'All news')}</MoreLink>}>{tr('آخر الأخبار', 'Latest news')}</Heading><NewsGrid items={c.news} limit={3} /></section>}
 
       {leader && <Box className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-start"><div className="w-40 shrink-0"><PersonCard m={leader} /></div>
@@ -322,7 +318,6 @@ function ManageHome({ open }: { open: Open }) {
       <div className="flex flex-wrap gap-2">
         <ManageButton onClick={() => open({ type: 'activity', group: 'initiative' })}>＋ {tr('مبادرة / مشروع', 'Initiative / project')}</ManageButton>
         <ManageButton onClick={() => open({ type: 'activity', group: 'activity' })}>＋ {tr('نشاط / فعالية', 'Activity / event')}</ManageButton>
-        <ManageButton onClick={() => open({ type: 'activity', group: 'success' })}>＋ {tr('قصة نجاح', 'Success story')}</ManageButton>
         <ManageButton onClick={() => open({ type: 'member' })}>＋ {tr('عضوة', 'Member')}</ManageButton>
         <ManageButton tone="ghost" onClick={() => open({ type: 'texts', part: 'about' })}>✎ {tr('عن اللجنة', 'About')}</ManageButton>
         <ManageButton tone="ghost" onClick={() => open({ type: 'texts', part: 'structure' })}>✎ {tr('الهيكلية', 'Structure')}</ManageButton>
@@ -469,21 +464,6 @@ function Activities({ c, open }: { c: CommitteeData; open: Open }) {
   );
 }
 
-// ---------------------------------------------------------------- success stories
-function Stories({ c, open }: { c: CommitteeData; open: Open }) {
-  const tr = useTr();
-  useAutoAdd('success', () => open({ type: 'activity', group: 'success' }));
-  const items = [...(c.successStories ?? [])].sort(byDateDesc);
-  return (
-    <div className="space-y-6">
-      <PageTitle icon="🏆" title={tr('قصص النجاح', 'Success stories')} hint={tr('تجارب سيدات الأعمال والمشاريع النسائية المميزة', 'Outstanding businesswomen and women-led projects')} />
-      <div className="flex justify-end"><ManageButton onClick={() => open({ type: 'activity', group: 'success' })}>＋ {tr('إضافة قصة نجاح', 'Add a success story')}</ManageButton></div>
-      <ActGrid items={items} group="success" open={open} showType={false} />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- news (everything whose main category is the businesswomen one + the news linked to the committee)
 function NewsPage({ c, open }: { c: CommitteeData; open: Open }) {
   const tr = useTr();
   const { can } = useAuth();

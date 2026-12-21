@@ -20,6 +20,9 @@ export class CreateDocumentDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) issuerEn?: string | null;
   @blankToNull() @IsOptional() @IsDateString() docDate?: string | null;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
+  /** the cover: a kept picture's path or "new:<n>"; empty = the first picture */
+  @IsOptional() @IsString() @MaxLength(500) thumbnail?: string;
+  @IsOptional() @IsIn(['wide', 'normal', '']) thumbnailLayout?: string;
 }
 
 export class UpdateDocumentDto {
@@ -34,6 +37,9 @@ export class UpdateDocumentDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) issuerEn?: string | null;
   @blankToNull() @IsOptional() @IsDateString() docDate?: string | null;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
+  /** the cover: a kept picture's path or "new:<n>"; empty = the first picture */
+  @IsOptional() @IsString() @MaxLength(500) thumbnail?: string;
+  @IsOptional() @IsIn(['wide', 'normal', '']) thumbnailLayout?: string;
   /** edit: the saved pictures to keep (the others are removed) */
   @IsOptional() @Transform(parseStringList) @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(500, { each: true }) keepImages?: string[];
   /** edit: remove the current PDF */

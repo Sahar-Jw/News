@@ -5,10 +5,12 @@ import { api, fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Button, Field, Modal, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
-import { ImageSetField, appendImages, emptyImageSet, imageSetOf, imageTotal, type ImageSet } from '@/components/admin/image-set-field';
+import { CoverStylePanel } from '@/components/admin/cover-picker';
+import { CoverStyle, coverFormValue, useCoverChoice, useCoverStyleSeed } from '@/lib/cover';
+import { ImageSetField, appendImages, coverItems, emptyImageSet, imageSetOf, imageTotal, type ImageSet } from '@/components/admin/image-set-field';
 
-export interface DocRow { id: number; kind: string; subtype: string | null; docNumber: string; titleAr: string; titleEn: string; summaryAr: string; summaryEn: string; issuerAr: string; issuerEn: string; docDate: string | null; fileUrl: string | null; images?: string[]; imageUrls?: string[]; isActive: boolean }
-export interface Draft { id?: number; kind: string; subtype: string; docNumber: string; titleAr: string; titleEn: string; summaryAr: string; summaryEn: string; issuerAr: string; issuerEn: string; docDate: string; isActive: boolean; fileUrl: string | null; images: string[]; imageUrls: string[] }
+export interface DocRow { thumbnailLayout?: 'wide' | 'normal' | null; id: number; kind: string; subtype: string | null; docNumber: string; titleAr: string; titleEn: string; summaryAr: string; summaryEn: string; issuerAr: string; issuerEn: string; docDate: string | null; fileUrl: string | null; images?: string[]; imageUrls?: string[]; isActive: boolean }
+export interface Draft { thumbnailLayout?: 'wide' | 'normal' | null; id?: number; kind: string; subtype: string; docNumber: string; titleAr: string; titleEn: string; summaryAr: string; summaryEn: string; issuerAr: string; issuerEn: string; docDate: string; isActive: boolean; fileUrl: string | null; images: string[]; imageUrls: string[] }
 export const KINDS = ['circular', 'decision', 'law', 'guide', 'study', 'report', 'bulletin', 'form', 'historical', 'press', 'mediakit', 'library'];
 export const SUBTYPES: Record<string, string[]> = { decision: ['government', 'economic', 'members'], law: ['law', 'instruction', 'regulation'] };
 export const EMPTY_DRAFT: Draft = { kind: 'circular', subtype: '', docNumber: '', titleAr: '', titleEn: '', summaryAr: '', summaryEn: '', issuerAr: '', issuerEn: '', docDate: '', isActive: true, fileUrl: null, images: [], imageUrls: [] };
@@ -25,6 +27,10 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
   const [d, setD] = useState<Draft>(() => (draft.id || draft.docDate ? draft : { ...draft, docDate: todayLocal() }));
   const [pdf, setPdf] = useState<File | null>(null);
   const [imgs, setImgs] = useState<ImageSet>(() => imageSetOf(draft.images, draft.imageUrls));
+  const [cover, setCover] = useState<string | null>(null);
+  const [coverStyle, setCoverStyle] = useState<CoverStyle>('auto');
+  const cc = useCoverChoice(coverItems(imgs), cover, coverStyle);
+  useCoverStyleSeed(draft.thumbnailLayout, cc.detected, setCoverStyle);
   const [dropPdf, setDropPdf] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -46,6 +52,8 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
     if (pdf) fd.set('file', pdf);
     if (d.id && dropPdf && !pdf) fd.set('removePdf', 'true');
     appendImages(fd, imgs, !!d.id);
+    fd.append('thumbnail', cc.several ? coverFormValue(cc.coverKey, imgs.fresh.map((x) => x.url)) : '');
+    fd.append('thumbnailLayout', cc.layout ?? '');
     setBusy(true);
     try {
       await api(d.id ? `/admin/documents/${d.id}` : '/admin/documents', { method: d.id ? 'PATCH' : 'POST', form: fd });
@@ -91,6 +99,7 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
             </div>
             <Field label={t('doc.images')} hint={t('doc.imagesHint')}>
               <ImageSetField value={imgs} onChange={setImgs} />
+              <CoverStylePanel items={coverItems(imgs)} coverKey={cc.coverKey} onCover={setCover} style={coverStyle} onStyle={setCoverStyle} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />
             </Field>
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => onClose()}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
@@ -99,4 +108,4 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
   );
 }
 
-export const toDraft = (r: DocRow): Draft => ({ id: r.id, kind: r.kind, subtype: r.subtype ?? '', docNumber: r.docNumber, titleAr: r.titleAr, titleEn: r.titleEn, summaryAr: r.summaryAr, summaryEn: r.summaryEn, issuerAr: r.issuerAr, issuerEn: r.issuerEn, docDate: r.docDate ?? '', isActive: r.isActive, fileUrl: r.fileUrl, images: r.images ?? [], imageUrls: r.imageUrls ?? [] });
+export const toDraft = (r: DocRow): Draft => ({ thumbnailLayout: r.thumbnailLayout, id: r.id, kind: r.kind, subtype: r.subtype ?? '', docNumber: r.docNumber, titleAr: r.titleAr, titleEn: r.titleEn, summaryAr: r.summaryAr, summaryEn: r.summaryEn, issuerAr: r.issuerAr, issuerEn: r.issuerEn, docDate: r.docDate ?? '', isActive: r.isActive, fileUrl: r.fileUrl, images: r.images ?? [], imageUrls: r.imageUrls ?? [] });
