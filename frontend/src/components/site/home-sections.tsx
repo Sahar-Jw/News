@@ -126,7 +126,7 @@ function ExpoColumn() {
   const link = String(s('promo', 'link') ?? '').trim(), image = img('promo', 'image');
   const from = String(s('expo', 'primary_color') ?? '') || '#4b1d7a', accent = String(s('expo', 'accent_color') ?? '') || '#c9a227';
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col">
       <ColumnTitle title={t('home.promoHeading')} />
       <div className="relative flex min-h-[200px] flex-1 flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${from}d9)` }}>
         {image && <img src={fileUrl(image, 480)} srcSet={fileSrcSet(image, [320, 480, 640])} sizes="(max-width: 1024px) 100vw, 50vw" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
@@ -141,42 +141,36 @@ function ExpoColumn() {
 }
 
 /**
- * Home row "medical center + Merchant Service Center": the medical center's card next to the slider of the Merchant Service Center
- * (an introduction slide, then one slide per service). It is the home section `medical` (order / visibility / title in Settings -> Home page).
- * The DCC EXPO banner takes its own full-width line under the two when both are there; with only one of them, the EXPO banner sits beside it
- * as before, and without any medical data or services it simply takes the whole row.
+ * Home section `medical` (order / visibility / title in Settings -> Home page): the medical center's card, the Merchant Service Center
+ * slider and the DCC EXPO banner, each on its own full-width row and each as tall as its content.
  */
 export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
   const { t } = useI18n();
   const { loc, s } = useSite();
   const { hasInfo } = useMedicalInfo();
   const merchant = useMerchantSlider(); // null = switched off in Settings, still loading, or nothing to show
-  const hasMerchant = !!merchant;
-  // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on; otherwise the medical card takes the whole row
+  // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on
   const showExpo = !!loc('promo', 'title') && s('promo', 'visible') !== false;
-  if (!hasInfo && !showExpo && !hasMerchant) return null;
-
-  const cols: React.ReactNode[] = [];
-  if (hasInfo) cols.push(
-    <div key="medical" className="flex h-full flex-col">
-      <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-      <div className="mt-auto h-[500px]"><MedicalHomeCard /></div>
-    </div>,
-  );
-  if (hasMerchant) cols.push(
-    <div key="merchant" className="flex h-full flex-col">
-      <ColumnTitle title={t('os.title')} />
-      <div className="mt-auto h-[500px]"><MerchantServicesSlider {...merchant!} /></div>
-    </div>,
-  );
-  const expoBelow = cols.length === 2 && showExpo;
-  if (showExpo && !expoBelow) cols.push(<ExpoColumn key="expo" />);
+  if (!hasInfo && !showExpo && !merchant) return null;
 
   return (
     <section id={`sec-${code}`} className="relative scroll-mt-20">
       <div className="relative mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <Reveal className={`grid grid-cols-1 items-stretch gap-8 ${cols.length > 1 ? 'lg:grid-cols-2' : ''}`}>{cols}</Reveal>
-        {expoBelow && <Reveal className="mt-8"><ExpoColumn /></Reveal>}
+        <Reveal className="flex flex-col gap-10">
+          {hasInfo && (
+            <div key="medical">
+              <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
+              <MedicalHomeCard />
+            </div>
+          )}
+          {merchant && (
+            <div key="merchant">
+              <ColumnTitle title={t('os.title')} />
+              <MerchantServicesSlider {...merchant} />
+            </div>
+          )}
+          {showExpo && <ExpoColumn key="expo" />}
+        </Reveal>
       </div>
     </section>
   );

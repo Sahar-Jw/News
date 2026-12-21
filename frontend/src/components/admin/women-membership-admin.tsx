@@ -3,10 +3,66 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { Button, Center, Spinner, inputCls } from '@/components/ui/ui';
+import { Button, Center, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm';
 import { Item, SERVICE_FIELDS, WomenMembershipData, newId, readMembership } from '@/lib/women-membership';
+
+type ListKey = 'services' | 'faqs';
+type Row = { id: number; key: string; value: unknown };
+
+/** Reads the saved page again, applies one change and saves it, so a button on the page never overwrites newer edits with what the page loaded earlier. */
+export async function changeMembership(change: (d: WomenMembershipData) => WomenMembershipData, missing: string) {
+  const r = await api<{ data: Row[] }>('/admin/settings', { params: { category: 'women', limit: 'all' }, cache: 'no-store' });
+  const found = r.data.find((x) => x.key === 'membership');
+  if (!found) throw new Error(missing);
+  const next = change(readMembership(found.value));
+  await api(`/admin/settings/${found.id}`, { method: 'PATCH', body: { value: next } });
+  return next;
+}
+
+/** Add (no `item`) or edit one service / question, in a window over the page. */
+export function WomenItemDialog({ list, item, onClose, onSaved }: { list: ListKey; item?: Item; onClose: () => void; onSaved: (d: WomenMembershipData) => void }) {
+  const ar = useI18n().lang === 'ar';
+  const toast = useToast();
+  const [v, setV] = useState<Item>(() => item ?? { id: newId() });
+  const [busy, setBusy] = useState(false);
+  const fields = list === 'services' ? SERVICE_FIELDS : ([['q', 'السؤال', 'Question', 0], ['a', 'الجواب', 'Answer', 4]] as const);
+  const save = async () => {
+    const ok = list === 'services' ? v.nameAr?.trim() : v.qAr?.trim() && v.aAr?.trim();
+    if (!ok) return toast(ar ? 'أكمل الحقول العربية المطلوبة (اسم الخدمة، أو السؤال وجوابه)' : 'Fill in the required Arabic fields (service name, or question and answer)', 'err');
+    setBusy(true);
+    try {
+      const next = await changeMembership((d) => ({ ...d, [list]: d[list].some((x) => x.id === v.id) ? d[list].map((x) => (x.id === v.id ? v : x)) : [...d[list], v] }), ar ? 'نفّذ ملف SQL أولاً' : 'Run the SQL file first');
+      toast(ar ? 'تم الحفظ' : 'Saved');
+      onSaved(next);
+    } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+  const title = list === 'services' ? (item ? (ar ? 'تعديل الخدمة' : 'Edit service') : ar ? 'إضافة خدمة' : 'Add service') : item ? (ar ? 'تعديل السؤال' : 'Edit question') : ar ? 'إضافة سؤال' : 'Add question';
+  return (
+    <Modal open onClose={onClose} title={title} wide brand>
+      <div className="space-y-3">
+        {fields.map(([key, arLabel, enLabel, rows]) => (
+          <div key={key} className="grid gap-3 md:grid-cols-2">
+            {(['Ar', 'En'] as const).map((l) => {
+              const k = `${key}${l}`;
+              const props = { dir: l === 'Ar' ? 'rtl' : 'ltr', className: `${inputCls} mt-1 w-full`, value: v[k] ?? '', onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value }) };
+              return (
+                <label key={k} className="block text-xs font-semibold text-gray-600">{ar ? arLabel : enLabel} ({l === 'Ar' ? (ar ? 'عربي' : 'Arabic') : ar ? 'إنجليزي' : 'English'})
+                  {rows ? <textarea rows={rows} {...props} /> : <input {...props} />}
+                </label>
+              );
+            })}
+          </div>
+        ))}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="ghost" onClick={onClose}>{ar ? 'إلغاء' : 'Cancel'}</Button>
+          <Button type="button" disabled={busy} onClick={save}>{ar ? 'حفظ' : 'Save'}</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
 /** Edit the women's membership page: texts, open / closed, services and questions (add, edit, reorder, delete). Saving needs settings.update. */
 export function WomenMembershipAdmin({ onSaved }: { onSaved?: (d: WomenMembershipData) => void }) {

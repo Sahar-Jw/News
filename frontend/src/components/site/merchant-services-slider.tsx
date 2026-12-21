@@ -99,8 +99,8 @@ function SlideLink({ to, className, children }: { to: string; className: string;
 }
 
 /**
- * Home slider of the Merchant Service Center: a dark panel (unlike the white medical card beside it, same height and width) with a
- * progress bar at the bottom. Settings: Settings -> Home page -> Merchant center slider; show / hide in Sections & order.
+ * Home slider of the Merchant Service Center: a full-width dark panel with a progress bar at the bottom. All slides share one grid cell,
+ * so the panel is as tall as its longest slide: nothing is cut or scrolls, and the page does not jump when the slide changes. Settings: Settings -> Home page -> Merchant center slider; show / hide in Sections & order.
  */
 export function MerchantServicesSlider({ services: items, intro, custom, autoplay, seconds }: MerchantSliderData) {
   const { lang, t, href } = useI18n();
@@ -124,13 +124,13 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
   const slides: React.ReactNode[] = [];
 
   if (intro) slides.push(
-    <div className="flex min-h-full flex-col">
+    <div className="flex flex-1 flex-col">
       {intro.image
         ? <img src={fileUrl(intro.image, 400)} alt="" loading="lazy" decoding="async" draggable={false} className="h-20 w-20 rounded-xl bg-white object-contain p-1" />
         : <span className="text-accent"><ProIcon name="store" size={44} /></span>}
       <span className="mt-4 text-xs font-bold text-accent">{intro.badge}</span>
       <h3 className="mt-1 text-2xl font-extrabold leading-snug md:text-3xl">{intro.title}</h3>
-      <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm leading-7 text-white/85">{intro.text}</p>
+      <p className="mt-3 whitespace-pre-line text-sm leading-7 text-white/85">{intro.text}</p>
       <ul className="mt-4 divide-y divide-white/15 border-y border-white/15">
         {([['file', 'ms.hl.docs'], ['card', 'ms.hl.fees'], ['clipboard', 'ms.hl.steps']] as const).map(([icon, key]) => (
           <li key={key} className="flex items-center gap-3 py-2 text-xs font-bold"><span className="text-accent"><ProIcon name={icon} size={16} /></span>{t(key)}</li>
@@ -144,17 +144,11 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
   );
 
   items.forEach((x) => slides.push(
-    <div className="flex min-h-full flex-col">
+    <div className={`grid flex-1 gap-x-8 ${x.feeTiers.length > 0 || x.fee ? 'lg:grid-cols-2' : ''}`}>
+      <div className="flex flex-col">
       <span className="flex items-center gap-2 text-xs font-bold text-accent"><ProIcon name={KIND_ICON[x.kind] ?? 'pin2'} size={18} />{t(`svc.kind.${x.kind}`)}</span>
       <h3 className="mt-2 text-xl font-extrabold leading-snug md:text-2xl">{x.name}</h3>
-      {x.description && <p className="mt-2 line-clamp-2 text-sm leading-7 text-white/80">{x.description}</p>}
-      {(x.feeTiers.length > 0 || x.fee) && (
-        <div className="mt-3">
-          {x.feeTiers.length > 0
-            ? <><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></>
-            : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>}
-        </div>
-      )}
+      {x.description && <p className="mt-2 text-sm leading-7 text-white/80">{x.description}</p>}
       <ul className="mt-3 flex flex-wrap gap-1.5">
         {x.documents.length > 0 && <li className={chip}><ProIcon name="file" size={12} />{x.documents.length} {t(x.documents.length === 1 ? 'svc.docOne' : 'svc.docMany')}</li>}
         {x.duration && <li className={chip}><ProIcon name="clock" size={12} />{x.duration}</li>}
@@ -164,14 +158,22 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
         <Link href={href(`/services/${x.id}`)} className={btnMain}>{t('ms.viewDetails')}{more}</Link>
         <Link href={href('/one-stop')} className={btnGhost}>{t('ms.allServices')}</Link>
       </div>
+      </div>
+      {(x.feeTiers.length > 0 || x.fee) && (
+        <div className="mt-3 lg:mt-0 lg:self-center">
+          {x.feeTiers.length > 0
+            ? <><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></>
+            : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>}
+        </div>
+      )}
     </div>,
   ));
 
   custom.forEach((x) => slides.push(
-    <div className="flex min-h-full flex-col">
+    <div className="flex flex-1 flex-col">
       {x.image && <img src={fileUrl(x.image, 600)} alt={x.title} loading="lazy" decoding="async" draggable={false} className="mb-4 h-44 w-full shrink-0 rounded-xl bg-white object-contain" />}
       {x.title && <h3 className="text-xl font-extrabold leading-snug md:text-2xl">{x.title}</h3>}
-      {x.text && <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm leading-7 text-white/85">{x.text}</p>}
+      {x.text && <p className="mt-3 whitespace-pre-line text-sm leading-7 text-white/85">{x.text}</p>}
       {x.link && <div className="mt-auto pt-4"><SlideLink to={x.link} className={btnMain}>{x.button || t('ms.viewDetails')}{more}</SlideLink></div>}
     </div>,
   ));
@@ -192,11 +194,11 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
         touch.current = null;
         if (Math.abs(dx) > 40) go((dx < 0) !== ar ? 1 : -1);
       }}
-      aria-roledescription="carousel" aria-label={t('os.title')} className="flex h-full flex-col overflow-hidden rounded-2xl bg-secondary text-white shadow-card"
+      aria-roledescription="carousel" aria-label={t('os.title')} className="flex flex-col overflow-hidden rounded-2xl bg-secondary text-white shadow-card"
     >
-      <div className="relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]">
+      <div className="relative grid">
         {slides.map((sl, k) => (
-          <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} role="group" aria-roledescription="slide" aria-label={`${k + 1} / ${count}`} className={`col-start-1 row-start-1 min-h-0 overflow-y-auto p-5 [scrollbar-width:thin] md:p-6 ${k === cur ? 'opacity-100 transition-opacity duration-500' : 'invisible opacity-0'}`}>{sl}</div>
+          <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} role="group" aria-roledescription="slide" aria-label={`${k + 1} / ${count}`} className={`col-start-1 row-start-1 flex min-w-0 flex-col p-5 md:p-6 ${k === cur ? 'opacity-100 transition-opacity duration-500' : 'invisible opacity-0'}`}>{sl}</div>
         ))}
       </div>
       {count > 1 && (

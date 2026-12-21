@@ -213,7 +213,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
   const women = c.kind === 'women';
   if (women && !WOMEN_BUILT_IN_PAGES.has(womenPage) && !customPage) return <WomenNotFound lang={lang} />;
 
-  const OWN = ['home', 'about', 'organization', 'initiatives', 'activities', 'success', 'news', 'archive', 'contact', 'chair-word'];
+  const OWN = ['home', 'about', 'organization', 'initiatives', 'activities', 'membership', 'success', 'news', 'archive', 'contact', 'chair-word'];
   if (women && OWN.includes(womenPage)) {
     return (
       <div className="women-theme">
