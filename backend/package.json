@@ -58,7 +58,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sanitize-html": "^2.13.0",
-    "typeorm": "^0.3.20"
+    "typeorm": "^1.1.4"
   },
   "optionalDependencies": {
     "sharp": "^0.35.5"
