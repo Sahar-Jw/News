@@ -34,7 +34,7 @@ function View() {
       <article className="rounded-3xl bg-white p-6 shadow-card ring-1 ring-line md:p-10">
         <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
           {m.photoUrl
-            ? <img src={fileUrl(m.photoUrl)} alt="" className="h-44 w-44 shrink-0 rounded-2xl object-cover ring-2 ring-accent/60" />
+            ? <img loading="lazy" decoding="async" src={fileUrl(m.photoUrl)} alt="" className="h-44 w-44 shrink-0 rounded-2xl object-cover ring-2 ring-accent/60" />
             : <span className="flex h-44 w-44 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-5xl text-primary" aria-hidden="true">👤</span>}
           <div className="text-center md:text-start">
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{roleOf('board', m.position)}</span>

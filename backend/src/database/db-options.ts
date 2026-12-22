@@ -26,7 +26,9 @@ export function buildDbOptions(env: Record<string, any>): DataSourceOptions {
     extra: {
       options: `-c timezone=UTC -c statement_timeout=${Number(env.DB_STATEMENT_TIMEOUT_MS ?? 20000)} -c idle_in_transaction_session_timeout=30000`,
       max: Number(env.DB_POOL_MAX ?? 20),
-      idleTimeoutMillis: 30_000,
+      // a connection that sat idle is closed and the next visitor then pays for opening a new one (slow on a remote database): keep them for 10 minutes and keep 2 ready
+      idleTimeoutMillis: Number(env.DB_IDLE_TIMEOUT_MS ?? 600_000),
+      min: Number(env.DB_POOL_MIN ?? 2),
       connectionTimeoutMillis: 10_000,
       keepAlive: true,
     },

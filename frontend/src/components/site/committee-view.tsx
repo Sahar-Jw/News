@@ -224,7 +224,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
             <header className={`relative overflow-hidden rounded-3xl bg-secondary text-white shadow-card ${chairWoman ? 'lg:col-span-3' : ''}`}>
               <div className="pointer-events-none absolute -top-28 end-[-5rem] h-80 w-80 rounded-full bg-accent/25 blur-3xl" aria-hidden="true" />
               <div className="relative grid items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
-                <img src={c.logoUrl ? fileUrl(c.logoUrl) : '/brand/women-committee-icon.svg'} alt={c.name} className="mx-auto h-40 w-auto max-w-[12rem] object-contain md:h-48" />
+                <img loading="lazy" decoding="async" src={c.logoUrl ? fileUrl(c.logoUrl) : '/brand/women-committee-icon.svg'} alt={c.name} className="mx-auto h-40 w-auto max-w-[12rem] object-contain md:h-48" />
                 <div className="min-w-0 text-center md:text-start">
                   <h1 className="text-2xl font-extrabold leading-snug md:text-4xl">{c.name}</h1>
                   <p className="mt-2 text-base font-semibold text-accent">{loc('women', 'tagline') || t('women.tagline')}</p>
@@ -251,7 +251,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
         <header id="about" className="relative mb-5 scroll-mt-24 overflow-hidden rounded-3xl bg-secondary text-white shadow-card">
           <div className="pointer-events-none absolute -top-28 end-[-5rem] h-80 w-80 rounded-full bg-accent/25 blur-3xl" aria-hidden="true" />
           <div className="relative grid items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
-            <img src={c.logoUrl ? fileUrl(c.logoUrl) : '/brand/women-committee-icon.svg'} alt={c.name} className="mx-auto h-40 w-auto max-w-[12rem] object-contain md:h-48" />
+            <img loading="lazy" decoding="async" src={c.logoUrl ? fileUrl(c.logoUrl) : '/brand/women-committee-icon.svg'} alt={c.name} className="mx-auto h-40 w-auto max-w-[12rem] object-contain md:h-48" />
             <div className="min-w-0 text-center md:text-start">
               <h1 className="text-2xl font-extrabold leading-snug md:text-4xl">{c.name}</h1>
               <p className="mt-2 text-base font-semibold text-accent">{loc('women', 'tagline') || t('women.tagline')}</p>
@@ -280,7 +280,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
           {c.summary && <p className="mt-3 leading-7 text-ink/90">{c.summary}</p>}
         </div>
         {c.logoUrl
-          ? <img src={fileUrl(c.logoUrl)} alt="" className="h-36 w-full shrink-0 rounded-2xl bg-canvas object-contain p-2 md:w-52" />
+          ? <img loading="lazy" decoding="async" src={fileUrl(c.logoUrl)} alt="" className="h-36 w-full shrink-0 rounded-2xl bg-canvas object-contain p-2 md:w-52" />
           : <span className="flex h-36 w-full shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-4xl text-primary md:w-52" aria-hidden="true">🏛</span>}
       </header>
       )}

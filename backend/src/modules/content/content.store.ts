@@ -5,6 +5,7 @@ import { In, Repository } from 'typeorm';
 import { CONTENT_CATEGORY_CODES } from '../../common/content-categories';
 import { Language, NewsStatus, Visibility } from '../../common/constants';
 import { News } from '../news/news.entity';
+import { clearTtlCaches, ttlCache } from '../../common/utils/ttl-cache';
 
 /**
  * One content record (FAQ, document, board member, course ...): a `news` row whose main category is the record's type.
@@ -33,7 +34,9 @@ export interface RecInput {
   x?: Record<string, any>;
 }
 
-const TTL = Number(process.env.CONTENT_CACHE_TTL_MS ?? 5000);
+// every successful write request empties this cache (clearTtlCaches in the public-cache middleware), so a long lifetime is safe and a list opens without a database round-trip
+const TTL = Number(process.env.CONTENT_CACHE_TTL_MS ?? 60_000);
+const cached = ttlCache<Rec[]>(TTL, 50);
 
 /**
  * Reads and writes the content records. A type holds tens to a few thousand small rows, so the services filter / sort / page them in
@@ -41,8 +44,6 @@ const TTL = Number(process.env.CONTENT_CACHE_TTL_MS ?? 5000);
  */
 @Injectable()
 export class ContentStore {
-  private cache = new Map<string, { at: number; rows: Rec[] }>();
-
   constructor(@InjectRepository(News) private readonly repo: Repository<News>) {}
 
   private toRec(n: News): Rec {
@@ -53,18 +54,14 @@ export class ContentStore {
   }
 
   invalidate() {
-    this.cache.clear();
+    clearTtlCaches();
   }
 
   /** All records of one or several types, oldest first (ids ascend). */
   async list(codes: string | string[]): Promise<Rec[]> {
     const arr = Array.isArray(codes) ? codes : [codes];
     const key = [...arr].sort().join('|');
-    const hit = this.cache.get(key);
-    if (hit && Date.now() - hit.at < TTL) return hit.rows;
-    const rows = (await this.repo.find({ where: { mainCategory: In(arr) }, order: { id: 'ASC' } })).map((n) => this.toRec(n));
-    this.cache.set(key, { at: Date.now(), rows });
-    return rows;
+    return cached(key, async () => (await this.repo.find({ where: { mainCategory: In(arr) }, order: { id: 'ASC' } })).map((n) => this.toRec(n)));
   }
 
   /** One record straight from the database (never cached); optionally only if it is of one of `codes`. */

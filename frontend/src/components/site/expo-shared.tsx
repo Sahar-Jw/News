@@ -127,7 +127,7 @@ export function SponsorTiers({ sponsors }: { sponsors: ExpoSponsor[] }) {
             <div className="mb-2 text-center text-xs font-extrabold tracking-wider text-accent">{t(`ex.tier.${tier}`)}</div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {list.map((s) => {
-                const inner = s.logoUrl ? <img src={s.logoUrl} alt={s.name} className="h-12 max-w-[9rem] object-contain" /> : <span className="font-bold text-secondary">{s.name}</span>;
+                const inner = s.logoUrl ? <img loading="lazy" decoding="async" src={s.logoUrl} alt={s.name} className="h-12 max-w-[9rem] object-contain" /> : <span className="font-bold text-secondary">{s.name}</span>;
                 return s.website ? <a key={s.id} href={s.website} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white px-5 py-3 shadow-card ring-1 ring-line transition hover:ring-accent">{inner}</a> : <span key={s.id} className="rounded-xl bg-white px-5 py-3 shadow-card ring-1 ring-line">{inner}</span>;
               })}
             </div>
@@ -148,7 +148,7 @@ export function FloorPlanMap({ image, exhibitors }: { image: string; exhibitors:
   return (
     <div>
       <div className="relative overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line">
-        <img src={image} alt={ar ? 'مخطط المعرض' : 'Floor plan'} className="block w-full" />
+        <img loading="lazy" decoding="async" src={image} alt={ar ? 'مخطط المعرض' : 'Floor plan'} className="block w-full" />
         {pins.map((e) => (
           <button key={e.id} type="button" onClick={() => setPicked(e.id === picked ? null : e.id)} aria-label={e.name} aria-pressed={e.id === picked}
             style={{ left: `${e.mapX}%`, top: `${e.mapY}%` }}
@@ -161,7 +161,7 @@ export function FloorPlanMap({ image, exhibitors }: { image: string; exhibitors:
         <div className="mt-3 min-h-16 rounded-2xl bg-white p-4 text-sm shadow-card ring-1 ring-line" aria-live="polite">
           {sel ? (
             <div className="flex items-center gap-3">
-              {sel.logoUrl ? <img src={sel.logoUrl} alt="" className="h-12 w-12 rounded-lg object-contain" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/10 text-lg font-extrabold text-primary">{sel.name.slice(0, 1)}</span>}
+              {sel.logoUrl ? <img loading="lazy" decoding="async" src={sel.logoUrl} alt="" className="h-12 w-12 rounded-lg object-contain" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/10 text-lg font-extrabold text-primary">{sel.name.slice(0, 1)}</span>}
               <div className="min-w-0 flex-1">
                 <div className="font-extrabold text-secondary">{sel.name}</div>
                 <div className="text-xs text-gray-600">{[sel.sector, sel.booth && `${ar ? 'الجناح' : 'Stand'} ${sel.booth}`].filter(Boolean).join(' · ')}</div>

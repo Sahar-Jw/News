@@ -91,7 +91,7 @@ export function FitImage({ src, alt = '', cover = false }: { src?: string | null
       </div>
     );
   }
-  if (cover) return <img src={fileUrl(src)} alt={alt} className="absolute inset-0 h-full w-full object-cover object-center" />;
+  if (cover) return <img loading="lazy" decoding="async" src={fileUrl(src)} alt={alt} className="absolute inset-0 h-full w-full object-cover object-center" />;
   return <img src={fileUrl(src, 960)} srcSet={fileSrcSet(src)} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" alt={alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />;
 }
 

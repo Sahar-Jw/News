@@ -13,6 +13,7 @@ import { User } from '../users/user.entity';
 @Index('idx_news_views', ['language', 'viewCount'])
 @Index('idx_news_featured', ['isFeatured', 'publishAt'])
 @Index('idx_news_public_order', ['language', 'publishAt', 'id'])
+@Index('idx_news_main_category_id', ['mainCategory', 'id'])
 @Index('idx_news_chamber_head', ['publishAt'], { where: '"mentions_chamber_head" = true' })
 export class News extends TimestampedEntity {
   @PrimaryGeneratedColumn({ type: 'bigint' })

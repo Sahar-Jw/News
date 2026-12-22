@@ -63,6 +63,7 @@ const READ_TTL_MS = 60_000;
 const readCache = new Map<string, { at: number; data: unknown }>();
 const readInflight = new Map<string, Promise<unknown>>();
 const MAX_CACHED_READS = 120;
+const ADMIN_CACHEABLE = /^\/admin\/(settings(\/(categories|shortcuts|hero-buttons))?|pages|board|nav|footer|member-roles)\/?$/;
 const SNAP_PREFIX = 'dcc_snap:';
 const SHARED_PUBLIC_PATHS = new Set([
   '/public/settings', '/public/categories', '/public/nav', '/public/footer',
@@ -358,8 +359,11 @@ async function withEditorImages(opts: ApiOpts): Promise<ApiOpts> {
 
 /** GET: public reads of an anonymous visitor go through the short memory cache above; everything else is asked every time. */
 function readPublic<T>(path: string, opts: ApiOpts): Promise<T> {
-  if (typeof window === 'undefined' || !path.startsWith('/public/') || opts.fresh) return request<T>(path, opts);
-  const canCache = !sessionHint.has() || SHARED_PUBLIC_PATHS.has(path);
+  // the dashboard's big, slow-changing lists (site settings and the like) are cached for a minute too: switching between its tabs must not ask the server again.
+  // Every save (any non-GET call) and every change announced by another tab empties this cache, so an edit is always visible straight away.
+  const adminRead = sessionHint.has() && ADMIN_CACHEABLE.test(path);
+  if (typeof window === 'undefined' || (!path.startsWith('/public/') && !adminRead) || opts.fresh) return request<T>(path, opts);
+  const canCache = adminRead || !sessionHint.has() || SHARED_PUBLIC_PATHS.has(path);
   const key = `${sessionHint.has() ? 'u' : 'a'}|${currentLang()}|${path}${qs(opts.params)}`;
   if (canCache) {
     const hit = readCache.get(key);

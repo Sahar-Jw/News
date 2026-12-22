@@ -18,6 +18,19 @@ async function bootstrap() {
   app.set('trust proxy', process.env.TRUST_PROXY === 'false' ? false : 1);
   app.disable('x-powered-by');
 
+  // slow requests are written to the log with their time (and the time spent in the guards before the handler ran), so a slow page can be traced to its call
+  const slowMs = Number(process.env.SLOW_REQUEST_MS ?? 1000);
+  if (slowMs > 0) {
+    app.use((req: any, res: any, next: any) => {
+      const t0 = process.hrtime.bigint();
+      res.on('finish', () => {
+        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+        if (ms >= slowMs && !req.path.startsWith('/api/files/')) new Logger('Slow').warn(`${req.method} ${req.originalUrl.slice(0, 160)} -> ${res.statusCode} in ${Math.round(ms)} ms`);
+      });
+      next();
+    });
+  }
+
   // files are loaded by the frontend from another origin
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   // gzip for JSON and text (images/PDF are already compressed and skipped by the default filter)

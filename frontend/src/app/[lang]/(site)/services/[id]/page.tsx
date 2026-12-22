@@ -50,7 +50,7 @@ function View() {
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{t(`svc.kind.${d.kind}`)}</span>
             <h1 className="mt-2 text-2xl font-extrabold leading-snug text-secondary md:text-3xl">{d.name}</h1>
           </div>
-          {d.imageUrl && <img src={fileUrl(d.imageUrl)} alt="" className="hidden h-16 w-16 rounded-xl bg-gray-100 object-contain sm:block" />}
+          {d.imageUrl && <img loading="lazy" decoding="async" src={fileUrl(d.imageUrl)} alt="" className="hidden h-16 w-16 rounded-xl bg-gray-100 object-contain sm:block" />}
         </div>
         {d.description && <p className="mt-4 whitespace-pre-line leading-8 text-gray-700">{d.description}</p>}
         {facts.length > 0 && (
