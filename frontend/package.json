@@ -15,7 +15,7 @@
     "ckeditor5": "^49.2.0",
     "libphonenumber-js": "^1.13.18",
     "next": "^16.4.6",
-    "pdfjs-dist": "^4.10.38",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
