@@ -13,97 +13,96 @@ import { User } from '../users/user.entity';
 @Index('idx_news_views', ['language', 'viewCount'])
 @Index('idx_news_featured', ['isFeatured', 'publishAt'])
 @Index('idx_news_public_order', ['language', 'publishAt', 'id'])
-@Index('idx_news_main_category_id', ['mainCategory', 'id'])
 @Index('idx_news_chamber_head', ['publishAt'], { where: '"mentions_chamber_head" = true' })
 export class News extends TimestampedEntity {
   @PrimaryGeneratedColumn({ type: 'bigint' })
-  id: number;
+  id!: number;
 
   @Column({ length: 500 })
-  title: string;
+  title!: string;
 
   @Column({ type: 'varchar', length: 500, nullable: true })
-  subject: string | null;
+  subject!: string | null;
 
   @Column({ name: 'main_category', length: 100 })
-  mainCategory: string;
+  mainCategory!: string;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
-  subcategory: string | null;
+  subcategory!: string | null;
 
   @Column({ type: 'jsonb', nullable: true })
-  topics: string[] | null;
+  topics!: string[] | null;
 
   @Column({ type: 'text', nullable: true })
-  body: string | null;
+  body!: string | null;
 
   /** Plain-text summary of `body`, kept in sync on every save so lists never have to load the (large) body. */
   @Column({ type: 'varchar', length: 400, nullable: true })
-  excerpt: string | null;
+  excerpt!: string | null;
 
   /** relative storage paths; the first one is the cover (thumbnail) every card and list shows */
   @Column({ type: 'jsonb', nullable: true })
-  images: string[] | null;
+  images!: string[] | null;
 
   /** Card style of the cover picture: 'wide' (landscape, shown whole across the card) or 'normal' (the usual card). Empty = not measured yet. */
   @Column({ name: 'thumbnail_layout', type: 'varchar', length: 10, nullable: true })
-  thumbnailLayout: 'wide' | 'normal' | null;
+  thumbnailLayout!: 'wide' | 'normal' | null;
 
   /** One optional PDF per record (relative storage path), shown on its own on the detail page. */
   @Column({ type: 'varchar', length: 500, nullable: true })
-  pdf: string | null;
+  pdf!: string | null;
 
   /** All PDFs of the record (relative storage paths, in display order); `pdf` always mirrors the first one. Empty = fall back to `pdf`. */
   @Column({ type: 'jsonb', nullable: true })
-  pdfs: string[] | null;
+  pdfs!: string[] | null;
 
   /** Optional YouTube video (canonical watch URL), embedded on the detail page of regular news. */
   @Column({ name: 'youtube_url', type: 'varchar', length: 255, nullable: true })
-  youtubeUrl: string | null;
+  youtubeUrl!: string | null;
 
   @Column({ type: 'smallint', nullable: true })
-  rating: number | null;
+  rating!: number | null;
 
   @Column({ name: 'is_featured', type: 'boolean', default: false })
-  isFeatured: boolean;
+  isFeatured!: boolean;
 
   /** Maintained automatically on every save: true when title/subject/body mention "رئيس الغرفة". Such news also shows in the home featured carousel. */
   @Column({ name: 'mentions_chamber_head', type: 'boolean', default: false })
-  mentionsChamberHead: boolean;
+  mentionsChamberHead!: boolean;
 
   /** Maintained automatically on every save: true when title/subject/body contain "كلمة رئيس الغرفة". Such news are listed behind the chairman's word card on the home page. */
   @Column({ name: 'mentions_chairman_word', type: 'boolean', default: false })
-  mentionsChairmanWord: boolean;
+  mentionsChairmanWord!: boolean;
 
   @Column({ name: 'publish_at', type: 'timestamptz', nullable: true })
-  publishAt: Date | null;
+  publishAt!: Date | null;
 
   /** Optional event finish date; required for OCCASION rows by a database constraint. */
   @Column({ name: 'finish_at', type: 'date', nullable: true })
-  finishAt: string | null;
+  finishAt!: string | null;
 
   @Column({ type: 'enum', enum: NewsStatus, default: NewsStatus.PUBLISHED })
-  status: NewsStatus;
+  status!: NewsStatus;
 
   @Column({ type: 'enum', enum: Language, default: Language.AR })
-  language: Language;
+  language!: Language;
 
   @Column({ type: 'enum', enum: Visibility, default: Visibility.PUBLIC })
-  visibility: Visibility;
+  visibility!: Visibility;
 
   /** content types only (FAQ, documents, board ...): their own fields, see common/content-categories.ts and modules/content */
   @Column({ type: 'jsonb', nullable: true })
-  extra: Record<string, any> | null;
+  extra!: Record<string, any> | null;
 
   @Column({ name: 'view_count', type: 'int', default: 0 })
-  viewCount: number;
+  viewCount!: number;
 
   @Column({ name: 'created_by', type: 'bigint', nullable: true })
-  createdById: number | null;
+  createdById!: number | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'created_by' })
-  createdBy: User | null;
+  createdBy!: User | null;
 
   @BeforeInsert()
   @BeforeUpdate()
