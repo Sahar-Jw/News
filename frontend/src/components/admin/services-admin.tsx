@@ -31,10 +31,10 @@ const draftOf = (v: ServiceValues): Draft => ({ ...EMPTY, ...(Object.fromEntries
  * The add / edit window of one service. Used by the Settings table and by the public One-Stop page (so a manager does not have
  * to leave the page). Give `id` to edit (loaded here); without it a new service is added. Errors show under each field.
  */
-export function ServiceDialog({ id, defaultKind, store, onClose, onSaved }: { store?: ServiceStore; id?: number; /** the type a NEW service starts with (e.g. "membership" when added from the Membership page) */ defaultKind?: string; onClose: () => void; onSaved: () => void }) {
+export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSaved }: { store?: ServiceStore; id?: number; /** the type a NEW service starts with (e.g. "membership" when added from the Membership page) */ defaultKind?: string; /** omit the kind selector when only one kind applies (e.g. Women Membership) */ hideKind?: boolean; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [draft, setDraft] = useState<Draft | null>(id ? null : store?.initial ? draftOf(store.initial) : { ...EMPTY, kind: defaultKind ?? EMPTY.kind });
+  const [draft, setDraft] = useState<Draft | null>(id ? null : store?.initial ? draftOf({ ...store.initial, kind: hideKind ? (defaultKind ?? 'membership') : store.initial.kind }) : { ...EMPTY, kind: defaultKind ?? EMPTY.kind });
   const editing = !!id || !!store?.initial;
   const [image, setImage] = useState<File | null>(null);
   const [formFile, setFormFile] = useState<File | null>(null);
@@ -73,7 +73,7 @@ export function ServiceDialog({ id, defaultKind, store, onClose, onSaved }: { st
     setErrors(err);
     if (Object.keys(err).length) return;
     const fd = new FormData();
-    fd.set('kind', draft.kind); fd.set('nameAr', draft.nameAr.trim()); fd.set('sortOrder', String(order)); fd.set('isActive', String(draft.isActive));
+    fd.set('kind', hideKind ? (defaultKind ?? 'membership') : draft.kind); fd.set('nameAr', draft.nameAr.trim()); fd.set('sortOrder', String(order)); fd.set('isActive', String(draft.isActive));
     for (const k of TEXT) fd.set(k, draft[k].trim());
     if (editing) fd.set('removeImage', String(draft.removeImage));
     if (image) fd.set('image', image);
@@ -107,10 +107,12 @@ export function ServiceDialog({ id, defaultKind, store, onClose, onSaved }: { st
       {!draft ? <div className="flex justify-center py-10"><Spinner /></div> : (
           <form onSubmit={save} noValidate className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
-              <Field label={t('svc.kind')}>
-                <select className={inputCls} value={draft.kind} onChange={(e) => up({ kind: e.target.value })}>{SERVICE_KINDS.map((k) => <option key={k} value={k}>{t(`svc.kind.${k}`)}</option>)}</select>
-              </Field>
-              <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
+              {!hideKind && (
+                <Field label={t('svc.kind')}>
+                  <select className={inputCls} value={draft.kind} onChange={(e) => up({ kind: e.target.value })}>{SERVICE_KINDS.map((k) => <option key={k} value={k}>{t(`svc.kind.${k}`)}</option>)}</select>
+                </Field>
+              )}
+              <label className={`flex items-center gap-2 self-end pb-2 text-sm ${hideKind ? 'md:col-span-2' : ''}`}><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
               <Field label={t('svc.nameAr')} error={errors.nameAr}><input maxLength={255} dir="rtl" aria-invalid={!!errors.nameAr} className={`${inputCls} ${errors.nameAr ? 'border-red-500' : ''}`} value={draft.nameAr} onChange={(e) => up({ nameAr: e.target.value })} /></Field>
               <Field label={t('svc.nameEn')} hint={t('faq.hint')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => up({ nameEn: e.target.value })} /></Field>
               {pair('svc.desc', 'descriptionAr', 'descriptionEn', { area: true, max: 5000 })}

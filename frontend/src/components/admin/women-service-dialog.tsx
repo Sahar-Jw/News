@@ -6,15 +6,15 @@ import { Item, WomenMembershipData, readMembership } from '@/lib/women-membershi
 
 // the form calls the price levels "feeTiers"; the women's services have always saved them as "fees"
 const toValues = ({ feesAr, feesEn, imagePath, formPath, isActive, ...x }: Item): ServiceValues => ({
-  ...x, kind: x.kind || 'membership', feeTiersAr: feesAr, feeTiersEn: feesEn, isActive: isActive !== 'false',
+  ...x, kind: 'membership', feeTiersAr: feesAr, feeTiersEn: feesEn, isActive: isActive !== 'false',
   imageUrl: imagePath ? `/api/files/${imagePath}` : null, formFileUrl: formPath ? `/api/files/${formPath}` : null,
 });
 
-/** Add (no `item`) or edit one service of the Women Business Committee: the same form as the Chamber's services. */
+/** Add (no `item`) or edit one service of the Women Business Committee: same form without the service-type picker since only membership exists here. */
 export function WomenServiceDialog({ item, onClose, onSaved }: { item?: Item; onClose: () => void; onSaved: (d: WomenMembershipData) => void }) {
   const ar = useI18n().lang === 'ar';
   return (
-    <ServiceDialog defaultKind="membership" onClose={onClose} onSaved={() => undefined}
+    <ServiceDialog defaultKind="membership" hideKind onClose={onClose} onSaved={() => undefined}
       store={{
         title: item ? (ar ? 'تعديل خدمة للسيدات' : 'Edit a service for women') : ar ? 'إضافة خدمة للسيدات' : 'Add a service for women',
         initial: item ? toValues(item) : undefined,

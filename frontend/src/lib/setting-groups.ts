@@ -3,6 +3,17 @@ export type GroupId = 'home' | 'identity' | 'expo' | 'women' | 'training' | 'inc
 
 export interface SettingGroup { id: GroupId; ar: string; en: string; hintAr: string; hintEn: string; icon: string; color: string; categories: string[] }
 
+export interface HubGroup { id: string; ar: string; en: string; keys: string[] }
+
+/** Balanced navigation groups for the Settings overview grid and sidebar. */
+export const HUB_GROUPS: HubGroup[] = [
+  { id: 'site', ar: 'الموقع والواجهة الرئيسية', en: 'Site & Home', keys: ['home', 'identity'] },
+  { id: 'centers', ar: 'الخدمات والمراكز واللجان', en: 'Services, Centers & Committees', keys: ['services', 'membership', 'training', 'incubator', 'get2trade', 'medical', 'expo', 'women'] },
+  { id: 'media', ar: 'الإعلام والفعاليات والوثائق', en: 'Media, Events & Archive', keys: ['media', 'gallery', 'occasions', 'agenda', 'documents', 'library'] },
+  { id: 'governance', ar: 'المجلس واللجان والصفحات', en: 'Board, Committees & Pages', keys: ['board', 'committees', 'about', 'faq', 'privacy', 'terms'] },
+  { id: 'system', ar: 'التواصل والنظام', en: 'Outreach & System', keys: ['subscribers', 'ads', 'forms', 'backups'] },
+];
+
 export const SETTING_GROUPS: SettingGroup[] = [
   { id: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، شريط «عن الموقع»، بطاقة كلمة رئيس الغرفة، ترتيب الأقسام، الاختصارات وبانر DCC EXPO', hintEn: 'Hero slider, About slider, chairman’s word card, section order, shortcuts and DCC EXPO banner ', icon: '⌂', color: '#0f6b4a', categories: ['hero', 'about', 'chairman', 'sections_home', 'shortcuts', 'promo'] },
   { id: 'identity', ar: 'الهوية والتواصل', en: 'Identity & contact', hintAr: 'الشعار، الألوان، بيانات التواصل، التذييل ووسائل التواصل', hintEn: 'Logo, colours, contact details, footer and social links', icon: '✦', color: '#b8892b', categories: ['branding', 'appearance', 'contact', 'mail', 'social', 'footer', 'labels'] },

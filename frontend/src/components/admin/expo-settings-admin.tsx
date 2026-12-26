@@ -62,14 +62,13 @@ const SECTIONS: Record<Section, { titleAr: string; titleEn: string; hintAr: stri
     ],
   },
   identity: {
-    titleAr: 'الهوية والمظهر', titleEn: 'Identity & theme', hintAr: 'اسم المعرض وشعاره وألوانه وموعده والتذييل: هوية مستقلة كموقع منفصل.', hintEn: 'Name, logo, colours, dates and footer: a separate site identity.',
+    titleAr: 'الهوية والمظهر', titleEn: 'Identity & theme', hintAr: 'اسم المعرض وشعاره وألوانه وموعده (نصوص التذييل ولونه في تبويب القائمة والتذييل).', hintEn: 'Name, logo, colours and dates (footer text and colour live under Navigation & footer).',
     fields: [
       p('name', 'text', 'اسم المعرض', 'Name'), p('tagline', 'text', 'الشعار النصي (العنوان الرئيسي)', 'Tagline (main headline)'),
       one('logo', 'file', 'شعار المعرض', 'Logo'), one('hero_image', 'file', 'صورة الواجهة', 'Hero image'),
       one('start_date', 'date', 'تاريخ البداية', 'Start date'), one('end_date', 'date', 'تاريخ النهاية', 'End date'), p('venue', 'text', 'مكان المعرض', 'Venue'),
       one('primary_color', 'color', 'اللون الأساسي', 'Primary colour'), one('accent_color', 'color', 'لون التمييز (الذهبي)', 'Accent colour'), one('header_color', 'color', 'لون شريط التنقل', 'Header colour'),
-      one('footer_color', 'color', 'لون التذييل', 'Footer colour'), one('background_color', 'color', 'لون خلفية الصفحة', 'Page background'), one('text_color', 'color', 'لون النص', 'Text colour'),
-      p('footer_text', 'area', 'ملخص عن المعرض (يظهر تحت الشعار في التذييل)', 'Summary (shown under the logo in the footer)'), p('rights', 'text', 'سطر الحقوق أسفل التذييل', 'Rights line'),
+      one('background_color', 'color', 'لون خلفية الصفحة', 'Page background'), one('text_color', 'color', 'لون النص', 'Text colour'),
     ],
   },
 };

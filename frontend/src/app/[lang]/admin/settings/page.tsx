@@ -1,16 +1,17 @@
 'use client';
+import Link from 'next/link';
 import { WomenHeroAdmin } from '@/components/admin/women-hero-admin';
 import { WomenStatisticsAdmin } from '@/components/admin/women-statistics-admin';
 import { WomenMembershipAdmin } from '@/components/admin/women-membership-admin';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { HUBS, hubUrl, normalizeNavUrl, resolveHub } from '@/lib/hubs-meta';
-import { Center, Spinner } from '@/components/ui/ui';
+import { HUB_GROUPS } from '@/lib/setting-groups';
+import { Center, Spinner, inputCls } from '@/components/ui/ui';
 import { RequirePerm } from '@/components/admin/guard';
 
 /**
@@ -20,7 +21,7 @@ import { RequirePerm } from '@/components/admin/guard';
 function ScreenLoading() {
   return <Center><Spinner className="h-8 w-8" /></Center>;
 }
-const SettingsEditor = dynamic(() => import('@/components/admin/settings-editor').then((m) => m.SettingsEditor), { ssr: false, loading: () => <ScreenLoading /> });
+const StructuredSettings = dynamic(() => import('@/components/admin/structured-settings').then((m) => m.StructuredSettings), { ssr: false, loading: () => <ScreenLoading /> });
 const AdsAdmin = dynamic(() => import('@/components/admin/ads-admin').then((m) => m.AdsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const AppointmentsAdmin = dynamic(() => import('@/components/admin/appointments-admin').then((m) => m.AppointmentsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const BoardAdmin = dynamic(() => import('@/components/admin/board-admin').then((m) => m.BoardAdmin), { ssr: false, loading: () => <ScreenLoading /> });
@@ -35,7 +36,6 @@ const PressAdmin = dynamic(() => import('@/components/admin/documents-admin').th
 const ExpoAdmin = dynamic(() => import('@/components/admin/expo-admin').then((m) => m.ExpoAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const ExpoSettingsAdmin = dynamic(() => import('@/components/admin/expo-settings-admin').then((m) => m.ExpoSettingsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const FaqsAdmin = dynamic(() => import('@/components/admin/faqs-admin').then((m) => m.FaqsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
-const StatisticsAdmin = dynamic(() => import('@/components/admin/statistics-admin').then((m) => m.StatisticsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const FooterAdmin = dynamic(() => import('@/components/admin/footer-admin').then((m) => m.FooterAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const GalleryAdmin = dynamic(() => import('@/components/admin/gallery-admin').then((m) => m.GalleryAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const G2tContent = dynamic(() => import('@/components/admin/get2trade-admin').then((m) => m.G2tContent), { ssr: false, loading: () => <ScreenLoading /> });
@@ -43,6 +43,7 @@ const G2tPackages = dynamic(() => import('@/components/admin/get2trade-admin').t
 const G2tSpaces = dynamic(() => import('@/components/admin/get2trade-admin').then((m) => m.G2tSpaces), { ssr: false, loading: () => <ScreenLoading /> });
 const IncubatorProjectsAdmin = dynamic(() => import('@/components/admin/incubator-projects-admin').then((m) => m.IncubatorProjectsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const MediaNewsAdmin = dynamic(() => import('@/components/admin/media-news-admin').then((m) => m.MediaNewsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const MedicalDoctorsEditor = dynamic(() => import('@/components/admin/medical-doctors-editor').then((m) => m.MedicalDoctorsEditor), { ssr: false, loading: () => <ScreenLoading /> });
 const VideoNewsAdmin = dynamic(() => import('@/components/admin/video-news-admin').then((m) => m.VideoNewsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const MembershipContent = dynamic(() => import('@/components/admin/membership-admin').then((m) => m.MembershipContent), { ssr: false, loading: () => <ScreenLoading /> });
 const NavAdmin = dynamic(() => import('@/components/admin/nav-admin').then((m) => m.NavAdmin), { ssr: false, loading: () => <ScreenLoading /> });
@@ -59,31 +60,40 @@ const WomenMenuAdmin = dynamic(() => import('@/components/admin/women-menu-admin
 
 /** what each tab shows: "<hub>.<tab>" (the data about hubs and tabs - names, permissions - lives in lib/hubs-meta.ts) */
 const SCREENS: Record<string, () => React.ReactNode> = {
-  'training.courses': () => <CoursesAdmin />, 'training.trainers': () => <TrainersAdmin />, 'training.trainees': () => <FormSubmissionsAdmin slugs={['course-registration']} />, 'training.trainerApps': () => <FormSubmissionsAdmin slugs={['trainer-application']} />,
+  'home.hero': () => <StructuredSettings tabKey="home.hero" />,
+  'home.about': () => <StructuredSettings tabKey="home.about" />,
+  'home.chairman': () => <StructuredSettings tabKey="home.chairman" />,
+  'home.shortcuts': () => <StructuredSettings tabKey="home.shortcuts" />,
+  'home.merchant': () => <StructuredSettings tabKey="home.merchant" />,
+  'home.banner': () => <StructuredSettings tabKey="home.banner" />,
+  'home.sections': () => <StructuredSettings tabKey="home.sections" />,
+  'identity.branding': () => <StructuredSettings tabKey="identity.branding" />,
+  'identity.contact': () => <StructuredSettings tabKey="identity.contact" />,
+  'identity.mail': () => <StructuredSettings tabKey="identity.mail" />,
+  'identity.uploads': () => <StructuredSettings tabKey="identity.uploads" />,
+  'identity.footer': () => <FooterAdmin />,
+  'identity.menu': () => <NavAdmin />,
+  'training.courses': () => <CoursesAdmin />, 'training.trainers': () => <TrainersAdmin />, 'training.trainees': () => <FormSubmissionsAdmin slugs={['course-registration']} />, 'training.trainerApps': () => <FormSubmissionsAdmin slugs={['trainer-application']} />, 'training.settings': () => <StructuredSettings tabKey="training.settings" />,
   'expo.exhibitors': () => <ExpoAdmin kind="exhibitor" />, 'expo.sponsors': () => <ExpoAdmin kind="sponsor" />, 'expo.sessions': () => <ExpoAdmin kind="session" />, 'expo.applications': () => <FormSubmissionsAdmin slugs={['expo-exhibitor', 'expo-visitor', 'expo-info']} />,
-  'home.statistics': () => <StatisticsAdmin />,
-  'expo.faqs': () => <FaqsAdmin scope="expo" />,
-  'expo.links': () => <WomenMenuAdmin site="expo" />,
+  'expo.faqs': () => <FaqsAdmin scope="expo" />, 'expo.links': () => <WomenMenuAdmin site="expo" />,
   'expo.about': () => <ExpoSettingsAdmin section="about" />, 'expo.sectors': () => <ExpoSettingsAdmin section="sectors" />, 'expo.info': () => <ExpoSettingsAdmin section="info" />,
   'expo.contact': () => <ExpoSettingsAdmin section="contact" />, 'expo.identity': () => <ExpoSettingsAdmin section="identity" />,
   'services.messages': () => <FormSubmissionsAdmin slugs={['contact-one-stop']} />, 'women.messages': () => <FormSubmissionsAdmin slugs={['contact-women']} />,
-  'women.hero': () => <WomenHeroAdmin />,
-  'women.statistics': () => <WomenStatisticsAdmin />,
-  'women.membership': () => <WomenMembershipAdmin />, 'women.applications': () => <FormSubmissionsAdmin slugs={['women-membership']} />,
+  'women.hero': () => <WomenHeroAdmin />, 'women.chair': () => <StructuredSettings tabKey="women.chair" />, 'women.statistics': () => <WomenStatisticsAdmin />, 'women.texts': () => <StructuredSettings tabKey="women.texts" />,
+  'women.membership': () => <WomenMembershipAdmin />, 'women.applications': () => <FormSubmissionsAdmin slugs={['women-membership']} />, 'women.settings': () => <StructuredSettings tabKey="women.settings" />, 'women.links': () => <WomenMenuAdmin />,
   'membership.services': () => <ServicesAdmin />, 'membership.applications': () => <FormSubmissionsAdmin slugs={['membership']} />, 'membership.content': () => <MembershipContent />,
-  'incubator.projects': () => <IncubatorProjectsAdmin />, 'incubator.applications': () => <FormSubmissionsAdmin slugs={['incubator-application']} />,
+  'medical.info': () => <StructuredSettings tabKey="medical.info" />, 'medical.doctors': () => <MedicalDoctorsEditor />,
+  'incubator.projects': () => <IncubatorProjectsAdmin />, 'incubator.applications': () => <FormSubmissionsAdmin slugs={['incubator-application']} />, 'incubator.settings': () => <StructuredSettings tabKey="incubator.settings" />,
   'get2trade.bookings': () => <FormSubmissionsAdmin slugs={['get2trade-booking', 'get2trade-inquiry']} />, 'get2trade.spaces': () => <G2tSpaces />, 'get2trade.packages': () => <G2tPackages />, 'get2trade.content': () => <G2tContent />,
-  'services.services': () => <ServicesAdmin />, 'services.hours': () => <ScheduleAdmin />, 'services.dates': () => <AppointmentsAdmin />, 'services.dashboard': () => <DatesDashboard />, 'services.customers': () => <CustomersAdmin />,
+  'services.services': () => <ServicesAdmin />, 'services.hours': () => <ScheduleAdmin />, 'services.dates': () => <AppointmentsAdmin />, 'services.dashboard': () => <DatesDashboard />, 'services.customers': () => <CustomersAdmin />, 'services.settings': () => <StructuredSettings tabKey="services.settings" />, 'services.statuses': () => <StructuredSettings tabKey="services.statuses" />,
   'documents.documents': () => <DocumentsAdmin />, 'library.library': () => <DocumentsAdmin kind="library" />, 'board.board': () => <BoardAdmin />, 'committees.committees': () => <CommitteesAdmin kind="sector" />,
-  'media.news': () => <MediaNewsAdmin />, 'media.press': () => <PressAdmin />, 'media.video': () => <VideoNewsAdmin />, 'gallery.gallery': () => <GalleryAdmin />,
-  'occasions.events': () => <OccasionsAdmin view="events" />, 'agenda.events': () => <OccasionsAdmin view="agenda" />,
+  'media.news': () => <MediaNewsAdmin />, 'media.press': () => <PressAdmin />, 'media.video': () => <VideoNewsAdmin />, 'media.kit': () => <StructuredSettings tabKey="media.kit" />,
+  'gallery.gallery': () => <GalleryAdmin />, 'occasions.events': () => <OccasionsAdmin view="events" />, 'agenda.events': () => <OccasionsAdmin view="agenda" />,
   'women.content': () => <CommitteesAdmin kind="women" />,
   'women.roles': () => <MemberRolesAdmin scope="women" />, 'board.positions': () => <MemberRolesAdmin scope="board" />, 'board.order': () => <BoardOrderAdmin />, 'committees.roles': () => <MemberRolesAdmin scope="committee" />,
-  'women.links': () => <WomenMenuAdmin />,
   'about.about': () => <PagesAdmin slug="about" />, 'privacy.privacy': () => <PagesAdmin slug="privacy" />, 'terms.terms': () => <PagesAdmin slug="terms" />, 'faq.faqs': () => <FaqsAdmin />,
   'subscribers.subscribers': () => <SubscribersAdmin />, 'ads.ads': () => <AdsAdmin />,
   'forms.builder': () => <FormsBuilderAdmin />, 'backups.backups': () => <BackupsAdmin />,
-  'identity.footer': () => <FooterAdmin />, 'identity.menu': () => <NavAdmin />,
 };
 
 /**
@@ -96,13 +106,15 @@ function Hub() {
   const router = useRouter();
   const sp = useSearchParams();
   const ar = lang === 'ar';
+  const [query, setQuery] = useState('');
 
   // an old link (?page=pages&tab=faqs ...) opens the entry that holds that tab now
   const rawPage = sp.get('page');
+  const rawTab = sp.get('tab') ?? undefined;
   useEffect(() => {
-    const r = rawPage ? resolveHub(rawPage, sp.get('tab') ?? undefined) : null;
+    const r = rawPage ? resolveHub(rawPage, rawTab) : null;
     if (r) { const q = new URLSearchParams(sp.toString()); q.set('page', r.hub); if (r.tab) q.set('tab', r.tab); router.replace(href(`/admin/settings?${q.toString()}`)); }
-  }, [rawPage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rawPage, rawTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // every entry is named like its page in the main menu (Arabic and English): rename the menu item and the entry follows
   const [menuNames, setMenuNames] = useState<Record<string, { ar?: string; en?: string }>>({});
@@ -133,56 +145,148 @@ function Hub() {
     if (full !== window.location.pathname + window.location.search) window.history.pushState(null, '', full);
   };
 
-  const content = () => {
-    if (!hub || !tab) return null;
-    if (tab.settingsGroups) return <SettingsEditor groups={tab.settingsGroups.length ? tab.settingsGroups : undefined} homeTab={tab.homeTab} mediaPart={tab.mediaPart} womenPart={tab.womenPart} servicesPart={tab.servicesPart} />;
-    return SCREENS[`${hub.key}.${tab.key}`]?.() ?? null;
+  const qNorm = query.trim().toLowerCase();
+  const matchesQuery = (h: (typeof hubs)[number]) => {
+    if (!qNorm) return true;
+    const hay = `${h.ar} ${h.en} ${h.hintAr} ${h.hintEn} ${h.tabs.map((x) => `${x.ar} ${x.en}`).join(' ')}`.toLowerCase();
+    return hay.includes(qNorm);
+  };
+  const matchingTabs = (h: (typeof hubs)[number]) =>
+    qNorm ? h.tabs.filter((x) => `${x.ar} ${x.en}`.toLowerCase().includes(qNorm)).slice(0, 4) : [];
+
+  const knownHubKeys = new Set(HUB_GROUPS.flatMap((g) => g.keys));
+  const groupedHubs = HUB_GROUPS.map((g) => ({
+    ...g,
+    items: g.keys.map((k) => hubs.find((h) => h.key === k)).filter((h): h is (typeof hubs)[number] => !!h && matchesQuery(h)),
+  })).filter((g) => g.items.length > 0);
+  const extraHubs = hubs.filter((h) => !knownHubKeys.has(h.key) && matchesQuery(h));
+
+  const renderCard = (h: (typeof hubs)[number]) => {
+    const hitTabs = matchingTabs(h);
+    return (
+      <div key={h.key} className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-primary">
+        <button type="button" onClick={() => { setQuery(''); go(hubUrl(h.key)); }} className="text-start">
+          <span className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ backgroundColor: `${h.color}22`, color: h.color }} aria-hidden="true">{h.icon}</span>
+            <span className="min-w-0">
+              <span className="block truncate font-bold text-secondary">{ar ? h.ar : h.en}</span>
+              <span className="block text-xs text-gray-500">{h.tabs.length} {ar ? 'تبويب' : h.tabs.length === 1 ? 'tab' : 'tabs'}</span>
+            </span>
+          </span>
+          <span className="mt-2 line-clamp-2 block text-xs leading-5 text-gray-600">{ar ? h.hintAr : h.hintEn}</span>
+        </button>
+        {hitTabs.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line/60 pt-2.5">
+            {hitTabs.map((x) => (
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => { setQuery(''); go(hubUrl(h.key, x.key)); }}
+                className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-secondary transition hover:bg-primary hover:text-white"
+              >
+                {ar ? x.ar : x.en}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
     <>
-      <h1 className="mb-1 text-2xl font-bold">{t('adm.settings')}</h1>
-      <p className="mb-5 text-sm text-gray-500">{ar ? 'لكل صفحة من صفحات الموقع إعداداتها الخاصة، باسمها نفسه في القائمة الرئيسية.' : 'Every page of the site has its own settings, named exactly like the page in the main menu.'}</p>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('adm.settings')}</h1>
+          <p className="mt-1 text-sm text-gray-500">{ar ? 'ابحث أو اختر الصفحة المطلوبة للوصول السريع لتبويباتها وإعداداتها.' : 'Search or pick any section below for quick access to its tabs and settings.'}</p>
+        </div>
+        {!hub && (
+          <div className="relative w-full sm:w-80">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={ar ? 'ابحث عن صفحة أو تبويب (مثل: التذييل، البريد)…' : 'Search settings or tabs (e.g. footer, mail)…'}
+              className={`${inputCls} py-2 text-xs`}
+            />
+          </div>
+        )}
+      </div>
 
       {!hub ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-          {hubs.map((h) => (
-            <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} className="rounded-2xl bg-white p-4 text-start shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-primary">
-              <span className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ backgroundColor: `${h.color}22`, color: h.color }} aria-hidden="true">{h.icon}</span>
-                <span className="min-w-0"><span className="block truncate font-bold text-secondary">{ar ? h.ar : h.en}</span><span className="block text-xs text-gray-500">{h.tabs.length} {ar ? 'تبويب' : h.tabs.length === 1 ? 'tab' : 'tabs'}</span></span>
-              </span>
-              <span className="mt-2 line-clamp-2 block text-xs leading-5 text-gray-600">{ar ? h.hintAr : h.hintEn}</span>
+        groupedHubs.length === 0 && extraHubs.length === 0 ? (
+          <div className="rounded-2xl bg-white p-8 text-center shadow-card ring-1 ring-line">
+            <p className="text-sm text-gray-500">{ar ? 'لا توجد إعدادات مطابقة لبحثك.' : 'No settings match your search.'}</p>
+            <button type="button" onClick={() => setQuery('')} className="mt-3 rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary/20">
+              {ar ? 'إعادة ضبط البحث' : 'Clear search'}
             </button>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div className="space-y-7">
+            {groupedHubs.map((g) => (
+              <section key={g.id}>
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-secondary">
+                  <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                  <span>{ar ? g.ar : g.en}</span>
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                  {g.items.map(renderCard)}
+                </div>
+              </section>
+            ))}
+            {extraHubs.length > 0 && (
+              <section>
+                <h2 className="mb-3 text-sm font-extrabold text-secondary">{ar ? 'أخرى' : 'Other'}</h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                  {extraHubs.map(renderCard)}
+                </div>
+              </section>
+            )}
+          </div>
+        )
       ) : (
         <>
-          {/* phones & tablets: one dropdown instead of a wall of 25 buttons */}
-          <label className="mb-4 block lg:hidden">
-            <span className="mb-1 block text-xs text-gray-500">{ar ? 'صفحة الإعدادات' : 'Settings page'}</span>
-            <select value={hub.key} onChange={(e) => go(hubUrl(e.target.value))} className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold text-secondary">
-              {hubs.map((h) => <option key={h.key} value={h.key}>{h.icon} {ar ? h.ar : h.en}</option>)}
-            </select>
-          </label>
-
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-            {/* desktop: grouped side menu instead of 3 wrapped rows of tabs */}
-            <nav aria-label={t('adm.settings')} className="hidden w-64 shrink-0 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line lg:sticky lg:top-24 lg:block">
-              {/* the card clips (rounded corners); only this inner box scrolls, so the scrollbar stays inside the card's border */}
-              <div className="space-y-4 p-3 [scrollbar-width:thin] lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
-              {[
-                { label: ar ? 'المحتوى والإعلام' : 'Content & Media', keys: ['media', 'gallery', 'occasions', 'agenda', 'documents', 'library', 'ads', 'subscribers'] },
-                { label: ar ? 'الصفحات والمراكز' : 'Pages & Centers', keys: ['home', 'board', 'committees', 'women', 'training', 'expo', 'incubator', 'get2trade', 'membership', 'services', 'medical', 'about', 'privacy', 'terms', 'faq'] },
-                { label: ar ? 'النظام' : 'System', keys: ['identity', 'forms', 'backups'] },
-              ].map((group) => {
-                const items = group.keys.map((k) => hubs.find((h) => h.key === k)).filter((h): h is (typeof hubs)[number] => !!h);
+          {/* phones & tablets: all-settings link + grouped dropdown */}
+          <div className="mb-4 flex items-center gap-2 lg:hidden">
+            <button type="button" onClick={() => go('/admin/settings')} className="shrink-0 rounded-xl border border-line bg-white px-3 py-2.5 text-xs font-bold text-secondary hover:border-primary">
+              {ar ? '← الكل' : '← All'}
+            </button>
+            <select aria-label={ar ? 'صفحة الإعدادات' : 'Settings page'} value={hub.key} onChange={(e) => go(hubUrl(e.target.value))} className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold text-secondary">
+              {HUB_GROUPS.map((g) => {
+                const items = g.keys.map((k) => hubs.find((h) => h.key === k)).filter((h): h is (typeof hubs)[number] => !!h);
                 if (!items.length) return null;
                 return (
-                  <div key={group.label}>
-                    <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">{group.label}</div>
+                  <optgroup key={g.id} label={ar ? g.ar : g.en}>
+                    {items.map((h) => <option key={h.key} value={h.key}>{h.icon} {ar ? h.ar : h.en}</option>)}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+            {/* desktop: grouped side menu with overview button & quick filter */}
+            <nav aria-label={t('adm.settings')} className="hidden w-64 shrink-0 overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line lg:sticky lg:top-24 lg:block">
+              <div className="border-b border-line p-2.5 space-y-2">
+                <button type="button" onClick={() => { setQuery(''); go('/admin/settings'); }}
+                  className="flex w-full items-center justify-between rounded-xl bg-gray-50 px-3 py-2 text-xs font-bold text-secondary transition hover:bg-primary/10 hover:text-primary">
+                  <span>{ar ? '← كل أقسام الإعدادات' : '← All settings'}</span>
+                </button>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={ar ? 'تصفية القائمة…' : 'Filter menu…'}
+                  className={`${inputCls} px-3 py-1.5 text-xs`}
+                />
+              </div>
+              {/* the card clips (rounded corners); only this inner box scrolls, so the scrollbar stays inside the card's border */}
+              <div className="space-y-4 p-3 [scrollbar-width:thin] lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:overscroll-contain">
+                {groupedHubs.map((g) => (
+                  <div key={g.id}>
+                    <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">{ar ? g.ar : g.en}</div>
                     <div className="space-y-0.5">
-                      {items.map((h) => (
+                      {g.items.map((h) => (
                         <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} aria-current={h.key === hub.key ? 'page' : undefined}
                           className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-xs font-semibold transition ${h.key === hub.key ? 'text-white shadow-sm' : 'text-gray-700 hover:bg-primary/5 hover:text-primary'}`}
                           style={h.key === hub.key ? { backgroundColor: h.color } : undefined}>
@@ -192,17 +296,12 @@ function Hub() {
                       ))}
                     </div>
                   </div>
-                );
-              })}
-              {(() => {
-                const known = new Set(['media', 'gallery', 'occasions', 'agenda', 'documents', 'library', 'ads', 'subscribers', 'home', 'board', 'committees', 'women', 'training', 'expo', 'incubator', 'get2trade', 'membership', 'services', 'medical', 'about', 'privacy', 'terms', 'faq', 'identity', 'forms', 'backups']);
-                const extra = hubs.filter((h) => !known.has(h.key));
-                if (!extra.length) return null;
-                return (
+                ))}
+                {extraHubs.length > 0 && (
                   <div>
                     <div className="mb-1.5 px-2.5 text-[11px] font-bold uppercase tracking-wide text-gray-400">{ar ? 'أخرى' : 'Other'}</div>
                     <div className="space-y-0.5">
-                      {extra.map((h) => (
+                      {extraHubs.map((h) => (
                         <button key={h.key} type="button" onClick={() => go(hubUrl(h.key))} aria-current={h.key === hub.key ? 'page' : undefined}
                           className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-xs font-semibold transition ${h.key === hub.key ? 'text-white shadow-sm' : 'text-gray-700 hover:bg-primary/5 hover:text-primary'}`}
                           style={h.key === hub.key ? { backgroundColor: h.color } : undefined}>
@@ -212,15 +311,29 @@ function Hub() {
                       ))}
                     </div>
                   </div>
-                );
-              })()}
+                )}
               </div>
             </nav>
 
             <section className="min-w-0 flex-1 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line md:p-6">
-              <header className="mb-4 flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ backgroundColor: `${hub.color}22`, color: hub.color }} aria-hidden="true">{hub.icon}</span>
-                <div className="min-w-0"><h2 className="text-xl font-extrabold text-secondary">{ar ? hub.ar : hub.en}</h2><p className="text-xs text-gray-500">{ar ? hub.hintAr : hub.hintEn}</p></div>
+              <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ backgroundColor: `${hub.color}22`, color: hub.color }} aria-hidden="true">{hub.icon}</span>
+                  <div className="min-w-0">
+                    <div className="mb-0.5 flex items-center gap-1.5 text-xs text-gray-400">
+                      <button type="button" onClick={() => go('/admin/settings')} className="hover:text-primary hover:underline">{t('adm.settings')}</button>
+                      <span aria-hidden="true">/</span>
+                      <span className="truncate text-gray-600">{ar ? hub.ar : hub.en}</span>
+                    </div>
+                    <h2 className="text-xl font-extrabold text-secondary">{ar ? hub.ar : hub.en}</h2>
+                    <p className="text-xs text-gray-500">{ar ? hub.hintAr : hub.hintEn}</p>
+                  </div>
+                </div>
+                {hub.nav?.[0] && (
+                  <Link href={href(hub.nav[0])} target="_blank" rel="noreferrer" className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-secondary transition hover:border-primary hover:text-primary">
+                    {ar ? 'معاينة الصفحة ↗' : 'View page ↗'}
+                  </Link>
+                )}
               </header>
 
               {hub.tabs.length > 1 && (() => {
@@ -257,7 +370,7 @@ function Hub() {
               })()}
 
               {/* each screen keeps its own permission check; its own title is hidden here because the tab already names it */}
-              {tab && <div><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}
+              {tab && <div><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{SCREENS[`${hub.key}.${tab.key}`]?.() ?? null}</div></RequirePerm></div>}
             </section>
           </div>
         </>

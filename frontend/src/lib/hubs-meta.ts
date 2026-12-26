@@ -37,25 +37,32 @@ const settings = (groups: GroupId[], ar = 'الإعدادات', en = 'Settings',
 const homeTab = (id: HomeTabId, ar: string, en: string): HubTabMeta => ({ key: id, ar, en, perms: S, settingsGroups: ['home'], homeTab: id });
 
 export const HUBS: HubMeta[] = [
-  { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، ترتيب الأقسام، الاختصارات وبانر DCC EXPO', hintEn: 'Hero slider, section order, shortcuts and DCC EXPO banner / slider', icon: '⌂', color: '#0f6b4a', nav: ['/'],
-    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الموقع', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), { ...homeTab('merchant', 'سلايدر مركز خدمة التجار', 'Merchant center slider'), settingsGroups: ['services'] }, homeTab('banner', 'Expo', 'Expo'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
+  { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، بطاقة الرئيس، السلايدرات، الاختصارات وبانر المعرض وترتيب الأقسام', hintEn: 'Hero slider, chairman card, sliders, quick links, Expo banner and section order', icon: '⌂', color: '#0f6b4a', nav: ['/'],
+    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الغرفة', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), { ...homeTab('merchant', 'سلايدر مركز خدمة التجار', 'Merchant center slider'), settingsGroups: ['services'] }, homeTab('banner', 'بانر المعرض', 'Expo banner'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
   {
-    key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & menu', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية', hintEn: 'Logo, colours, contact details, footer and main menu', icon: '✦', color: '#b8892b',
-    tabs: [settings(['identity', 'other']), settings(['uploads'], 'حدود الرفع', 'Upload limits', 'uploads'), { key: 'footer', ar: 'التذييل', en: 'Footer', perms: ['footer.read'] }, { key: 'menu', ar: 'القائمة الرئيسية', en: 'Main menu', perms: ['nav.read'] }],
+    key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & contact', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية والبريد وحدود الرفع', hintEn: 'Logo, colours, contact details, footer, main menu, e-mail and upload limits', icon: '✦', color: '#b8892b',
+    tabs: [
+      { key: 'branding', ar: 'الهوية والمظهر', en: 'Identity & theme', perms: S, settingsGroups: ['identity', 'other'] },
+      { key: 'contact', ar: 'التواصل والمنصات', en: 'Contact & social', perms: S },
+      { key: 'footer', ar: 'التذييل', en: 'Footer', perms: ['footer.read'] },
+      { key: 'menu', ar: 'القائمة الرئيسية', en: 'Main menu', perms: ['nav.read'] },
+      { key: 'mail', ar: 'البريد الإلكتروني', en: 'E-mail', perms: S },
+      { key: 'uploads', ar: 'حدود الرفع', en: 'Upload limits', perms: S, settingsGroups: ['uploads'] },
+    ],
   },
   {
     key: 'training', ar: 'مركز التدريب', en: 'Training center', hintAr: 'الدورات والمدربون والمتدربون وطلبات المدربين ونصوص الصفحة', hintEn: 'Courses, trainers, trainees, trainer applications and page texts', icon: '✎', color: '#2563eb', nav: ['/training'],
-    tabs: [{ key: 'courses', ar: 'الدورات', en: 'Courses', perms: ['courses.read'] }, { key: 'trainers', ar: 'المدربون', en: 'Trainers', perms: ['courses.read'] }, { key: 'trainees', ar: 'المتدربون', en: 'Trainees', perms: ['courses.read', 'forms.submissions.read'] }, { key: 'trainerApps', ar: 'طلبات المدربين', en: 'Trainer applications', perms: ['courses.read', 'forms.submissions.read'] }, settings(['training'])],
+    tabs: [{ key: 'courses', ar: 'الدورات', en: 'Courses', perms: ['courses.read'] }, { key: 'trainers', ar: 'المدربون', en: 'Trainers', perms: ['courses.read'] }, { key: 'trainees', ar: 'المتدربون', en: 'Trainees', perms: ['courses.read', 'forms.submissions.read'] }, { key: 'trainerApps', ar: 'طلبات المدربين', en: 'Trainer applications', perms: ['courses.read', 'forms.submissions.read'] }, settings(['training'], 'إعدادات الصفحة', 'Page settings')],
   },
   {
     key: 'expo', ar: 'DCC EXPO', en: 'DCC EXPO', hintAr: 'موقع المعرض المستقل: المحتوى والعارضون والبرنامج والطلبات والهوية والقائمة', hintEn: 'The separate EXPO site: content, exhibitors, programme, requests, identity and menus', icon: '◈', color: '#4b1d7a',
     tabs: [
-      { key: 'about', ar: 'التعريف بالمعرض', en: 'About', perms: S }, { key: 'sectors', ar: 'القطاعات', en: 'Sectors', perms: S },
-      { key: 'exhibitors', ar: 'العارضون', en: 'Exhibitors', perms: ['expo.read'] }, { key: 'sessions', ar: 'البرنامج', en: 'Programme', perms: ['expo.read'] },
-      { key: 'sponsors', ar: 'الرعاة والشركاء', en: 'Sponsors', perms: ['expo.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['expo.applications.read', 'forms.submissions.read'] },
-      { key: 'faqs', ar: 'الأسئلة الشائعة', en: 'FAQs', perms: ['faqs.read'] }, { key: 'info', ar: 'المعلومات والتسجيل', en: 'Info & registration', perms: S },
-      { key: 'contact', ar: 'التواصل والفريق', en: 'Contact & team', perms: S }, { key: 'identity', ar: 'الهوية والمظهر', en: 'Identity & theme', perms: S },
-      { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S },
+      ...[{ key: 'about', ar: 'التعريف بالمعرض', en: 'About', perms: S }, { key: 'sectors', ar: 'القطاعات', en: 'Sectors', perms: S }, { key: 'info', ar: 'المعلومات والتسجيل', en: 'Info & registration', perms: S }, { key: 'faqs', ar: 'الأسئلة الشائعة', en: 'FAQs', perms: ['faqs.read'] }]
+        .map((x) => ({ ...x, group: { ar: 'المحتوى والمعلومات', en: 'Content & info' } })),
+      ...[{ key: 'exhibitors', ar: 'العارضون', en: 'Exhibitors', perms: ['expo.read'] }, { key: 'sessions', ar: 'البرنامج', en: 'Programme', perms: ['expo.read'] }, { key: 'sponsors', ar: 'الرعاة والشركاء', en: 'Sponsors', perms: ['expo.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['expo.applications.read', 'forms.submissions.read'] }]
+        .map((x) => ({ ...x, group: { ar: 'المشاركون والبرنامج', en: 'Participants & programme' } })),
+      ...[{ key: 'identity', ar: 'الهوية والمظهر', en: 'Identity & theme', perms: S }, { key: 'contact', ar: 'التواصل والفريق', en: 'Contact & team', perms: S }, { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S }]
+        .map((x) => ({ ...x, group: { ar: 'الهوية والتواصل', en: 'Identity & site' } })),
     ],
   },
   {
@@ -77,11 +84,11 @@ export const HUBS: HubMeta[] = [
   },
   {
     key: 'medical', ar: 'المركز الطبي', en: 'Medical center', hintAr: 'الاسم والشعار والوصف والخدمات والأطباء ودوامهم وأرقام التواصل', hintEn: 'Name, logo, description, services, doctors and their hours, phones', icon: '✚', color: '#dc2626', nav: ['/medical'],
-    tabs: [settings(['medical'])],
+    tabs: [{ key: 'info', ar: 'بيانات المركز والدوام', en: 'Center info & hours', perms: S, settingsGroups: ['medical'] }, { key: 'doctors', ar: 'الأطباء والأقسام', en: 'Doctors & schedules', perms: S }],
   },
   {
     key: 'incubator', ar: 'حاضنة الأعمال', en: 'Business incubator', hintAr: 'المشاريع والطلبات ونصوص الصفحة', hintEn: 'Projects, requests and page texts', icon: '❖', color: '#c7878d', nav: ['/incubator'],
-    tabs: [{ key: 'projects', ar: 'المشاريع', en: 'Projects', perms: ['incubator.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['incubator.applications.read', 'forms.submissions.read'] }, settings(['incubator'])],
+    tabs: [{ key: 'projects', ar: 'المشاريع', en: 'Projects', perms: ['incubator.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['incubator.applications.read', 'forms.submissions.read'] }, settings(['incubator'], 'إعدادات الصفحة', 'Page settings')],
   },
   {
     key: 'get2trade', ar: 'غيت تو تريد', en: 'Get2Trade', hintAr: 'طلبات الحجز والمساحات والباقات ومحتوى الصفحة', hintEn: 'Booking requests, spaces, packages and page content', icon: '▣', color: '#9333ea', nav: ['/get2trade'],
@@ -90,8 +97,10 @@ export const HUBS: HubMeta[] = [
   {
     key: 'services', ar: 'الخدمات والمواعيد', en: 'Services & appointments', hintAr: 'مركز خدمة التجار والخدمات والمواعيد والعملاء', hintEn: 'Merchant Service Center, services, appointments and customers', icon: '☰', color: '#0e7490', nav: ['/one-stop'],
     tabs: [
-      { key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'hours', ar: 'أوقات الدوام', en: 'Opening hours', perms: ['settings.read'] }, { key: 'dates', ar: 'المواعيد', en: 'Appointments', perms: ['appointments.read'] },
-      { key: 'dashboard', ar: 'لوحة المواعيد', en: 'Appointments dashboard', perms: ['appointments.dashboard'] }, { key: 'customers', ar: 'العملاء', en: 'Customers', perms: ['customers.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['services.read', 'forms.submissions.read'] }, { ...settings(['services']), servicesPart: 'general' },
+      ...[{ key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'hours', ar: 'أوقات الدوام', en: 'Opening hours', perms: S }, { ...settings(['services'], 'إعدادات المركز', 'Center settings'), servicesPart: 'general' as const }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['services.read', 'forms.submissions.read'] }]
+        .map((x) => ({ ...x, group: { ar: 'الخدمات والتواصل', en: 'Services & contact' } })),
+      ...[{ key: 'dates', ar: 'المواعيد', en: 'Appointments', perms: ['appointments.read'] }, { key: 'dashboard', ar: 'لوحة المواعيد', en: 'Appointments dashboard', perms: ['appointments.dashboard'] }, { key: 'customers', ar: 'العملاء', en: 'Customers', perms: ['customers.read'] }, { key: 'statuses', ar: 'حالات المواعيد', en: 'Appointment statuses', perms: S }]
+        .map((x) => ({ ...x, group: { ar: 'المواعيد والعملاء', en: 'Appointments & customers' } })),
     ],
   },
   { key: 'forms', ar: 'النماذج', en: 'Forms', hintAr: 'بناء النماذج وتعديل حقولها (طلبات كل نموذج تظهر في إعدادات صفحته)', hintEn: 'Build forms and edit their inputs (the requests of each form are in the settings of its own page)', icon: '✎', color: '#0f766e', tabs: [{ key: 'builder', ar: 'النماذج', en: 'Forms', perms: ['forms.read'] }] },
@@ -101,8 +110,8 @@ export const HUBS: HubMeta[] = [
   { key: 'board', ar: 'مجلس الإدارة', en: 'Board', hintAr: 'أعضاء المجلس', hintEn: 'Board members', icon: '♚', color: '#b45309', nav: ['/board'], tabs: [{ key: 'board', ar: 'الأعضاء', en: 'Members', perms: ['board.read'] }, { key: 'positions', ar: 'الصفات', en: 'Positions', perms: ['board.read'] }, { key: 'order', ar: 'ترتيب العرض', en: 'Display order', perms: ['board.read'] }] },
   { key: 'committees', ar: 'اللجان', en: 'Committees', hintAr: 'اللجان وأعضاؤها ونشاطاتها', hintEn: 'Committees, their members and activities', icon: '☷', color: '#15803d', nav: ['/committees'], tabs: [{ key: 'committees', ar: 'اللجان', en: 'Committees', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }] },
   {
-    key: 'media', ar: 'المركز الإعلامي', en: 'Media center', hintAr: 'الأخبار (إضافة وتعديل وحذف حسب الفئة) والألبومات وإعدادات المركز الإعلامي', hintEn: 'News (add, edit, delete by category), albums and media center settings', icon: '✉', color: '#be123c', nav: ['/media'],
-    tabs: [{ key: 'news', ar: 'الأخبار', en: 'News', perms: ['news.read'] }, { key: 'video', ar: 'أخبار مصورة', en: 'Video news', perms: ['news.read'] }, { key: 'press', ar: 'بيانات ومناسبات', en: 'Statements & occasions', perms: ['documents.read'] }, { key: 'kit', ar: 'الحزمة الإعلامية (Media Kit)', en: 'Media kit', perms: S, settingsGroups: ['media'], mediaPart: 'kit' }, { ...settings(['media']), mediaPart: 'general' }],
+    key: 'media', ar: 'المركز الإعلامي', en: 'Media center', hintAr: 'الأخبار (إضافة وتعديل وحذف حسب الفئة) والفيديوهات والبيانات والحزمة الإعلامية', hintEn: 'News, video news, statements and media kit settings', icon: '✉', color: '#be123c', nav: ['/media'],
+    tabs: [{ key: 'news', ar: 'الأخبار', en: 'News', perms: ['news.read'] }, { key: 'video', ar: 'أخبار مصورة', en: 'Video news', perms: ['news.read'] }, { key: 'press', ar: 'بيانات ومناسبات', en: 'Statements & occasions', perms: ['documents.read'] }, { key: 'kit', ar: 'الحزمة الإعلامية (Media Kit)', en: 'Media kit', perms: S, settingsGroups: ['media'], mediaPart: 'kit' }],
   },
   { key: 'gallery', ar: 'معرض الصور', en: 'Image gallery', hintAr: 'الألبومات والصور', hintEn: 'Albums and photos', icon: '▣', color: '#be123c', nav: ['/gallery'], tabs: [{ key: 'gallery', ar: 'الألبومات', en: 'Albums', perms: ['gallery.read'] }] },
   { key: 'occasions', ar: 'المعارض والفعاليات', en: 'Exhibitions & events', hintAr: 'المعارض والفعاليات السابقة', hintEn: 'Previous exhibitions and events', icon: '▦', color: '#be123c', nav: ['/occasions/previous', '/occasions'], tabs: [{ key: 'events', ar: 'المعارض والفعاليات', en: 'Exhibitions & events', perms: ['occasions.read'] }] },
@@ -137,6 +146,9 @@ const LEGACY: Record<string, (tab?: string) => [string, string]> = {
 export function resolveHub(hub: string, tab?: string): { hub: string; tab?: string } | null {
   if (hub === 'forms' && tab === 'backups') return { hub: 'backups', tab: 'backups' };
   if (hub === 'media' && tab === 'gallery') return { hub: 'gallery', tab: 'gallery' };
+  if (hub === 'media' && tab === 'settings') return { hub: 'media', tab: 'kit' };
+  if (hub === 'identity' && (tab === 'settings' || tab === 'other')) return { hub: 'identity', tab: 'branding' };
+  if (hub === 'medical' && tab === 'settings') return { hub: 'medical', tab: 'info' };
   const f = LEGACY[hub];
   if (!f) return null;
   const [h, t] = f(tab);

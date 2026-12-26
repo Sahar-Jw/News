@@ -298,6 +298,7 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     for (const [k, v] of Object.entries({ ...fields, feesAr: feeTiersAr, feesEn: feeTiersEn })) {
       if (v !== undefined) next[k] = v === null ? '' : String(v).trim();
     }
+    next.kind = 'membership';
     if (removeImage) delete next.imagePath;
     if (removeForm) delete next.formPath;
 
@@ -327,7 +328,11 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     const s = await this.getOrFail(id);
     if (s.valueType !== 'file') throw new BadRequestException('هذا الإعداد ليس من نوع ملف');
     if (!file) throw new BadRequestException('لم يتم إرسال ملف');
-    const rel = s.key === 'favicon' ? await this.storage.saveFavicon(file, 'site') : (isHeroSetting(s.category, s.key) ? await this.storage.saveImage(file, 'site', HERO_WIDTH, null) : await this.storage.saveImage(file, 'site'));
+    const rel = s.key === 'favicon'
+      ? await this.storage.saveFavicon(file, 'site')
+      : (s.category === 'media' && s.key === 'kit_identity_file'
+        ? await this.storage.savePdf(file, 'site')
+        : (isHeroSetting(s.category, s.key) ? await this.storage.saveImage(file, 'site', HERO_WIDTH, null) : await this.storage.saveImage(file, 'site')));
     const old = s.value;
     try {
       s.value = rel;
