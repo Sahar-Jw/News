@@ -30,12 +30,8 @@ export function useTr() {
 /** Everything on the women site that can be edited in place. Shown only to users who may edit committees (the API checks it again). */
 export const useCanManage = () => useAuth().can('committees.update');
 
-interface FullAct {
-  id: number; kind: string; titleAr: string; titleEn: string; bodyAr: string; bodyEn: string; eventDate: string | null; endDate: string | null; subtitleAr: string; subtitleEn: string;
-  goalsAr: string; goalsEn: string; resultsAr: string; resultsEn: string; eventType: string | null; archived: boolean; imageUrl: string | null;
-}
 interface FullMember { id: number; role: string; nameAr: string; nameEn: string; titleAr: string; titleEn: string; photoUrl: string | null; sortOrder: number }
-interface Full { id: number; members: FullMember[]; activities: FullAct[]; [k: string]: any }
+interface Full { id: number; members: FullMember[]; [k: string]: any }
 
 const loadFull = (id: number) => api<Full>(`/admin/committees/${id}/full`);
 
@@ -67,135 +63,6 @@ function ImagePick({ current, file, setFile, remove, setRemove, label }: { curre
         </div>
       </div>
     </Field>
-  );
-}
-
-// ---------------------------------------------------------------- activities: initiatives, activities & events, success stories
-export type ActGroup = 'initiative' | 'activity' | 'success';
-const GROUP_KINDS: Record<ActGroup, string[]> = { initiative: ['initiative'], activity: ['meeting', 'visit', 'event'], success: ['success'] };
-const EMPTY_ACT = { kind: 'event', eventType: '', titleAr: '', titleEn: '', subtitleAr: '', subtitleEn: '', eventDate: '', endDate: '', bodyAr: '', bodyEn: '', goalsAr: '', goalsEn: '', resultsAr: '', resultsEn: '', archived: false };
-
-/** today as yyyy-mm-dd in the visitor's own time zone (what a person means by "today" when picking a date) */
-const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const dayCount = (a: string, b: string) => Math.round((new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86400000) + 1;
-
-/** Add (no `editId`) or edit one initiative / activity / success story, in a window over the page. */
-export function ActivityDialog({ group, editId, defaultKind, onClose }: { group: ActGroup; editId?: number; defaultKind?: string; onClose: () => void }) {
-  const tr = useTr();
-  const toast = useToast();
-  const { data, reload } = useWomen();
-  const [lang, setLang] = useState<'ar' | 'en'>('ar');
-  const kinds = GROUP_KINDS[group];
-  const [f, setF] = useState({ ...EMPTY_ACT, kind: defaultKind && kinds.includes(defaultKind) ? defaultKind : kinds[0], eventDate: !editId && group !== 'success' ? localToday() : '' }); // a new initiative / activity starts today by default
-  const [loaded, setLoaded] = useState(!editId);
-  const [image, setImage] = useState<File | null>(null);
-  const [current, setCurrent] = useState<string | null>(null);
-  const [dropImage, setDropImage] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!editId || !data) return;
-    loadFull(data.id).then((full) => {
-      const a = full.activities.find((x) => x.id === editId);
-      if (!a) { toast(tr('العنصر غير موجود', 'Item not found'), 'err'); onClose(); return; }
-      setF({ kind: a.kind, eventType: a.eventType ?? '', titleAr: a.titleAr, titleEn: a.titleEn ?? '', subtitleAr: a.subtitleAr ?? '', subtitleEn: a.subtitleEn ?? '', eventDate: a.eventDate ?? '', endDate: a.endDate ?? '', bodyAr: a.bodyAr ?? '', bodyEn: a.bodyEn ?? '', goalsAr: a.goalsAr ?? '', goalsEn: a.goalsEn ?? '', resultsAr: a.resultsAr ?? '', resultsEn: a.resultsEn ?? '', archived: a.archived });
-      setCurrent(a.imageUrl);
-      setLoaded(true);
-    }).catch((e) => { toast(e.message, 'err'); onClose(); });
-  }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const set = (k: keyof typeof EMPTY_ACT, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
-  const L = (k: string) => `${k}${lang === 'ar' ? 'Ar' : 'En'}` as keyof typeof EMPTY_ACT;
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
-  const isInit = group === 'initiative';
-  const isStory = group === 'success';
-
-  const save = async () => {
-    if (!data) return;
-    if (!f.titleAr.trim()) { setLang('ar'); toast(tr('العنوان بالعربية مطلوب', 'The Arabic title is required'), 'err'); return; }
-    setBusy(true);
-    try {
-      const fd = new FormData();
-      fd.set('kind', f.kind);
-      for (const k of ['titleAr', 'titleEn', 'subtitleAr', 'subtitleEn', 'bodyAr', 'bodyEn', 'goalsAr', 'goalsEn', 'resultsAr', 'resultsEn'] as const) fd.set(k, f[k]);
-      const start = isStory && f.eventDate > new Date().toISOString().slice(0, 10) ? '' : f.eventDate;
-      const end = isStory ? '' : f.endDate;
-      if (end && !start) { toast(tr('أدخلي تاريخ البدء قبل تاريخ الانتهاء', 'Enter the start date before the end date'), 'err'); setBusy(false); return; }
-      if (end && end < start) { toast(tr('تاريخ الانتهاء لا يمكن أن يسبق تاريخ البدء', 'The end date cannot be before the start date'), 'err'); setBusy(false); return; }
-      fd.set('eventDate', start);
-      fd.set('endDate', end);
-      fd.set('eventType', f.kind === 'event' ? f.eventType : '');
-      fd.set('archived', String(f.archived));
-      if (image) fd.set('image', image);
-      if (dropImage) fd.set('removeImage', 'true');
-      if (editId) await api(`/admin/committees/activities/${editId}`, { method: 'PATCH', form: fd });
-      else await api(`/admin/committees/${data.id}/activities`, { method: 'POST', form: fd });
-      toast(tr('تم الحفظ', 'Saved'));
-      reload();
-      onClose();
-    } catch (e: any) {
-      toast(e.message, 'err');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const title = editId ? tr('تعديل', 'Edit') : isInit ? tr('إضافة مبادرة أو مشروع', 'Add an initiative or project') : isStory ? tr('إضافة قصة نجاح', 'Add a success story') : tr('إضافة نشاط أو فعالية', 'Add an activity or event');
-  return (
-    <Modal open onClose={onClose} title={title} wide brand>
-      {!loaded ? <p className="py-8 text-center text-sm text-gray-500">…</p> : (
-        <div className="space-y-4">
-          <Tabs lang={lang} setLang={setLang} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {group === 'activity' && (
-              <Field label={tr('النوع', 'Type')}>
-                <select className={inputCls} value={f.kind === 'event' ? `event:${f.eventType}` : f.kind} onChange={(e) => { const [k, ty] = e.target.value.split(':'); setF((s) => ({ ...s, kind: k, eventType: ty ?? '' })); }}>
-                  <option value="meeting">{tr('اجتماع', 'Meeting')}</option>
-                  <option value="visit">{tr('زيارة', 'Visit')}</option>
-                  <option value="event:gathering">{tr('لقاء', 'Gathering')}</option>
-                  <option value="event:workshop">{tr('ورشة عمل', 'Workshop')}</option>
-                  <option value="event:expo">{tr('مشاركة في معرض', 'Exhibition participation')}</option>
-                  <option value="event:">{tr('فعالية أخرى', 'Other event')}</option>
-                </select>
-              </Field>
-            )}
-            {isStory
-              ? <Field label={tr('التاريخ (اختياري، لا يمكن أن يكون في المستقبل)', 'Date (optional, cannot be in the future)')}><input type="date" className={inputCls} value={f.eventDate} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set('eventDate', e.target.value)} /></Field>
-              : <>
-                <Field label={tr('تاريخ البدء', 'Start date')}><input type="date" className={inputCls} value={f.eventDate} onChange={(e) => setF((s) => ({ ...s, eventDate: e.target.value, endDate: s.endDate && e.target.value && s.endDate < e.target.value ? '' : s.endDate }))} /></Field>
-                <Field label={tr('تاريخ الانتهاء (اختياري)', 'End date (optional)')}>
-                  <input type="date" className={inputCls} value={f.endDate} min={f.eventDate || undefined} disabled={!f.eventDate} onChange={(e) => set('endDate', e.target.value)} />
-                  <span className={`mt-1.5 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs leading-5 ${f.endDate ? 'bg-emerald-50 text-emerald-800' : 'bg-primary/10 text-secondary'}`}>
-                    <span aria-hidden="true">{f.endDate ? '📆' : 'ℹ️'}</span>
-                    <span>{!f.eventDate
-                      ? tr('اختاري تاريخ البدء أولاً.', 'Pick the start date first.')
-                      : f.endDate
-                        ? tr(`المدة ${dayCount(f.eventDate, f.endDate) === 1 ? 'يوم واحد' : `${dayCount(f.eventDate, f.endDate)} يوماً`}. بعد آخر يوم ينتقل تلقائياً إلى الأرشيف.`, `Runs for ${dayCount(f.eventDate, f.endDate)} ${dayCount(f.eventDate, f.endDate) === 1 ? 'day' : 'days'}. After the last day it moves to the archive by itself.`)
-                        : tr('إن لم تضيفي تاريخ انتهاء فسيُعتبر ليوم واحد فقط.', 'If you do not add an end date, it counts as a one-day item.')}</span>
-                  </span>
-                </Field>
-              </>}
-          </div>
-          <Field label={`${tr('العنوان', 'Title')} (${lang === 'ar' ? 'العربية' : 'English'})`}><input dir={dir} className={inputCls} value={f[L('title')] as string} onChange={(e) => set(L('title'), e.target.value)} /></Field>
-          {(isInit || isStory) && <Field label={`${isStory ? tr('صاحبة التجربة / المشروع', 'Woman / project') : tr('الجهة أو الشريك (اختياري)', 'Partner (optional)')} (${lang === 'ar' ? 'العربية' : 'English'})`}><input dir={dir} className={inputCls} value={f[L('subtitle')] as string} onChange={(e) => set(L('subtitle'), e.target.value)} /></Field>}
-          <Field plain label={isStory ? tr('القصة', 'The story') : tr('التفاصيل', 'Details')}><PlainEditor key={`b-${lang}`} dir={dir} value={f[L('body')] as string} onChange={(v) => set(L('body'), v)} /></Field>
-          {isInit && (
-            <>
-              <Field plain label={tr('الأهداف', 'Goals')}><PlainEditor key={`g-${lang}`} dir={dir} value={f[L('goals')] as string} onChange={(v) => set(L('goals'), v)} /></Field>
-              <Field plain label={tr('النتائج', 'Results')}><PlainEditor key={`r-${lang}`} dir={dir} value={f[L('results')] as string} onChange={(v) => set(L('results'), v)} /></Field>
-            </>
-          )}
-          <ImagePick current={current} file={image} setFile={setImage} remove={dropImage} setRemove={setDropImage} label={tr('صورة (اختياري)', 'Picture (optional)')} />
-          {!isStory && (
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.archived} onChange={(e) => set('archived', e.target.checked)} />{tr('في الأرشيف (يبقى ظاهراً في قسم الأرشيف)', 'Archived (stays visible in the archive part)')}</label>
-          )}
-          <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={onClose}>{tr('إلغاء', 'Cancel')}</Button>
-            <Button onClick={save} disabled={busy}>{busy ? '…' : tr('حفظ', 'Save')}</Button>
-          </div>
-        </div>
-      )}
-    </Modal>
   );
 }
 
@@ -543,11 +410,10 @@ export function NewsDialog({ onClose }: { onClose: () => void }) {
 }
 
 // ---------------------------------------------------------------- small controls used by the pages
-export type DialogState = { type: 'activity'; group: ActGroup; editId?: number; defaultKind?: string } | { type: 'member'; editId?: number; defaultRole?: string } | { type: 'texts'; part: 'about' | 'structure' } | { type: 'news' } | null;
+export type DialogState = { type: 'member'; editId?: number; defaultRole?: string } | { type: 'texts'; part: 'about' | 'structure' } | { type: 'news' } | null;
 
 export function Dialogs({ state, close }: { state: DialogState; close: () => void }) {
   if (!state) return null;
-  if (state.type === 'activity') return <ActivityDialog group={state.group} editId={state.editId} defaultKind={state.defaultKind} onClose={close} />;
   if (state.type === 'member') return <MemberDialog editId={state.editId} defaultRole={state.defaultRole} onClose={close} />;
   if (state.type === 'news') return <NewsDialog onClose={close} />;
   return <TextsDialog part={state.part} onClose={close} />;
@@ -571,10 +437,6 @@ export function WomenManageBar({ quickAdd = false, children }: { quickAdd?: bool
   if (!can('committees.read', 'settings.read')) return null;
   const adminUrl = can('committees.read') ? '/admin/settings?page=women&tab=content' : '/admin/settings?page=women&tab=settings';
   const chip = 'inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-white px-4 py-2 text-sm font-bold text-primary shadow-sm transition hover:bg-primary/10';
-  const quick = [
-    { slug: 'initiatives', add: 'initiative', label: tr('＋ مبادرة / مشروع', '＋ Initiative / project') },
-    { slug: 'activities', add: 'activity', label: tr('＋ نشاط / فعالية', '＋ Activity / event') },
-  ];
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-card ring-1 ring-accent/40">
       <span className="flex items-center gap-2 text-sm font-bold text-secondary">
@@ -583,7 +445,6 @@ export function WomenManageBar({ quickAdd = false, children }: { quickAdd?: bool
       </span>
       <div className="flex flex-wrap items-center gap-2">
         {children}
-        {quickAdd && can('committees.update') && quick.map((x) => <Link key={x.add} href={href(`${womenPageHref(x.slug)}&add=${x.add}`)} className={chip}>{x.label}</Link>)}
         {quickAdd && can('news.create') && <Link href={href(`${womenPageHref('news')}&add=news`)} className={chip}>{tr('＋ خبر', '＋ News item')}</Link>}
         <Link href={href(adminUrl)} className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-4 py-2 text-sm font-bold text-white shadow-sm ring-1 ring-accent/50 transition hover:brightness-110">⚙ {tr('إدارة الصفحة', 'Manage page')}</Link>
       </div>
@@ -591,8 +452,8 @@ export function WomenManageBar({ quickAdd = false, children }: { quickAdd?: bool
   );
 }
 
-/** edit / archive / delete for one initiative, activity, story or member */
-export function ItemTools({ kind, id, archived, onEdit, canArchive = true }: { kind: 'activity' | 'member'; id: number; archived?: boolean; onEdit: () => void; canArchive?: boolean }) {
+/** edit / delete for one member */
+export function ItemTools({ id, onEdit }: { id: number; onEdit: () => void }) {
   const can = useCanManage();
   const tr = useTr();
   const toast = useToast();
@@ -600,21 +461,10 @@ export function ItemTools({ kind, id, archived, onEdit, canArchive = true }: { k
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!can) return null;
-  const base = kind === 'member' ? `/admin/committees/members/${id}` : `/admin/committees/activities/${id}`;
-  const toggleArchive = async () => {
-    setBusy(true);
-    try {
-      const fd = new FormData();
-      fd.set('archived', String(!archived));
-      await api(base, { method: 'PATCH', form: fd });
-      toast(archived ? tr('أُعيد إلى القائمة الحالية', 'Moved back to the current list') : tr('نُقل إلى الأرشيف', 'Moved to the archive'));
-      reload();
-    } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
-  };
   const remove = async () => {
     setBusy(true);
     try {
-      await api(base, { method: 'DELETE' });
+      await api(`/admin/committees/members/${id}`, { method: 'DELETE' });
       toast(tr('تم الحذف', 'Deleted'));
       setAsk(false);
       reload();
@@ -625,7 +475,6 @@ export function ItemTools({ kind, id, archived, onEdit, canArchive = true }: { k
     <>
       <span className="inline-flex flex-wrap items-center gap-1.5" data-manage>
         <button type="button" className={b} onClick={onEdit}>✎ {tr('تعديل', 'Edit')}</button>
-        {canArchive && kind === 'activity' && <button type="button" className={b} disabled={busy} onClick={toggleArchive}>{archived ? `↩ ${tr('إخراج من الأرشيف', 'Unarchive')}` : `${tr('أرشفة', 'Archive')}`}</button>}
         <button type="button" className={`${b} text-red-600 hover:border-red-400 hover:text-red-600`} onClick={() => setAsk(true)}>{tr('حذف', 'Delete')}</button>
       </span>
       <Modal open={ask} onClose={() => setAsk(false)} title={tr('تأكيد الحذف', 'Confirm deletion')} brand>

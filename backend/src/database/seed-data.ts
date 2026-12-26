@@ -278,30 +278,25 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('women', 'social_youtube_url', 'url'),
   s('women', 'social_whatsapp_url', 'url'),
   s('women', 'social_telegram_url', 'url'),
+  s('women', 'statistics', 'json', '[]'),
   s('women', 'page_links', 'json', JSON.stringify({
     navigation: [
       { type: 'dropdown', titleAr: 'عن اللجنة', titleEn: 'About the committee', isActive: true, items: [
         { type: 'page', slug: 'about', labelAr: 'عن اللجنة', labelEn: 'About the committee', isActive: true, newTab: false },
         { type: 'page', slug: 'organization', labelAr: 'الهيكلية التنظيمية', labelEn: 'Organizational structure', isActive: true, newTab: false },
-        { type: 'page', slug: 'initiatives', labelAr: 'المبادرات والمشاريع', labelEn: 'Initiatives & projects', isActive: true, newTab: false },
-        { type: 'page', slug: 'activities', labelAr: 'الأنشطة والفعاليات', labelEn: 'Activities & events', isActive: true, newTab: false },
         { type: 'page', slug: 'membership', labelAr: 'الانتساب', labelEn: 'Membership', isActive: true, newTab: false },
       ] },
       { type: 'page', slug: 'news', labelAr: 'الأخبار', labelEn: 'News', isActive: true, newTab: false },
       { type: 'page', slug: 'contact', labelAr: 'تواصل معنا', labelEn: 'Contact us', isActive: true, newTab: false },
-      { type: 'page', slug: 'archive', labelAr: 'الأرشيف', labelEn: 'Archive', isActive: true, newTab: false },
     ],
     footer: [
       { type: 'dropdown', titleAr: 'عن اللجنة', titleEn: 'About the committee', isActive: true, items: [
         { type: 'page', slug: 'about', labelAr: 'عن اللجنة', labelEn: 'About the committee', isActive: true, newTab: false },
         { type: 'page', slug: 'organization', labelAr: 'الهيكلية التنظيمية', labelEn: 'Organizational structure', isActive: true, newTab: false },
-        { type: 'page', slug: 'initiatives', labelAr: 'المبادرات والمشاريع', labelEn: 'Initiatives & projects', isActive: true, newTab: false },
-        { type: 'page', slug: 'activities', labelAr: 'الأنشطة والفعاليات', labelEn: 'Activities & events', isActive: true, newTab: false },
         { type: 'page', slug: 'membership', labelAr: 'الانتساب', labelEn: 'Membership', isActive: true, newTab: false },
       ] },
       { type: 'page', slug: 'news', labelAr: 'الأخبار', labelEn: 'News', isActive: true, newTab: false },
       { type: 'page', slug: 'contact', labelAr: 'تواصل معنا', labelEn: 'Contact us', isActive: true, newTab: false },
-      { type: 'page', slug: 'archive', labelAr: 'الأرشيف', labelEn: 'Archive', isActive: true, newTab: false },
     ],
   })),
   // Business Incubator page: goals / how it works / opportunities are one item per line; officer_email gets the notifications; apply_open turns the form on/off

@@ -1,6 +1,5 @@
 'use client';
 import { CoverCard, CoverGrid } from './cover-grid';
-import { NumberedList } from '@/components/site/pro-icon';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -11,9 +10,9 @@ import { fmtDate, fmtDay, fmtNum } from '@/lib/utils';
 import { Center, Spinner } from '@/components/ui/ui';
 import { NotFoundContent } from '@/components/site/not-found-content';
 import { PlayBadge } from '@/components/site/play-badge';
-import { ContactIcon, SocialIcon } from './icons';
 import { readWomenMenu, womenPageHref, WOMEN_BUILT_IN_PAGES } from '@/lib/women-menu';
 import { ChairmanCard, useWomenChairCard } from '@/components/site/chairman-card';
+import { WomenHeroSlider, type WomenHeroData } from '@/components/women/women-hero-slider';
 import { WomenPages } from '@/components/women/women-pages';
 import { Paged } from '@/components/women/women-pager';
 import { WomenManageBar } from '@/components/women/women-manage';
@@ -24,7 +23,7 @@ import { useMemberRoles } from '@/lib/member-roles';
 import { WomenError, WomenLoader, WomenNotFound, WomenSoon } from '@/components/women/women-states';
 
 export interface Member { id: number; role: string; name: string; title: string; photoUrl: string | null }
-export interface Activity { id: number; kind: string; title: string; body: string; goals?: string; results?: string; eventDate: string | null; endDate?: string | null; status?: 'upcoming' | 'ongoing' | 'finished' | null; upcoming: boolean; subtitle?: string; eventType?: string | null; archived?: boolean; image?: string | null }
+export interface Activity { id: number; kind: string; title: string; body: string; eventDate: string | null; endDate?: string | null; status?: 'upcoming' | 'ongoing' | 'finished' | null; upcoming: boolean; subtitle?: string; eventType?: string | null; archived?: boolean; image?: string | null }
 export interface NewsItem {
   id: number; title: string; excerpt: string; image: string | null; publishAt: string | null;
   /** the rest of the main site's news-card fields (sent by the committee endpoint so the women page can show the very same card) */
@@ -36,7 +35,8 @@ interface Album { id: number; title: string; cover: string | null; count: number
 interface MediaItem { coverLayout?: 'wide' | 'normal' | null; id: number; title: string; cover: string | null; count: number; hasVideo: boolean }
 export interface CommitteeData {
   id: number; kind: string; name: string; summary: string; chairName: string; tags: string[]; logoUrl: string | null; duties: string;
-  members: Member[]; meetings: Activity[]; visits?: Activity[]; recommendations: Activity[]; outputs?: Activity[]; events?: Activity[]; initiatives: Activity[]; successStories?: Activity[]; news: NewsItem[]; gallery: Album[]; videos?: Video[];
+  members: Member[]; meetings: Activity[]; visits?: Activity[]; recommendations: Activity[]; outputs?: Activity[]; events?: Activity[]; news: NewsItem[]; gallery: Album[]; videos?: Video[];
+  hero?: WomenHeroData;
 }
 
 const Heading = ({ children }: { children: React.ReactNode }) => <h2 className="mb-3 border-s-4 border-accent ps-3 text-lg font-bold text-secondary">{children}</h2>;
@@ -111,8 +111,6 @@ function ActivityList({ items, empty }: { items: Activity[]; empty: string }) {
           </div>
           <h3 className="mt-2 font-bold text-secondary">{a.title}</h3>
           {a.body && <div className="prose-news mt-2" dangerouslySetInnerHTML={{ __html: a.body }} />}
-          {a.goals && <div className="mt-3 rounded-lg bg-primary/5 p-3"><h4 className="text-sm font-bold text-secondary">{t('women.goals')}</h4><div className="prose-news mt-1" dangerouslySetInnerHTML={{ __html: a.goals }} /></div>}
-          {a.results && <div className="mt-3 rounded-lg bg-accent/10 p-3"><h4 className="text-sm font-bold text-secondary">{t('women.results')}</h4><div className="prose-news mt-1" dangerouslySetInnerHTML={{ __html: a.results }} /></div>}
         </li>
       ))}
     </ul>
@@ -121,7 +119,7 @@ function ActivityList({ items, empty }: { items: Activity[]; empty: string }) {
 
 /**
  * Committee page (wireframe 6.6): header with logo, chair, business activities and summary, then tabs:
- * overview, members, duties, news, meetings & visits, recommendations & outputs (+ initiatives for the women committee).
+ * overview, members, duties, news, meetings & visits, recommendations & outputs.
  * `path` is the API path of the committee ("/public/committees/3" or "/public/committees/women").
  * News shown here are the ones linked to the committee (content_links): nothing is typed twice.
  */
@@ -150,7 +148,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
     const syncHash = () => {
       const hash = window.location.hash.slice(1);
       const next = hash === 'about' ? 'overview' : hash;
-      if (['overview', 'organization', 'duties', 'news', 'meetings', 'visits', 'recommendations', 'outputs', 'events', 'activities', 'initiatives', 'success', 'archive', 'media', 'videos', 'contact'].includes(next)) {
+      if (['overview', 'organization', 'duties', 'news', 'meetings', 'visits', 'recommendations', 'outputs', 'events', 'media', 'videos', 'contact'].includes(next)) {
         setTab(next);
         requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       }
@@ -173,7 +171,6 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
       { key: 'recommendations', show: c.recommendations.length > 0 },
       { key: 'outputs', show: (c.outputs ?? []).length > 0 },
       { key: 'events', show: (c.events ?? []).length > 0 },
-      { key: 'initiatives', show: c.kind === 'women' },
       { key: 'media', show: (c.gallery ?? []).length > 0 },
       { key: 'videos', show: (c.videos ?? []).length > 0 },
     ].filter((x) => x.show);
@@ -195,17 +192,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
   if (state === 'load') return isWomenPath ? <WomenLoader lang={lang} /> : <Center><Spinner /></Center>;
   if (state === 'error') return isWomenPath ? <WomenError lang={lang} onRetry={() => load()} /> : <Center>{t('app.error')}</Center>;
   if (state === '404' || !c) return isWomenPath ? <WomenSoon lang={lang} /> : <NotFoundContent lang={lang} />;
-  const allActivities = [...c.meetings, ...(c.visits ?? []), ...(c.events ?? []), ...c.recommendations, ...(c.outputs ?? []), ...c.initiatives, ...(c.successStories ?? [])];
   const upcoming = [...c.meetings, ...(c.events ?? [])].filter((m) => m.upcoming).sort((a, b) => (a.eventDate ?? '').localeCompare(b.eventDate ?? ''));
-  const vision = loc('women', 'vision');
-  const mission = loc('women', 'mission');
-  const goals = loc('women', 'goals').split(/\r?\n/).map((goal) => goal.trim()).filter(Boolean);
-  const structure = loc('women', 'structure');
-  const today = new Date().toISOString().slice(0, 10);
-  const isArchived = (activity: Activity) => !!activity.eventDate && (activity.endDate || activity.eventDate) < today;
-  const womenActivities = [...c.meetings, ...(c.visits ?? []), ...(c.events ?? [])].filter((activity) => !isArchived(activity));
-  const womenInitiatives = c.initiatives.filter((activity) => !isArchived(activity));
-  const archived = allActivities.filter(isArchived);
   const womenMenu = readWomenMenu(s('women', 'page_links'));
   const customPage = [...womenMenu.navigation, ...womenMenu.footer]
     .flatMap((entry) => entry.type === 'page' ? [entry] : entry.items)
@@ -213,15 +200,16 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
   const women = c.kind === 'women';
   if (women && !WOMEN_BUILT_IN_PAGES.has(womenPage) && !customPage) return <WomenNotFound lang={lang} />;
 
-  const OWN = ['home', 'about', 'organization', 'initiatives', 'activities', 'membership', 'success', 'news', 'archive', 'contact', 'chair-word'];
+  const OWN = ['home', 'about', 'organization', 'membership', 'success', 'news', 'contact', 'chair-word'];
   if (women && OWN.includes(womenPage)) {
     return (
       <div className="women-theme">
         <div className="mx-auto max-w-6xl px-4 py-6">
           {womenPage === 'home' && <div className="mb-5"><WomenManageBar quickAdd /></div>}
           {womenPage === 'home' && (
-            <div className={`mb-6 grid items-stretch gap-5 ${chairWoman ? 'lg:grid-cols-4' : ''}`}>
-            <header className={`relative overflow-hidden rounded-3xl bg-secondary text-white shadow-card ${chairWoman ? 'lg:col-span-3' : ''}`}>
+            <div className={`mb-6 grid grid-cols-1 items-stretch gap-5 ${chairWoman ? 'lg:grid-cols-4' : ''}`}>
+            <WomenHeroSlider hero={c.hero} className={chairWoman ? 'lg:col-span-3' : ''}>
+            <header className="relative overflow-hidden">
               <div className="pointer-events-none absolute -top-28 end-[-5rem] h-80 w-80 rounded-full bg-accent/25 blur-3xl" aria-hidden="true" />
               <div className="relative grid items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
                 <img loading="lazy" decoding="async" src={c.logoUrl ? fileUrl(c.logoUrl) : '/brand/women-committee-icon.svg'} alt={c.name} className="mx-auto h-40 w-auto max-w-[12rem] object-contain md:h-48" />
@@ -229,12 +217,14 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
                   <h1 className="text-2xl font-extrabold leading-snug md:text-4xl">{c.name}</h1>
                   <p className="mt-2 text-base font-semibold text-accent">{loc('women', 'tagline') || t('women.tagline')}</p>
                   {c.chairName && <p className="mt-3 text-sm text-white/75">{t('cm.chairWoman')}: <b className="text-white">{c.chairName}</b></p>}
-                  {c.summary && <p className="mt-4 max-w-3xl leading-7 text-white/85">{c.summary}</p>}
+                  {c.summary && <p className="mt-4 line-clamp-4 max-w-3xl leading-7 text-white/85">{c.summary}</p>}
                 </div>
               </div>
               <div className="h-1.5 bg-gradient-to-r from-transparent via-accent to-transparent" aria-hidden="true" />
             </header>
-            {chairWoman && <div className="lg:col-span-1"><ChairmanCard data={chairWoman} to={womenPageHref('chair-word')} /></div>}
+            </WomenHeroSlider>
+            {/* on wide screens the card takes the slider's height and never makes it taller */}
+            {chairWoman && <div className="relative lg:col-span-1"><div className="h-full lg:absolute lg:inset-0"><ChairmanCard data={chairWoman} layout="fit" to={womenPageHref('chair-word')} /></div></div>}
             </div>
           )}
           <WomenPages c={c} page={womenPage} reload={() => load(true)} />
@@ -303,13 +293,8 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
         ))}
       </div>}
 
-      {tab === 'overview' && (!women || womenPage === 'home') && (
-        <div id={women ? 'overview' : undefined} className="scroll-mt-24 space-y-5">
-          {women && (vision || mission || goals.length > 0) && <div className="grid gap-4 md:grid-cols-3">
-            {vision && <Box><Heading>{t('women.vision')}</Heading><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{vision}</p></Box>}
-            {mission && <Box><Heading>{t('women.mission')}</Heading><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{mission}</p></Box>}
-            {goals.length > 0 && <Box><Heading>{t('women.goals')}</Heading><NumberedList items={goals} /></Box>}
-          </div>}
+      {tab === 'overview' && !women && (
+        <div className="scroll-mt-24 space-y-5">
           <div className="grid gap-5 md:grid-cols-2">
             <Box><Heading>{t('cm.latestNews')}</Heading><NewsList items={c.news} limit={3} /></Box>
             <Box><Heading>{t('cm.upcomingMeetings')}</Heading><ActivityList items={upcoming.slice(0, 3)} empty={t('cm.noContent')} /></Box>
@@ -317,25 +302,6 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
           {c.members.length > 0 && <Box><Heading>{t('cm.tab.members')}</Heading><MemberGrid members={c.members.slice(0, 6)} kind={c.kind} /></Box>}
         </div>
       )}
-      {women && womenPage === 'about' && <div className="space-y-5">
-        <Box><Heading>{t('women.about')}</Heading><div className="whitespace-pre-line text-sm leading-8 text-ink/80">{c.summary}</div></Box>
-        {(vision || mission || goals.length > 0) && <div className="grid gap-4 md:grid-cols-3">
-          {vision && <Box><Heading>{t('women.vision')}</Heading><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{vision}</p></Box>}
-          {mission && <Box><Heading>{t('women.mission')}</Heading><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{mission}</p></Box>}
-          {goals.length > 0 && <Box><Heading>{t('women.goals')}</Heading><NumberedList items={goals} /></Box>}
-        </div>}
-      </div>}
-      {women && womenPage === 'organization' && <div id="organization" className="scroll-mt-24 space-y-5">
-        <Box><Heading>{t('women.organization')}</Heading>
-          {structure && <p className="mb-4 whitespace-pre-line text-sm leading-7 text-ink/80">{structure}</p>}
-          {c.duties && <><h3 className="mb-2 font-bold text-secondary">{t('women.duties')}</h3><div className="prose-news" dangerouslySetInnerHTML={{ __html: c.duties }} /></>}
-          <div className="mt-5"><MemberGrid members={c.members} kind={c.kind} /></div>
-        </Box>
-      </div>}
-      {women && womenPage === 'activities' && <div id="activities" className="scroll-mt-24"><Box><Heading>{t('women.activities')}</Heading><ActivityList items={womenActivities} empty={t('cm.noContent')} /></Box></div>}
-      {women && womenPage === 'success' && <div id="success" className="scroll-mt-24"><Box><Heading>{t('women.success')}</Heading><ActivityList items={c.successStories ?? []} empty={t('cm.noContent')} /></Box></div>}
-      {women && womenPage === 'archive' && <div id="archive" className="scroll-mt-24"><Box><Heading>{t('women.archive')}</Heading><ActivityList items={archived} empty={t('cm.noContent')} /></Box></div>}
-      {women && womenPage === 'news' && <div id="news" className="scroll-mt-24"><Box><Heading>{t('women.news')}</Heading><NewsList items={c.news} /></Box></div>}
       {women && womenPage === 'media' && <div id="media" className="scroll-mt-24"><Box><Heading>{t('women.media')}</Heading>
         {mediaItems.length === 0 ? <p className="text-sm text-gray-500">{t('cm.noContent')}</p> : <>
           {(hasPhotos && hasVideos) && (
@@ -348,21 +314,6 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
           <Paged key={mediaType} items={shownMedia} size={12} render={(slice) => <MediaGrid items={slice} />} />
         </>}
       </Box></div>}
-      {women && womenPage === 'contact' && <div id="contact" className="scroll-mt-24">
-        <Box><Heading>{t('women.contact')}</Heading>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {s('women', 'contact_phone') && <a href={`tel:${String(s('women', 'contact_phone')).replace(/[^\d+]/g, '')}`} className="flex items-center gap-3 rounded-xl border border-line p-4 hover:border-primary"><ContactIcon name="phone" size={18} /><bdi dir="ltr">{s('women', 'contact_phone')}</bdi></a>}
-            {s('women', 'contact_email') && <a href={`mailto:${s('women', 'contact_email')}`} className="flex items-center gap-3 rounded-xl border border-line p-4 hover:border-primary"><ContactIcon name="email" size={18} /><bdi dir="ltr">{s('women', 'contact_email')}</bdi></a>}
-            {s('women', 'contact_website') && <a href={s('women', 'contact_website')} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl border border-line p-4 hover:border-primary"><ContactIcon name="website" size={18} />{t('site.website')}</a>}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {['facebook_url', 'x_url', 'instagram_url', 'linkedin_url', 'youtube_url', 'whatsapp_url', 'telegram_url'].map((key) => {
-              const url = s('women', `social_${key}`);
-              return url ? <a key={key} href={url} target="_blank" rel="noopener noreferrer" aria-label={key.replace('_url', '')} className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white"><SocialIcon name={key} size={17} /></a> : null;
-            })}
-          </div>
-        </Box>
-      </div>}
       {customPage && <Box><Heading>{lang === 'ar' ? customPage.labelAr : customPage.labelEn}</Heading><p className="whitespace-pre-line text-sm leading-8 text-ink/80">{lang === 'ar' ? customPage.bodyAr : customPage.bodyEn}</p></Box>}
       {tab === 'members' && <div id="members" className="scroll-mt-24"><Box><MemberGrid members={c.members} kind={c.kind} /></Box></div>}
       {tab === 'duties' && <div id="duties" className="scroll-mt-24"><Box><div className="prose-news" dangerouslySetInnerHTML={{ __html: c.duties }} /></Box></div>}
@@ -382,7 +333,6 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
           <MediaGrid items={c.gallery.map((g) => ({ id: g.id, title: g.title, cover: g.cover, count: g.count, hasVideo: !!g.hasVideo }))} />
         </Box></div>
       )}
-      {women && womenPage === 'initiatives' && <div id="initiatives" className="scroll-mt-24"><Box><Heading>{t('women.initiatives')}</Heading><ActivityList items={womenInitiatives} empty={t('cm.noContent')} /></Box></div>}
 
       {!women && <p className="mt-5 text-sm text-gray-500">⟲ {t('cm.archiveNote')}</p>}
     </div>

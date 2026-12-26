@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AdminListQueryDto } from '../../common/dto/list-query.dto';
 
 export class SettingsListQueryDto extends AdminListQueryDto {
@@ -26,4 +26,17 @@ export class HeroButtonDto {
 export class SaveHeroButtonsDto {
   /** one entry per slide, in order (slide 1 first) */
   @IsArray() @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => HeroButtonDto) items: HeroButtonDto[];
+}
+
+export class WomenHeroSlideDto {
+  @IsString() @MaxLength(200) titleAr: string;
+  @IsOptional() @IsString() @MaxLength(200) titleEn?: string;
+}
+
+export class WomenHeroOrderDto {
+  @IsArray() @IsString({ each: true }) ids: string[];
+}
+
+export class WomenHeroSecondsDto {
+  @IsNumber() @Min(1.5) @Max(30) seconds: number;
 }

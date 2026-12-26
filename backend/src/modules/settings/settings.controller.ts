@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { perRequest, uploadLimits } from '../../common/upload-limits';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { MAX_IMAGE_BYTES, PERM } from '../../common/constants';
 import { CurrentUser, Permissions } from '../../common/decorators';
 import { AuthUser } from '../../common/types';
-import { SaveShortcutsDto, SaveHeroButtonsDto, SettingsListQueryDto, UpdateSettingDto } from './settings.dto';
+import { SaveShortcutsDto, SaveHeroButtonsDto, SettingsListQueryDto, UpdateSettingDto, WomenHeroOrderDto, WomenHeroSecondsDto, WomenHeroSlideDto } from './settings.dto';
 import { SettingsService } from './settings.service';
 
 @Controller('admin/settings')
@@ -54,6 +54,45 @@ export class SettingsController {
   @Permissions(PERM.SETTINGS_UPDATE)
   saveHeroButtons(@Body() dto: SaveHeroButtonsDto, @CurrentUser() u: AuthUser) {
     return this.service.saveHeroButtons(dto.items, u);
+  }
+
+  /** Women page hero: the extra picture slides. */
+  @Get('women-hero')
+  @Permissions(PERM.SETTINGS_READ)
+  womenHero() {
+    return this.service.womenHero();
+  }
+
+  @Post('women-hero')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.imageBytes, files: 1 })) }))
+  addWomenSlide(@Body() dto: WomenHeroSlideDto, @UploadedFile() file: Express.Multer.File, @CurrentUser() u: AuthUser) {
+    return this.service.saveWomenSlide(null, dto, file, u);
+  }
+
+  @Put('women-hero/order')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  orderWomenSlides(@Body() dto: WomenHeroOrderDto, @CurrentUser() u: AuthUser) {
+    return this.service.orderWomenSlides(dto.ids, u);
+  }
+
+  @Put('women-hero/seconds')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  womenHeroSeconds(@Body() dto: WomenHeroSecondsDto, @CurrentUser() u: AuthUser) {
+    return this.service.womenHeroSeconds(dto.seconds, u);
+  }
+
+  @Patch('women-hero/:slideId')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.imageBytes, files: 1 })) }))
+  editWomenSlide(@Param('slideId') slideId: string, @Body() dto: WomenHeroSlideDto, @UploadedFile() file: Express.Multer.File, @CurrentUser() u: AuthUser) {
+    return this.service.saveWomenSlide(slideId, dto, file, u);
+  }
+
+  @Delete('women-hero/:slideId')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  removeWomenSlide(@Param('slideId') slideId: string, @CurrentUser() u: AuthUser) {
+    return this.service.removeWomenSlide(slideId, u);
   }
 
   @Patch(':id')

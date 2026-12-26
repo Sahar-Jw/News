@@ -101,12 +101,7 @@ function WomenChrome({ children }: { children: React.ReactNode }) {
   const socialKeys = ['facebook_url', 'x_url', 'instagram_url', 'linkedin_url', 'youtube_url', 'whatsapp_url', 'telegram_url'] as const;
   const adminUrl = can('committees.read') ? '/admin/settings?page=women&tab=content' : '/admin/settings?page=women&tab=settings';
   const canManage = can('committees.read', 'settings.read');
-  const canEdit = can('committees.update');
   const ar = lang === 'ar';
-  const addItems = [
-    { slug: 'initiatives', add: 'initiative', label: ar ? '＋ مبادرة / مشروع' : '＋ Initiative / project' },
-    { slug: 'activities', add: 'activity', label: ar ? '＋ نشاط / فعالية' : '＋ Activity / event' },
-  ];
   const logoutUser = async () => {
     await logout();
     router.push(href('/'));
@@ -153,11 +148,9 @@ function WomenChrome({ children }: { children: React.ReactNode }) {
               <div className="mb-1 border-b border-line px-3 py-2 text-sm font-semibold text-ink">{me.fullName}</div>
               <Link href={href('/profile')} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{lang === 'ar' ? 'الملف الشخصي' : 'Profile'}</Link>
               {canManage && <Link href={href(adminUrl)} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{lang === 'ar' ? 'إدارة الصفحة' : 'Manage page'}</Link>}
-              {canEdit && <>
+              {can('news.create') && <>
                 <div className="my-1 border-t border-line px-3 pt-2 text-xs font-bold text-gray-500">{ar ? 'إضافة محتوى جديد' : 'Add new content'}</div>
-                {addItems.map((x) => <Link key={x.add} href={href(`${womenPageHref(x.slug)}&add=${x.add}`)} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{x.label}</Link>)}
-                {can('news.create') && <Link href={href(`${womenPageHref('news')}&add=news`)} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{ar ? '＋ خبر' : '＋ News item'}</Link>}
-                <Link href={href(womenPageHref('archive'))} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{ar ? 'أرشيف المبادرات والأنشطة' : 'Archive'}</Link>
+                <Link href={href(`${womenPageHref('news')}&add=news`)} className="block rounded-xl px-3 py-2 text-sm transition hover:bg-primary/10 hover:text-primary">{ar ? '＋ خبر' : '＋ News item'}</Link>
               </>}
               <button type="button" onClick={logoutUser} className="w-full rounded-xl px-3 py-2 text-start text-sm text-red-600 transition hover:bg-red-50">{lang === 'ar' ? 'تسجيل الخروج' : 'Log out'}</button>
             </WomenDropdown>}
@@ -184,11 +177,7 @@ function WomenChrome({ children }: { children: React.ReactNode }) {
             </div>
             <Link href={href('/profile')} className="block rounded-lg px-3 py-2 text-sm">{lang === 'ar' ? 'الملف الشخصي' : 'Profile'}</Link>
             {canManage && <Link href={href(adminUrl)} className="block rounded-lg px-3 py-2 text-sm">{lang === 'ar' ? 'إدارة الصفحة' : 'Manage page'}</Link>}
-            {canEdit && <>
-              {addItems.map((x) => <Link key={x.add} href={href(`${womenPageHref(x.slug)}&add=${x.add}`)} className="block rounded-lg px-3 py-2 text-sm">{x.label}</Link>)}
-              {can('news.create') && <Link href={href(`${womenPageHref('news')}&add=news`)} className="block rounded-lg px-3 py-2 text-sm">{ar ? '＋ خبر' : '＋ News item'}</Link>}
-              <Link href={href(womenPageHref('archive'))} className="block rounded-lg px-3 py-2 text-sm">{ar ? 'الأرشيف' : 'Archive'}</Link>
-            </>}
+            {can('news.create') && <Link href={href(`${womenPageHref('news')}&add=news`)} className="block rounded-lg px-3 py-2 text-sm">{ar ? '＋ خبر' : '＋ News item'}</Link>}
             <button type="button" onClick={logoutUser} className="w-full rounded-lg px-3 py-2 text-start text-sm text-red-200">{lang === 'ar' ? 'تسجيل الخروج' : 'Log out'}</button>
           </div>}
         </nav>}

@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { fmtDay } from '@/lib/utils';
 import { womenPageHref } from '@/lib/women-menu';
 import { useSite } from '@/components/site/site-context';
 import { MoreLink } from '@/components/site/more-link';
@@ -13,37 +12,12 @@ import { useMemberRoles } from '@/lib/member-roles';
 import { ContactForm } from '@/components/site/contact-form';
 import { ContactIcon, SocialIcon } from '@/components/site/icons';
 import { NewsCard, type Card as NewsCardData } from '@/components/site/cards';
-import type { CommitteeData, Activity, Member, NewsItem } from '@/components/site/committee-view';
+import { readWomenStats } from '@/lib/women-stats';
+import type { CommitteeData, Member, NewsItem } from '@/components/site/committee-view';
 import { ProIcon, IconTile, NumberedList, iconFor } from '@/components/site/pro-icon';
 import { WordView } from '@/components/site/word-view';
 import { Paged } from './women-pager';
-import { WomenCalendar, type CalItem } from './women-calendar';
-import { ActGroup, DialogState, Dialogs, ItemTools, ManageButton, WomenAdminProvider, WomenManageBar, useCanManage, useTr } from './women-manage';
-
-const todayStr = () => new Date().toISOString().slice(0, 10);
-/** last day of an item: its end date, or its (only) date when it has no end date */
-const lastDay = (a: Activity) => a.endDate || a.eventDate;
-/** already over: its last day has passed (an item with no date never ends by itself) */
-const autoArchived = (a: Activity) => !!lastDay(a) && lastDay(a)! < todayStr();
-type Status = 'upcoming' | 'ongoing' | 'finished' | null;
-/** upcoming: starts later · ongoing: started and not over · finished: over or archived by hand · null: no date (or a success story) */
-const statusOf = (a: Activity): Status => {
-  if (a.kind === 'success') return null;
-  if (a.archived || autoArchived(a)) return 'finished';
-  if (!a.eventDate) return null;
-  return a.eventDate > todayStr() ? 'upcoming' : 'ongoing';
-};
-const dayDiff = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / 86400000);
-/** "3 days" / "3 أيام" */
-function useDaysText() {
-  const { lang } = useI18n();
-  return (n: number) => {
-    if (lang !== 'ar') return `${n} ${n === 1 ? 'day' : 'days'}`;
-    return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`;
-  };
-}
-const isArchived = (a: Activity) => !!a.archived || autoArchived(a);
-const byDateDesc = (a: Activity, b: Activity) => (b.eventDate ?? '').localeCompare(a.eventDate ?? '') || b.id - a.id;
+import { DialogState, Dialogs, ItemTools, ManageButton, WomenAdminProvider, WomenManageBar, useCanManage, useTr } from './women-manage';
 
 const Box = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => <section className={`rounded-2xl bg-white p-5 shadow-card ring-1 ring-line ${className}`}>{children}</section>;
 const Heading = ({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) => (
@@ -72,90 +46,6 @@ function PageTitle({ icon, title, hint }: { icon: string; title: string; hint?: 
       </div>
       <div className="h-1 bg-gradient-to-r from-transparent via-accent to-transparent" aria-hidden="true" />
     </header>
-  );
-}
-
-function Tabs({ tabs, value, onChange }: { tabs: { key: string; label: string; count?: number }[]; value: string; onChange: (k: string) => void }) {
-  return (
-    <div role="tablist" className="flex flex-wrap gap-2">
-      {tabs.map((x) => (
-        <button key={x.key} role="tab" aria-selected={value === x.key} type="button" onClick={() => onChange(x.key)} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${value === x.key ? 'bg-secondary text-white shadow-card' : 'bg-primary/10 text-ink/80 hover:bg-primary/20'}`}>
-          {x.label}{x.count !== undefined && <span className="ms-1.5 text-xs opacity-70">({x.count})</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function useTypeName() {
-  const tr = useTr();
-  const names: Record<string, string> = {
-    meeting: tr('اجتماع', 'Meeting'), visit: tr('زيارة', 'Visit'), gathering: tr('لقاء', 'Gathering'), workshop: tr('ورشة عمل', 'Workshop'),
-    expo: tr('مشاركة في معرض', 'Exhibition'), event: tr('فعالية', 'Event'), initiative: tr('مبادرة', 'Initiative'), success: tr('قصة نجاح', 'Success story'),
-    recommendation: tr('توصية', 'Recommendation'), output: tr('مخرج', 'Output'),
-  };
-  return (k: string) => names[k] ?? k;
-}
-const typeOf = (a: Activity) => (a.kind === 'event' ? a.eventType || 'event' : a.kind);
-
-/** `?add=<name>` in the address opens that "add" window (the avatar menu's "add new content" uses it) */
-function useAutoAdd(name: string, open: () => void) {
-  const can = useCanManage();
-  useEffect(() => {
-    if (!can) return;
-    const sp = new URLSearchParams(window.location.search);
-    if (sp.get('add') !== name) return;
-    open();
-    sp.delete('add');
-    const q = sp.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${q ? `?${q}` : ''}${window.location.hash}`);
-  }, [can]); // eslint-disable-line react-hooks/exhaustive-deps
-}
-
-/** One initiative / activity / success story; the full text, goals and results open under it. */
-function ActCard({ a, tools, showType = true }: { a: Activity; tools?: React.ReactNode; showType?: boolean }) {
-  const tr = useTr();
-  const { lang } = useI18n();
-  const typeName = useTypeName();
-  const daysText = useDaysText();
-  const [open, setOpen] = useState(false);
-  const status = statusOf(a);
-  const multi = !!a.endDate && !!a.eventDate && a.endDate !== a.eventDate && a.kind !== 'success';
-  // "3 days" for a range; for one that is running: how long is left
-  const extra = multi ? [
-    daysText(dayDiff(a.eventDate!, a.endDate!) + 1),
-    status === 'ongoing' ? (a.endDate === todayStr() ? tr('ينتهي اليوم', 'ends today') : tr(`متبقّي ${daysText(dayDiff(todayStr(), a.endDate!))}`, `${daysText(dayDiff(todayStr(), a.endDate!))} left`)) : '',
-  ].filter(Boolean).join(' · ') : '';
-  const more = !!(a.body || a.goals || a.results);
-  return (
-    <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line transition hover:ring-accent/60">
-      {a.image && <img src={fileUrl(a.image)} alt="" loading="lazy" className="h-48 w-full object-contain bg-gray-100" />}
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {showType && <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">{typeName(typeOf(a))}</span>}
-          {a.eventDate && (a.kind !== 'success' || a.eventDate <= todayStr()) && <span className="text-gray-500">{fmtDay(lang, a.eventDate)}{multi ? ` – ${fmtDay(lang, a.endDate)}` : ''}</span>}
-          {status === 'upcoming' && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">{tr('قريباً', 'Upcoming')}</span>}
-          {status === 'ongoing' && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 font-semibold text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" aria-hidden="true" />{tr('جارٍ الآن', 'Ongoing')}</span>}
-          {isArchived(a) && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-stone-600">{tr('أرشيف', 'Archive')}</span>}
-        </div>
-        {extra && <p className="text-xs font-semibold text-primary">{extra}</p>}
-        <h3 className="text-lg font-extrabold leading-snug text-secondary">{a.title}</h3>
-        {a.subtitle && <p className="text-sm font-semibold text-primary">{a.subtitle}</p>}
-        {more && (
-          <>
-            {open && (
-              <div className="space-y-4 border-t border-line pt-3">
-                {a.body && <Rich html={a.body} />}
-                {a.goals && <div className="rounded-lg bg-primary/5 p-3"><h4 className="mb-1 text-sm font-extrabold text-secondary"><HIcon n="target" />{tr('الأهداف', 'Goals')}</h4><Rich html={a.goals} /></div>}
-                {a.results && <div className="rounded-lg bg-accent/10 p-3"><h4 className="mb-1 text-sm font-extrabold text-secondary"><HIcon n="check" />{tr('النتائج', 'Results')}</h4><Rich html={a.results} /></div>}
-              </div>
-            )}
-            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-auto self-start text-sm font-bold text-primary hover:underline">{open ? tr('إخفاء التفاصيل', 'Hide details') : tr('عرض التفاصيل', 'Show details')}</button>
-          </>
-        )}
-        {tools && <div className="mt-2 border-t border-dashed border-line pt-3">{tools}</div>}
-      </div>
-    </article>
   );
 }
 
@@ -203,11 +93,8 @@ export function WomenPages({ c, page, reload }: { c: CommitteeData; page: string
       {page === 'home' && <Home c={c} open={setDialog} />}
       {page === 'about' && <About c={c} open={setDialog} />}
       {page === 'organization' && <Structure c={c} open={setDialog} />}
-      {page === 'initiatives' && <Initiatives c={c} open={setDialog} />}
-      {page === 'activities' && <Activities c={c} open={setDialog} />}
       {(page === 'membership' || page === 'success') && <WomenMembership />}
       {page === 'news' && <NewsPage c={c} open={setDialog} />}
-      {page === 'archive' && <ArchivePage c={c} open={setDialog} />}
       {page === 'contact' && <ContactPage />}
       {page === 'chair-word' && <ChairWordPage />}
       <Dialogs state={dialog} close={() => setDialog(null)} />
@@ -223,82 +110,31 @@ function ChairWordPage() {
   return <div className="-mx-4 -my-6"><WordView data={data} /></div>;
 }
 
-function EditActTools({ a, group, open }: { a: Activity; group: ActGroup; open: Open }) {
-  return <ItemTools kind="activity" id={a.id} archived={a.archived} canArchive={!autoArchived(a)} onEdit={() => open({ type: 'activity', group, editId: a.id })} />;
-}
-
 const PAGE_SIZE = 9;
-function ActGrid({ items, group, open, showType, resetKey, cols = 'md:grid-cols-2 lg:grid-cols-3' }: { items: Activity[]; group: ActGroup; open: Open; showType?: boolean; resetKey?: string; cols?: string }) {
-  if (!items.length) return <Empty />;
-  return <Paged items={items} size={PAGE_SIZE} resetKey={resetKey} render={(slice) => <div className={`grid gap-5 ${cols}`}>{slice.map((a) => <ActCard key={a.id} a={a} showType={showType} tools={<EditActTools a={a} group={group} open={open} />} />)}</div>} />;
-}
 
 // ---------------------------------------------------------------- home: the committee as a small site of its own
 function Home({ c, open }: { c: CommitteeData; open: Open }) {
   const tr = useTr();
-  const { href, t } = useI18n();
-  const { loc } = useSite();
-  const vision = loc('women', 'vision');
-  const mission = loc('women', 'mission');
-  const goals = lines(loc('women', 'goals'));
-  const activities = [...c.meetings, ...(c.visits ?? []), ...(c.events ?? [])];
-  const initiatives = c.initiatives.filter((a) => !isArchived(a)).sort(byDateDesc);
-  const comingUp = activities.filter((a) => a.upcoming).sort((a, b) => (a.eventDate ?? '').localeCompare(b.eventDate ?? ''));
-  const { roles } = useMemberRoles();
-  const leader = c.members.find((m) => m.role === roles.women[0]?.key); // the first position of the list (Settings -> Women Business Committee -> Positions)
-  const stats = [
-    { n: c.members.length, label: tr('عضوة', 'Members'), icon: '👥', slug: 'organization' },
-    { n: c.initiatives.length, label: tr('مبادرة ومشروع', 'Initiatives'), icon: '🌱', slug: 'initiatives' },
-    { n: activities.length, label: tr('نشاط وفعالية', 'Activities'), icon: '📅', slug: 'activities' },
-  ];
+  const { href } = useI18n();
   const cards = [
     { slug: 'about', icon: '💡', title: tr('عن اللجنة', 'About the committee'), text: tr('من نحن، رؤيتنا ورسالتنا وأهدافنا', 'Who we are, our vision, mission and goals') },
     { slug: 'organization', icon: '🏛', title: tr('الهيكلية التنظيمية', 'Organisational structure'), text: tr('الرئيسة وأمينة السر والعضوات ومهامهن', 'The chair, the secretary, the members and their tasks') },
-    { slug: 'initiatives', icon: '🌱', title: tr('المبادرات والمشاريع', 'Initiatives & projects'), text: tr('ما تطلقه اللجنة: تفاصيله وأهدافه ونتائجه', 'What the committee launches: details, goals and results') },
-    { slug: 'activities', icon: '📅', title: tr('الأنشطة والفعاليات', 'Activities & events'), text: tr('الاجتماعات والزيارات واللقاءات وورش العمل والمعارض', 'Meetings, visits, gatherings, workshops and exhibitions') },
     { slug: 'membership', icon: '🤝', title: tr('الانتساب', 'Membership'), text: tr('الشروط والوثائق والرسوم وطلب الانتساب', 'Conditions, documents, fees and the application') },
-    { slug: 'news', icon: '📰', title: tr('الأخبار', 'News'), text: tr('آخر أخبار اللجنة وسيدات الأعمال', 'The latest from the committee and businesswomen') },
   ];
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {stats.map((x) => (
-          <Link key={x.slug} href={href(womenPageHref(x.slug))} className="rounded-2xl bg-white p-4 text-center shadow-card ring-1 ring-line transition hover:ring-accent/60">
-            <div className="mx-auto mb-1 grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true"><ProIcon name={iconFor(x.icon)} size={20} /></div>
-            <div className="text-3xl font-extrabold text-secondary">{x.n}</div>
-            <div className="text-xs font-semibold text-gray-600">{x.label}</div>
-          </Link>
-        ))}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((x) => (
-          <Link key={x.slug} href={href(womenPageHref(x.slug))} className="group flex items-start gap-3 rounded-2xl bg-white p-5 shadow-card ring-1 ring-line transition hover:ring-accent/60">
-            <IconTile name={iconFor(x.icon)} className="h-12 w-12" />
-            <span><span className="block font-extrabold text-secondary group-hover:text-primary">{x.title}</span><span className="mt-1 block text-sm leading-6 text-ink/70">{x.text}</span></span>
+          <Link key={x.slug} href={href(womenPageHref(x.slug))} className="group flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-line transition hover:ring-accent/60">
+            <IconTile name={iconFor(x.icon)} className="h-14 w-14" />
+            <span className="block text-lg font-extrabold text-secondary group-hover:text-primary">{x.title}</span>
+            <span className="block text-sm leading-6 text-ink/70">{x.text}</span>
           </Link>
         ))}
+        <StatisticsCard />
       </div>
-
-      {(vision || mission || goals.length > 0) && (
-        <div className="grid gap-4 md:grid-cols-3">
-          {vision && <Box><Heading>{t('women.vision')}</Heading><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{vision}</p></Box>}
-          {mission && <Box><Heading>{t('women.mission')}</Heading><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{mission}</p></Box>}
-          {goals.length > 0 && <Box><Heading>{t('women.goals')}</Heading><NumberedList items={goals} /></Box>}
-        </div>
-      )}
-
-      {initiatives.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('initiatives'))}>{tr('كل المبادرات', 'All initiatives')}</MoreLink>}>{tr('أحدث المبادرات والمشاريع', 'Latest initiatives & projects')}</Heading>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{initiatives.slice(0, 3).map((a) => <ActCard key={a.id} a={a} showType={false} />)}</div></section>}
-
-      {comingUp.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('activities'))}>{tr('كل الأنشطة', 'All activities')}</MoreLink>}>{tr('الأنشطة القادمة', 'Coming up')}</Heading>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{comingUp.slice(0, 3).map((a) => <ActCard key={a.id} a={a} />)}</div></section>}
 
       {c.news.length > 0 && <section><Heading action={<MoreLink href={href(womenPageHref('news'))}>{tr('كل الأخبار', 'All news')}</MoreLink>}>{tr('آخر الأخبار', 'Latest news')}</Heading><NewsGrid items={c.news} limit={3} /></section>}
-
-      {leader && <Box className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-start"><div className="w-40 shrink-0"><PersonCard m={leader} /></div>
-        <div><h2 className="text-lg font-extrabold text-secondary">{tr('رئيسة اللجنة', 'Committee chair')}</h2>{leader.title && <p className="mt-1 text-sm leading-7 text-ink/80">{leader.title}</p>}
-          <MoreLink href={href(womenPageHref('organization'))} className="mt-3">{tr('الهيكلية التنظيمية', 'The structure')}</MoreLink></div></Box>}
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary p-5 text-white shadow-card">
         <div><h2 className="text-lg font-extrabold">{tr('هل لديكِ مشروع أو سؤال؟', 'Have a project or a question?')}</h2><p className="text-sm text-white/80">{tr('تواصلي مع لجنة سيدات الأعمال', 'Get in touch with the committee')}</p></div>
@@ -306,6 +142,31 @@ function Home({ c, open }: { c: CommitteeData; open: Open }) {
       </section>
       <ManageHome open={open} />
     </div>
+  );
+}
+
+/** The fourth home card: the numbers typed in Settings -> Women Business Committee -> Statistics. */
+function StatisticsCard() {
+  const tr = useTr();
+  const { lang, href } = useI18n();
+  const { s } = useSite();
+  const { can } = useAuth();
+  const items = readWomenStats(s('women', 'statistics'));
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-accent/50">
+      <h2 className="text-lg font-extrabold text-secondary">{tr('إحصائيات سيدات الأعمال', 'Women in numbers')}</h2>
+      {items.length ? (
+        <dl className="grid flex-1 grid-cols-2 content-center gap-4">
+          {items.map((x) => (
+            <div key={x.id} className="flex flex-col-reverse">
+              <dt className="text-xs font-semibold leading-5 text-ink/70">{(lang === 'ar' ? x.labelAr : x.labelEn) || x.labelAr}</dt>
+              <dd dir="ltr" className="break-words text-2xl font-extrabold text-primary">{x.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : <p className="flex flex-1 items-center justify-center text-sm text-gray-500">{tr('ستُنشر الإحصائيات قريباً', 'Statistics coming soon')}</p>}
+      {can('settings.update') && <Link href={href('/admin/settings?page=women&tab=statistics')} className="text-sm font-bold text-primary hover:underline">✎ {tr('تعديل الأرقام', 'Edit numbers')}</Link>}
+    </section>
   );
 }
 function ManageHome({ open }: { open: Open }) {
@@ -316,8 +177,6 @@ function ManageHome({ open }: { open: Open }) {
     <Box className="border-2 border-dashed border-primary/40 bg-primary/5">
       <Heading>{tr('إدارة سريعة', 'Quick management')}</Heading>
       <div className="flex flex-wrap gap-2">
-        <ManageButton onClick={() => open({ type: 'activity', group: 'initiative' })}>＋ {tr('مبادرة / مشروع', 'Initiative / project')}</ManageButton>
-        <ManageButton onClick={() => open({ type: 'activity', group: 'activity' })}>＋ {tr('نشاط / فعالية', 'Activity / event')}</ManageButton>
         <ManageButton onClick={() => open({ type: 'member' })}>＋ {tr('عضوة', 'Member')}</ManageButton>
         <ManageButton tone="ghost" onClick={() => open({ type: 'texts', part: 'about' })}>✎ {tr('عن اللجنة', 'About')}</ManageButton>
         <ManageButton tone="ghost" onClick={() => open({ type: 'texts', part: 'structure' })}>✎ {tr('الهيكلية', 'Structure')}</ManageButton>
@@ -369,7 +228,7 @@ function Structure({ c, open }: { c: CommitteeData; open: Open }) {
   const rank = (k: string) => { const i = roles.women.findIndex((o) => o.key === k); return i < 0 ? 999 : i; };
   const members = c.members.filter((m) => m.role === 'member');
   const leaders = c.members.filter((m) => m.role !== 'member').sort((a, b) => rank(a.role) - rank(b.role));
-  const tools = (m: Member) => <ItemTools kind="member" id={m.id} onEdit={() => open({ type: 'member', editId: m.id })} />;
+  const tools = (m: Member) => <ItemTools id={m.id} onEdit={() => open({ type: 'member', editId: m.id })} />;
   return (
     <div className="space-y-6">
       <PageTitle icon="🏛" title={tr('الهيكلية التنظيمية', 'Organisational structure')} />
@@ -387,79 +246,6 @@ function Structure({ c, open }: { c: CommitteeData; open: Open }) {
           {traits.length > 0 && <Box><Heading><HIcon n="star" />{tr('الصفات التنظيمية', 'Organisational characteristics')}</Heading><ul className="list-disc space-y-2 pe-5 text-sm leading-7 text-ink/80">{traits.map((x, i) => <li key={i}>{x}</li>)}</ul></Box>}
         </div>
       )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- list + small calendar on the side
-const inDay = (a: Activity, day: string) => !!a.eventDate && a.eventDate <= day && lastDay(a)! >= day;
-/** the calendar sits beside the list on wide screens and above it on phones; a clicked day lists only the items running on that day */
-function WithCalendar({ all, day, setDay, children }: { all: Activity[]; day: string | null; setDay: (d: string | null) => void; children: React.ReactNode }) {
-  const tr = useTr();
-  const { lang } = useI18n();
-  const items: CalItem[] = all.filter((a) => a.eventDate).map((a) => ({ id: a.id, start: a.eventDate!, end: lastDay(a)!, live: !isArchived(a) }));
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
-      <div className="min-w-0 space-y-6">
-        {day && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-primary/10 px-4 py-2.5 text-sm ring-1 ring-primary/20">
-            <span className="font-semibold text-secondary">{tr('عناصر يوم', 'Items on')} {fmtDay(lang, day)} ({all.filter((a) => inDay(a, day)).length})</span>
-            <button type="button" onClick={() => setDay(null)} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-primary ring-1 ring-line transition hover:ring-accent">✕ {tr('إلغاء التصفية', 'Clear')}</button>
-          </div>
-        )}
-        {children}
-      </div>
-      <aside className="order-first lg:sticky lg:top-24 lg:order-none"><WomenCalendar items={items} today={todayStr()} selected={day} onSelect={setDay} /></aside>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- initiatives & projects (current / archive)
-function Initiatives({ c, open }: { c: CommitteeData; open: Open }) {
-  const tr = useTr();
-  const [tab, setTab] = useState<'current' | 'archive'>('current');
-  const [day, setDay] = useState<string | null>(null);
-  useAutoAdd('initiative', () => open({ type: 'activity', group: 'initiative' }));
-  const all = [...c.initiatives].sort(byDateDesc);
-  const current = all.filter((a) => !isArchived(a));
-  const past = all.filter(isArchived);
-  return (
-    <div className="space-y-6">
-      <PageTitle icon="🌱" title={tr('المبادرات والمشاريع', 'Initiatives & projects')} hint={tr('ما تطلقه اللجنة من مبادرات ومشاريع: تفاصيل كل واحدة وأهدافها ونتائجها', 'What the committee launches: the details, goals and results of each')} />
-      <WithCalendar all={all} day={day} setDay={setDay}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onChange={(k) => { setDay(null); setTab(k as 'current' | 'archive'); }} tabs={[{ key: 'current', label: tr('الحالية', 'Current'), count: current.length }, { key: 'archive', label: tr('الأرشيف', 'Archive'), count: past.length }]} />
-        <ManageButton onClick={() => open({ type: 'activity', group: 'initiative' })}>＋ {tr('إضافة مبادرة / مشروع', 'Add an initiative / project')}</ManageButton>
-      </div>
-      <ActGrid items={day ? all.filter((a) => inDay(a, day)) : tab === 'current' ? current : past} group="initiative" open={open} showType={false} resetKey={`${tab}|${day}`} cols="md:grid-cols-2 xl:grid-cols-3" />
-      </WithCalendar>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- activities & events (filter by type, current / archive)
-function Activities({ c, open }: { c: CommitteeData; open: Open }) {
-  const tr = useTr();
-  const typeName = useTypeName();
-  const [tab, setTab] = useState<'current' | 'archive'>('current');
-  const [type, setType] = useState('all');
-  const [day, setDay] = useState<string | null>(null);
-  useAutoAdd('activity', () => open({ type: 'activity', group: 'activity' }));
-  const all = [...c.meetings, ...(c.visits ?? []), ...(c.events ?? [])].sort(byDateDesc);
-  const pool = all.filter((a) => (tab === 'current' ? !isArchived(a) : isArchived(a)));
-  const types = ['meeting', 'visit', 'gathering', 'workshop', 'expo'];
-  const shown = pool.filter((a) => type === 'all' || typeOf(a) === type);
-  return (
-    <div className="space-y-6">
-      <PageTitle icon="📅" title={tr('الأنشطة والفعاليات', 'Activities & events')} hint={tr('الاجتماعات والزيارات واللقاءات وورش العمل والمشاركات في المعارض', 'Meetings, visits, gatherings, workshops and exhibition participation')} />
-      <WithCalendar all={all} day={day} setDay={setDay}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onChange={(k) => { setDay(null); setTab(k as 'current' | 'archive'); }} tabs={[{ key: 'current', label: tr('الحالية والقادمة', 'Current & upcoming'), count: all.filter((a) => !isArchived(a)).length }, { key: 'archive', label: tr('الأرشيف', 'Archive'), count: all.filter(isArchived).length }]} />
-        <ManageButton onClick={() => open({ type: 'activity', group: 'activity' })}>＋ {tr('إضافة نشاط / فعالية', 'Add an activity / event')}</ManageButton>
-      </div>
-      <Tabs value={type} onChange={(k) => { setDay(null); setType(k); }} tabs={[{ key: 'all', label: tr('الكل', 'All'), count: pool.length }, ...types.map((k) => ({ key: k, label: typeName(k), count: pool.filter((a) => typeOf(a) === k).length }))]} />
-      <ActGrid items={day ? all.filter((a) => inDay(a, day)) : shown} group="activity" open={open} resetKey={`${tab}|${type}|${day}`} cols="md:grid-cols-2 xl:grid-cols-3" />
-      </WithCalendar>
     </div>
   );
 }
@@ -483,24 +269,6 @@ function NewsPage({ c, open }: { c: CommitteeData; open: Open }) {
       <PageTitle icon="📰" title={tr('الأخبار', 'News')} hint={tr('كل خبر تصنيفه الرئيسي «سيدات أعمال» يظهر هنا تلقائياً', 'Every news item whose main category is "businesswomen" appears here automatically')} />
       {mayAdd && <div className="flex justify-end"><button type="button" onClick={() => open({ type: 'news' })} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110">＋ {tr('إضافة خبر', 'Add a news item')}</button></div>}
       {c.news.length ? <Paged items={c.news} size={PAGE_SIZE} render={(slice) => <NewsGrid items={slice} />} /> : <Empty />}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- archive: past (or archived) initiatives and activities
-function ArchivePage({ c, open }: { c: CommitteeData; open: Open }) {
-  const tr = useTr();
-  const typeName = useTypeName();
-  const [type, setType] = useState('all');
-  const all = [...c.initiatives, ...c.meetings, ...(c.visits ?? []), ...(c.events ?? []), ...c.recommendations, ...(c.outputs ?? [])].filter(isArchived).sort(byDateDesc);
-  const kinds = [...new Set(all.map(typeOf))];
-  const shown = all.filter((a) => type === 'all' || typeOf(a) === type);
-  const group = (a: Activity): ActGroup => (a.kind === 'initiative' ? 'initiative' : 'activity');
-  return (
-    <div className="space-y-6">
-      <PageTitle icon="🗄" title={tr('الأرشيف', 'Archive')} hint={tr('المبادرات والأنشطة السابقة', 'Past initiatives and activities')} />
-      <Tabs value={type} onChange={setType} tabs={[{ key: 'all', label: tr('الكل', 'All'), count: all.length }, ...kinds.map((k) => ({ key: k, label: typeName(k), count: all.filter((a) => typeOf(a) === k).length }))]} />
-      {shown.length ? <Paged items={shown} size={PAGE_SIZE} resetKey={type} render={(slice) => <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{slice.map((a) => <ActCard key={a.id} a={a} tools={<EditActTools a={a} group={group(a)} open={open} />} />)}</div>} /> : <Empty />}
     </div>
   );
 }

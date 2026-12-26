@@ -15,20 +15,20 @@ import { RequirePerm } from '@/components/admin/guard';
 import { PlainEditor } from '@/components/admin/plain-editor';
 
 interface Member { id: number; role: string; nameAr: string; nameEn: string; titleAr: string; titleEn: string; photoUrl: string | null; sortOrder: number }
-interface Activity { id: number; kind: string; titleAr: string; titleEn: string; bodyAr: string; bodyEn: string; goalsAr: string; goalsEn: string; resultsAr: string; resultsEn: string; eventDate: string | null }
+interface Activity { id: number; kind: string; titleAr: string; titleEn: string; bodyAr: string; bodyEn: string; eventDate: string | null }
 interface LinkedNews { id: number; title: string; publishAt: string | null }
 export interface CommitteeRow { id: number; kind: string; group?: 'specialized' | 'sectoral'; nameAr: string; nameEn: string; summaryAr: string; summaryEn: string; dutiesAr: string; dutiesEn: string; chairNameAr: string; chairNameEn: string; activityTagsAr: string; activityTagsEn: string; logoUrl: string | null; sortOrder: number; isActive: boolean }
 type Row = CommitteeRow;
 interface Full extends Row { members: Member[]; activities: Activity[]; news: LinkedNews[] }
 type Draft = Omit<Row, 'id' | 'sortOrder'> & { id?: number; sortOrder: string };
 
-const ACTS = ['meeting', 'visit', 'recommendation', 'output', 'event', 'initiative', 'success'];
+const ACTS = ['meeting', 'visit', 'recommendation', 'output', 'event'];
 const EMPTY: Draft = { kind: 'sector', group: 'sectoral', nameAr: '', nameEn: '', summaryAr: '', summaryEn: '', dutiesAr: '', dutiesEn: '', chairNameAr: '', chairNameEn: '', activityTagsAr: '', activityTagsEn: '', logoUrl: null, sortOrder: '0', isActive: true };
 const EMPTY_MEMBER = { role: 'member', nameAr: '', nameEn: '', titleAr: '', titleEn: '', sortOrder: '0' };
-const EMPTY_ACT = { kind: 'meeting', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', goalsAr: '', goalsEn: '', resultsAr: '', resultsEn: '', eventDate: '' };
+const EMPTY_ACT = { kind: 'meeting', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', eventDate: '' };
 
 /**
- * The window of one committee: details, members, activities (meetings, visits, recommendations, initiatives ...) and linked news.
+ * The window of one committee: details, members, activities (meetings, visits, recommendations ...) and linked news.
  * Used by the Settings table and by the public Committees pages (so a manager does not have to leave the page).
  * Give `row` (already loaded) or `id` (loaded here); with neither it adds a new committee. `onChanged` runs when the window closes after a change.
  */
@@ -126,8 +126,6 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
     const body = {
       kind: aDraft.kind, titleAr: aDraft.titleAr.trim(), titleEn: aDraft.titleEn.trim() || null,
       bodyAr: aDraft.bodyAr || null, bodyEn: aDraft.bodyEn || null,
-      goalsAr: aDraft.goalsAr || null, goalsEn: aDraft.goalsEn || null,
-      resultsAr: aDraft.resultsAr || null, resultsEn: aDraft.resultsEn || null,
       eventDate: aDraft.eventDate || null,
     };
     try {
@@ -168,7 +166,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
         <div className="flex flex-wrap gap-2">
           {tabBtn('details', t('cm.manage.details'))}
           {tabBtn('members', t('cm.manage.members'), !hasId)}
-          {tabBtn('activities', t('cm.manage.activities'), !hasId)}
+          {roleScope !== 'women' && tabBtn('activities', t('cm.manage.activities'), !hasId)}
           {tabBtn('news', t('cm.manage.news'), !hasId)}
         </div>
         {!hasId && <p className="text-xs text-gray-500">{t('cm.saveFirst')}</p>}
@@ -247,19 +245,13 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
             {aDraft && (
               <form onSubmit={saveActivity} className="space-y-3 rounded-xl border border-line p-3">
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Field label={t('cm.actKind')}><select className={inputCls} value={aDraft.kind} onChange={(e) => setADraft({ ...aDraft, kind: e.target.value })}>{ACTS.filter((k) => (k !== 'initiative' && k !== 'success') || draft.kind === 'women').map((k) => <option key={k} value={k}>{t(`cm.act.${k}`)}</option>)}</select></Field>
+                  <Field label={t('cm.actKind')}><select className={inputCls} value={aDraft.kind} onChange={(e) => setADraft({ ...aDraft, kind: e.target.value })}>{ACTS.map((k) => <option key={k} value={k}>{t(`cm.act.${k}`)}</option>)}</select></Field>
                   <Field label={t('cm.date')}><input type="date" className={inputCls} value={aDraft.eventDate ?? ''} onChange={(e) => setADraft({ ...aDraft, eventDate: e.target.value })} /></Field>
                   <Field label={t('pg.titleAr')}><input required maxLength={255} dir="rtl" className={inputCls} value={aDraft.titleAr} onChange={(e) => setADraft({ ...aDraft, titleAr: e.target.value })} /></Field>
                   <Field label={t('pg.titleEn')}><input maxLength={255} dir="ltr" className={inputCls} value={aDraft.titleEn} onChange={(e) => setADraft({ ...aDraft, titleEn: e.target.value })} /></Field>
                 </div>
                 <Field plain label={t('cm.bodyAr')}><PlainEditor key={`aa-${aDraft.id ?? 'new'}`} value={aDraft.bodyAr} onChange={(h) => setADraft((d) => (d ? { ...d, bodyAr: h } : d))} dir="rtl" /></Field>
                 <Field plain label={t('cm.bodyEn')} hint={t('faq.hint')}><PlainEditor key={`ae-${aDraft.id ?? 'new'}`} value={aDraft.bodyEn} onChange={(h) => setADraft((d) => (d ? { ...d, bodyEn: h } : d))} dir="ltr" /></Field>
-                {(aDraft.kind === 'initiative' || aDraft.kind === 'success') && <>
-                  <Field plain label={t('women.goals')}><PlainEditor key={`ag-${aDraft.id ?? 'new'}`} value={aDraft.goalsAr} onChange={(h) => setADraft((d) => (d ? { ...d, goalsAr: h } : d))} dir="rtl" /></Field>
-                  <Field plain label={t('women.goalsEn')}><PlainEditor key={`age-${aDraft.id ?? 'new'}`} value={aDraft.goalsEn} onChange={(h) => setADraft((d) => (d ? { ...d, goalsEn: h } : d))} dir="ltr" /></Field>
-                  <Field plain label={t('women.results')}><PlainEditor key={`ar-${aDraft.id ?? 'new'}`} value={aDraft.resultsAr} onChange={(h) => setADraft((d) => (d ? { ...d, resultsAr: h } : d))} dir="rtl" /></Field>
-                  <Field plain label={t('women.resultsEn')}><PlainEditor key={`are-${aDraft.id ?? 'new'}`} value={aDraft.resultsEn} onChange={(h) => setADraft((d) => (d ? { ...d, resultsEn: h } : d))} dir="ltr" /></Field>
-                </>}
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setADraft(null)}>{t('app.cancel')}</Button><Button>{t('app.save')}</Button></div>
               </form>
             )}
@@ -370,7 +362,7 @@ export function CommitteesAdmin({ kind = 'sector' }: { kind?: 'sector' | 'women'
           {fact(t('faq.active'), yn(women.isActive))}
         </dl>
         {!women.isActive && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{t('cm.womenOne')}</p>}
-        <p className="mt-3 text-xs text-gray-500">{ar ? 'أعضاء اللجنة وأنشطتها وأخبارها من نافذة «تعديل»، وقائمة الصفات من تبويب «الصفات».' : 'Members, activities and news are managed from “Edit”; the position list is in the “Positions” tab.'}</p>
+        <p className="mt-3 text-xs text-gray-500">{ar ? 'أعضاء اللجنة وأخبارها من نافذة «تعديل»، وقائمة الصفات من تبويب «الصفات».' : 'Members and news are managed from “Edit”; the position list is in the “Positions” tab.'}</p>
       </section>
     );
   };

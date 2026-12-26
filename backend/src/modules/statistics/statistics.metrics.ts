@@ -52,7 +52,6 @@ export const METRICS: MetricDef[] = [
   m('committees', 'committee_members', 'أعضاء اللجان', 'Committee members', count(CC.COMMITTEE_MEMBER)),
   m('committees', 'committee_meetings', 'اجتماعات اللجان', 'Committee meetings', count(CC.COMMITTEE_MEETING)),
   m('committees', 'committee_visits', 'زيارات اللجان', 'Committee visits', count(CC.COMMITTEE_VISIT)),
-  m('committees', 'committee_initiatives', 'مبادرات اللجان', 'Committee initiatives', count(CC.COMMITTEE_INITIATIVE)),
   m('committees', 'committee_recommendations', 'توصيات اللجان', 'Committee recommendations', count(CC.COMMITTEE_RECOMMENDATION)),
   m('training', 'courses', 'الدورات التدريبية', 'Training courses', count(CC.COURSE)),
   m('training', 'trainers', 'المدربون', 'Trainers', count(CC.TRAINER)),

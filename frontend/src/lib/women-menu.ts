@@ -23,18 +23,15 @@ export interface WomenMenu { navigation: WomenMenuEntry[]; footer: WomenMenuEntr
 export const WOMEN_PAGE_CATALOG: WomenMenuPage[] = [
   { type: 'page', slug: 'about', labelAr: 'عن اللجنة', labelEn: 'About the committee', isActive: true, newTab: false },
   { type: 'page', slug: 'organization', labelAr: 'الهيكلية التنظيمية', labelEn: 'Organizational structure', isActive: true, newTab: false },
-  { type: 'page', slug: 'initiatives', labelAr: 'المبادرات والمشاريع', labelEn: 'Initiatives & projects', isActive: true, newTab: false },
-  { type: 'page', slug: 'activities', labelAr: 'الأنشطة والفعاليات', labelEn: 'Activities & events', isActive: true, newTab: false },
   { type: 'page', slug: 'membership', labelAr: 'الانتساب', labelEn: 'Membership', isActive: true, newTab: false },
   { type: 'page', slug: 'news', labelAr: 'الأخبار', labelEn: 'News', isActive: true, newTab: false },
   { type: 'page', slug: 'contact', labelAr: 'تواصل معنا', labelEn: 'Contact us', isActive: true, newTab: false },
-  { type: 'page', slug: 'archive', labelAr: 'الأرشيف', labelEn: 'Archive', isActive: true, newTab: false },
   { type: 'page', slug: 'media', labelAr: 'الوسائط', labelEn: 'Media', isActive: true, newTab: false },
 ];
 
 export const WOMEN_BUILT_IN_PAGES = new Set([
-  'home', 'about', 'organization', 'initiatives', 'activities', 'membership',
-  'news', 'archive', 'media', 'contact', 'chair-word',
+  'home', 'about', 'organization', 'membership',
+  'news', 'media', 'contact', 'chair-word',
 ]);
 
 const page = (slug: string, labelAr: string, labelEn: string): WomenMenuPage => ({
@@ -48,14 +45,11 @@ export const DEFAULT_WOMEN_MENU: WomenMenu = {
       items: [
         page('about', 'عن اللجنة', 'About the committee'),
         page('organization', 'الهيكلية التنظيمية', 'Organizational structure'),
-        page('initiatives', 'المبادرات والمشاريع', 'Initiatives & projects'),
-        page('activities', 'الأنشطة والفعاليات', 'Activities & events'),
         page('membership', 'الانتساب', 'Membership'),
       ],
     },
     page('news', 'الأخبار', 'News'),
     page('contact', 'تواصل معنا', 'Contact us'),
-    page('archive', 'الأرشيف', 'Archive'),
   ],
   footer: [
     {
@@ -63,14 +57,11 @@ export const DEFAULT_WOMEN_MENU: WomenMenu = {
       items: [
         page('about', 'عن اللجنة', 'About the committee'),
         page('organization', 'الهيكلية التنظيمية', 'Organizational structure'),
-        page('initiatives', 'المبادرات والمشاريع', 'Initiatives & projects'),
-        page('activities', 'الأنشطة والفعاليات', 'Activities & events'),
         page('membership', 'الانتساب', 'Membership'),
       ],
     },
     page('news', 'الأخبار', 'News'),
     page('contact', 'تواصل معنا', 'Contact us'),
-    page('archive', 'الأرشيف', 'Archive'),
   ],
 };
 
@@ -106,8 +97,8 @@ function fromLegacy(items: unknown, fallback: WomenMenuEntry[]): WomenMenuEntry[
       isActive: old.isActive !== false,
     }] : [];
   });
-  const single = pages.filter((entry) => ['news', 'contact', 'archive'].includes(entry.slug));
-  const nested = pages.filter((entry) => !['news', 'contact', 'archive'].includes(entry.slug));
+  const single = pages.filter((entry) => ['news', 'contact'].includes(entry.slug));
+  const nested = pages.filter((entry) => !['news', 'contact'].includes(entry.slug));
   return [
     ...(nested.length ? [{ type: 'dropdown' as const, titleAr: 'عن اللجنة', titleEn: 'About the committee', isActive: true, items: nested }] : []),
     ...single,

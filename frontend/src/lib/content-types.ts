@@ -26,7 +26,6 @@ export const CONTENT_TYPES: ContentType[] = [
   T('COMMITTEE_RECOMMENDATION', 'توصيات اللجان', 'Committee recommendations', 'committees', 'committees', ['committees.read'], 'committees'),
   T('COMMITTEE_OUTPUT', 'مخرجات اللجان', 'Committee outputs', 'committees', 'committees', ['committees.read'], 'committees'),
   T('COMMITTEE_EVENT', 'فعاليات اللجان', 'Committee events', 'committees', 'committees', ['committees.read'], 'committees'),
-  T('COMMITTEE_INITIATIVE', 'مبادرات اللجان', 'Committee initiatives', 'committees', 'committees', ['committees.read'], 'committees'),
   T('COURSE', 'الدورات التدريبية', 'Training courses', 'training', 'courses', ['courses.read'], 'training'),
   T('TRAINER', 'المدربون', 'Trainers', 'training', 'trainers', ['courses.read'], 'training'),
   T('EXPO_EXHIBITOR', 'عارضو المعرض', 'Expo exhibitors', 'expo', 'exhibitors', ['expo.read'], 'expo'),

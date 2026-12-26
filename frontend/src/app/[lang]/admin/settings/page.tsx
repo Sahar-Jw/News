@@ -1,4 +1,6 @@
 'use client';
+import { WomenHeroAdmin } from '@/components/admin/women-hero-admin';
+import { WomenStatisticsAdmin } from '@/components/admin/women-statistics-admin';
 import { WomenMembershipAdmin } from '@/components/admin/women-membership-admin';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -65,6 +67,8 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   'expo.about': () => <ExpoSettingsAdmin section="about" />, 'expo.sectors': () => <ExpoSettingsAdmin section="sectors" />, 'expo.info': () => <ExpoSettingsAdmin section="info" />,
   'expo.contact': () => <ExpoSettingsAdmin section="contact" />, 'expo.identity': () => <ExpoSettingsAdmin section="identity" />,
   'services.messages': () => <FormSubmissionsAdmin slugs={['contact-one-stop']} />, 'women.messages': () => <FormSubmissionsAdmin slugs={['contact-women']} />,
+  'women.hero': () => <WomenHeroAdmin />,
+  'women.statistics': () => <WomenStatisticsAdmin />,
   'women.membership': () => <WomenMembershipAdmin />, 'women.applications': () => <FormSubmissionsAdmin slugs={['women-membership']} />,
   'membership.services': () => <ServicesAdmin />, 'membership.applications': () => <FormSubmissionsAdmin slugs={['membership']} />, 'membership.content': () => <MembershipContent />,
   'incubator.projects': () => <IncubatorProjectsAdmin />, 'incubator.applications': () => <FormSubmissionsAdmin slugs={['incubator-application']} />,

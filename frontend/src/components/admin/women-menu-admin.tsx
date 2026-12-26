@@ -247,7 +247,7 @@ export function WomenMenuAdmin({ site = 'women' }: { site?: 'women' | 'expo' }) 
           </div>
         </section>}
         {menu?.[part].map((entry, index) => entry.type === 'dropdown' && (
-          <section key={`${part}-${index}-${entry.titleAr}`} className={`overflow-hidden rounded-2xl bg-white shadow-card ring-1 transition ${dropTarget?.part === part && dropTarget.group === String(index) ? 'ring-2 ring-primary' : 'ring-line'} ${entry.isActive ? '' : 'opacity-75'}`}
+          <section key={`${part}-${index}`} className={`overflow-hidden rounded-2xl bg-white shadow-card ring-1 transition ${dropTarget?.part === part && dropTarget.group === String(index) ? 'ring-2 ring-primary' : 'ring-line'} ${entry.isActive ? '' : 'opacity-75'}`}
             onDragOver={(event) => { if (drag?.part === part) { event.preventDefault(); event.stopPropagation(); setDropTarget({ part, group: String(index) }); } }}
             onDrop={(event) => handleDrop(event, part, index)}>
             <header className="flex items-start gap-2 border-b border-line bg-gradient-to-l from-primary/5 to-transparent p-3">

@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
@@ -8,6 +9,7 @@ import { escapeLike } from '../../common/utils/text';
 import { UPLOAD_LIMITS_CATEGORY, UPLOAD_LIMIT_DEFS, UploadLimitKey, applyUploadLimits } from '../../common/upload-limits';
 import { SiteSetting } from './site-setting.entity';
 import { AuditService } from '../audit/audit.service';
+import { WOMEN_HERO_KEY, WomenHero, readWomenHero } from './women-hero';
 import { FileStorageService, HERO_WIDTH } from '../files/file-storage.service';
 import { NavItem } from '../nav/nav.entity';
 import { SettingsListQueryDto } from './settings.dto';
@@ -206,6 +208,73 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     if (!path) return;
     const others = await this.repo.createQueryBuilder('s').where('s.valueType = :t AND s.value = :v AND s.id <> :id', { t: 'file', v: path, id: exceptId }).getCount();
     if (!others) await this.storage.remove(path);
+  }
+
+  // ---------------------------------------------------------------- women page hero slides
+  private async womenHeroRow() {
+    const found = await this.repo.findOne({ where: { category: 'women', key: WOMEN_HERO_KEY } });
+    return found ?? this.repo.create({ category: 'women', key: WOMEN_HERO_KEY, valueType: 'json', value: null });
+  }
+
+  private presentWomenHero(data: WomenHero) {
+    return { seconds: data.seconds, slides: data.slides.map((x) => ({ ...x, url: this.storage.url(x.image) })) };
+  }
+
+  private async writeWomenHero(row: SiteSetting, data: WomenHero, actor: AuthUser) {
+    row.value = JSON.stringify(data);
+    await this.repo.save(row);
+    await this.audit.log({ category: 'settings', action: 'update', description: 'تعديل شرائح واجهة صفحة سيدات الأعمال', actorId: actor.id, entityType: 'site_settings', entityId: row.id });
+    return this.presentWomenHero(data);
+  }
+
+  async womenHero() {
+    return this.presentWomenHero(readWomenHero((await this.womenHeroRow()).value));
+  }
+
+  /** Adds a slide (no id: the picture is required) or edits one (a new picture replaces the old one). */
+  async saveWomenSlide(id: string | null, dto: { titleAr: string; titleEn?: string }, file: Express.Multer.File | undefined, actor: AuthUser) {
+    const row = await this.womenHeroRow();
+    const data = readWomenHero(row.value);
+    const current = id ? data.slides.find((x) => x.id === id) : undefined;
+    if (id && !current) throw new NotFoundException('الشريحة غير موجودة');
+    if (!dto.titleAr?.trim()) throw new BadRequestException('العنوان بالعربية مطلوب');
+    if (!current && !file) throw new BadRequestException('صورة الشريحة مطلوبة');
+    const image = file ? await this.storage.saveImage(file, 'site', HERO_WIDTH, null) : current!.image;
+    const next = { id: current?.id ?? randomUUID(), titleAr: dto.titleAr.trim(), titleEn: dto.titleEn?.trim() ?? '', image };
+    data.slides = current ? data.slides.map((x) => (x.id === next.id ? next : x)) : [...data.slides, next];
+    let result: ReturnType<SettingsService['presentWomenHero']>;
+    try {
+      result = await this.writeWomenHero(row, data, actor);
+    } catch (e) {
+      if (file) await this.storage.remove(image);
+      throw e;
+    }
+    if (file && current) await this.storage.remove(current.image);
+    return result;
+  }
+
+  async removeWomenSlide(id: string, actor: AuthUser) {
+    const row = await this.womenHeroRow();
+    const data = readWomenHero(row.value);
+    const gone = data.slides.find((x) => x.id === id);
+    if (!gone) throw new NotFoundException('الشريحة غير موجودة');
+    data.slides = data.slides.filter((x) => x.id !== id);
+    const result = await this.writeWomenHero(row, data, actor);
+    await this.storage.remove(gone.image);
+    return result;
+  }
+
+  async orderWomenSlides(ids: string[], actor: AuthUser) {
+    const row = await this.womenHeroRow();
+    const data = readWomenHero(row.value);
+    const at = (x: { id: string }) => { const i = ids.indexOf(x.id); return i < 0 ? ids.length : i; };
+    data.slides = [...data.slides].sort((a, b) => at(a) - at(b));
+    return this.writeWomenHero(row, data, actor);
+  }
+
+  async womenHeroSeconds(seconds: number, actor: AuthUser) {
+    const row = await this.womenHeroRow();
+    return this.writeWomenHero(row, { ...readWomenHero(row.value), seconds }, actor);
   }
 
   async uploadFile(id: number, file: Express.Multer.File, actor: AuthUser) {

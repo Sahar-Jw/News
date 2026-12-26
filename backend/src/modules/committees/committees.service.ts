@@ -12,6 +12,7 @@ import { ContentStore, Rec, isActive, pick, s, sortOf } from '../content/content
 import { by, byVisible, filterByCf, matches, pageRows } from '../content/mem';
 import { FileStorageService } from '../files/file-storage.service';
 import { Gallery, galleryCoverPath } from '../gallery/gallery.entity';
+import { WOMEN_HERO_KEY, readWomenHero } from '../settings/women-hero';
 import { newsCategoryLabel } from '../../common/news-categories';
 import { News } from '../news/news.entity';
 import { SiteSetting } from '../settings/site-setting.entity';
@@ -31,17 +32,17 @@ const groupOf = (r: Rec): CommitteeGroup => (r.x.group === 'specialized' ? 'spec
 const kindOfCode = (code: string): CommitteeKind => (code === CC.WOMEN_COMMITTEE ? 'women' : 'sector');
 /** which positions list a committee's members use: the women committee has its own, every other committee shares one */
 const roleScope = (c: Rec): RoleScope => (c.code === CC.WOMEN_COMMITTEE ? 'women' : 'committee');
+// COMMITTEE_INITIATIVE / COMMITTEE_SUCCESS: no longer created or shown, listed so old rows are still deleted with their committee
 const ACTIVITY_CODES = [CC.COMMITTEE_MEETING, CC.COMMITTEE_VISIT, CC.COMMITTEE_RECOMMENDATION, CC.COMMITTEE_OUTPUT, CC.COMMITTEE_EVENT, CC.COMMITTEE_INITIATIVE, CC.COMMITTEE_SUCCESS] as string[];
 const activityCode = (kind: string) => `COMMITTEE_${kind.toUpperCase()}`;
 /**
- * Start / end date of an initiative or activity.
+ * Start / end date of an activity.
  *  - the start date is the first day, the end date (optional) the last: no end date = a one-day item
  *  - an end date needs a start date and cannot be before it
- *  - a success story has no end date (and never a future date, see storyDate)
  */
-const normDates = (kind: string, start?: string | null, end?: string | null): { eventDate: string | null; endDate: string | null } => {
-  const eventDate = storyDate(kind, start);
-  let endDate = kind === 'success' || !end ? null : end.slice(0, 10);
+const normDates = (start?: string | null, end?: string | null): { eventDate: string | null; endDate: string | null } => {
+  const eventDate = start ? start.slice(0, 10) : null;
+  let endDate = end ? end.slice(0, 10) : null;
   if (endDate && !eventDate) throw new BadRequestException('أدخل تاريخ البدء قبل تاريخ الانتهاء');
   if (endDate && eventDate && endDate < eventDate) throw new BadRequestException('تاريخ الانتهاء لا يمكن أن يسبق تاريخ البدء');
   if (endDate === eventDate) endDate = null; // same day = one-day item
@@ -49,15 +50,12 @@ const normDates = (kind: string, start?: string | null, end?: string | null): { 
 };
 type ActivityStatus = 'upcoming' | 'ongoing' | 'finished' | null;
 /** upcoming: starts later · ongoing: started and not over (a one-day item is "ongoing" on its day) · finished: over, or archived by hand */
-const activityStatus = (kind: string, start: string | null, end: string | null, archived: boolean, t: string): ActivityStatus => {
-  if (kind === 'success') return null;
+const activityStatus = (start: string | null, end: string | null, archived: boolean, t: string): ActivityStatus => {
   if (archived) return 'finished';
   if (!start) return null;
   if (start > t) return 'upcoming';
   return (end ?? start) >= t ? 'ongoing' : 'finished';
 };
-/** A success story is never upcoming: it has no date, or a date that is today or earlier. */
-const storyDate = (kind: string, d?: string | null) => { const v = d ? d.slice(0, 10) : null; return kind === 'success' && v && v > today() ? null : v; };
 const activityKind = (code: string) => code.replace(/^COMMITTEE_/, '').toLowerCase() as ActivityKind;
 
 /** newest first, undated activities first (what ORDER BY event_date DESC does in PostgreSQL), then newest id first */
@@ -72,7 +70,7 @@ const newestFirst = (a: { eventDate: string | null; id: number }, b: { eventDate
 
 /**
  * Committees: every part is a news row. A committee is COMMITTEE (or WOMEN_COMMITTEE for the businesswomen one); its members are
- * COMMITTEE_MEMBER rows and its meetings / visits / recommendations / initiatives COMMITTEE_MEETING ... rows, each pointing to the
+ * COMMITTEE_MEMBER rows and its meetings / visits / recommendations COMMITTEE_MEETING ... rows, each pointing to the
  * committee through `extra.parentId`. Linked news (content_links) and photo albums (galleries.committee_id) point to the committee's news id.
  */
 @Injectable()
@@ -108,8 +106,8 @@ export class CommitteesService {
   private activityView(r: Rec) {
     return {
       id: r.id, committeeId: Number(r.x.parentId), kind: activityKind(r.code), titleAr: r.title, titleEn: s(r.x.titleEn),
-      bodyAr: r.body ?? '', bodyEn: s(r.x.bodyEn), goalsAr: s(r.x.goalsAr), goalsEn: s(r.x.goalsEn),
-      resultsAr: s(r.x.resultsAr), resultsEn: s(r.x.resultsEn), eventDate: (r.x.eventDate ?? null) as string | null, endDate: (r.x.endDate ?? null) as string | null,
+      bodyAr: r.body ?? '', bodyEn: s(r.x.bodyEn),
+      eventDate: (r.x.eventDate ?? null) as string | null, endDate: (r.x.endDate ?? null) as string | null,
       subtitleAr: s(r.x.subtitleAr), subtitleEn: s(r.x.subtitleEn), eventType: (r.x.eventType ?? null) as string | null, archived: r.x.archived === true, imageUrl: this.storage.url(r.images[0] ?? null),
     };
   }
@@ -313,17 +311,20 @@ export class CommitteesService {
     return { subtitleAr: nz(dto.subtitleAr), subtitleEn: nz(dto.subtitleEn), eventType: dto.eventType === undefined ? undefined : dto.eventType || null, archived: dto.archived };
   }
 
+  private assertHasActivities(c: Rec) {
+    if (c.code === CC.WOMEN_COMMITTEE) throw new BadRequestException('لا توجد أنشطة للجنة سيدات الأعمال');
+  }
+
   async addActivity(committeeId: number, dto: CreateActivityDto, image: Express.Multer.File | undefined, actor: AuthUser) {
     const c = await this.mustFind(committeeId);
+    this.assertHasActivities(c);
     const path = image ? await this.storage.saveImage(image, 'committees') : null;
     try {
       const r = await this.store.create(activityCode(dto.kind), {
         title: dto.titleAr.trim(), body: sanitizeRichText(dto.bodyAr), images: path ? [path] : [],
         x: {
           parentId: committeeId, titleEn: dto.titleEn?.trim() || null, bodyEn: sanitizeRichText(dto.bodyEn),
-          goalsAr: sanitizeRichText(dto.goalsAr), goalsEn: sanitizeRichText(dto.goalsEn),
-          resultsAr: sanitizeRichText(dto.resultsAr), resultsEn: sanitizeRichText(dto.resultsEn),
-          ...normDates(dto.kind, dto.eventDate, dto.endDate), ...this.activityExtras(dto), archived: dto.archived ?? false,
+          ...normDates(dto.eventDate, dto.endDate), ...this.activityExtras(dto), archived: dto.archived ?? false,
         },
       });
       await this.audit.log({ category: 'committees', action: 'update', description: `إضافة نشاط إلى لجنة ${c.title}: ${r.title}`, actorId: actor.id, entityType: 'committee_activities', entityId: r.id });
@@ -337,11 +338,11 @@ export class CommitteesService {
   async updateActivity(id: number, dto: UpdateActivityDto, image: Express.Multer.File | undefined, actor: AuthUser) {
     const cur = await this.store.get(id, ACTIVITY_CODES);
     if (!cur) throw new NotFoundException('النشاط غير موجود');
+    this.assertHasActivities(await this.mustFind(Number(cur.x.parentId)));
     // dates: only recomputed when one of them (or the kind) is sent; what is not sent keeps its stored value
     const touched = dto.eventDate !== undefined || dto.endDate !== undefined || dto.kind !== undefined;
     const dates = touched
       ? normDates(
-        dto.kind ?? activityKind(cur.code),
         dto.eventDate === undefined ? (cur.x.eventDate as string | null) ?? null : dto.eventDate,
         dto.endDate === undefined ? (cur.x.endDate as string | null) ?? null : dto.endDate,
       )
@@ -354,10 +355,6 @@ export class CommitteesService {
         images: newPath ? [newPath] : dto.removeImage ? [] : undefined,
         x: {
           titleEn: dto.titleEn === undefined ? undefined : dto.titleEn?.trim() || null, bodyEn: dto.bodyEn === undefined ? undefined : sanitizeRichText(dto.bodyEn),
-          goalsAr: dto.goalsAr === undefined ? undefined : sanitizeRichText(dto.goalsAr),
-          goalsEn: dto.goalsEn === undefined ? undefined : sanitizeRichText(dto.goalsEn),
-          resultsAr: dto.resultsAr === undefined ? undefined : sanitizeRichText(dto.resultsAr),
-          resultsEn: dto.resultsEn === undefined ? undefined : sanitizeRichText(dto.resultsEn),
           ...dates, ...this.activityExtras(dto),
         },
       });
@@ -432,7 +429,12 @@ export class CommitteesService {
     const categories = lang === 'en'
       ? [...new Set([categorySetting?.value || 'Businesswomen', newsCategoryLabel('women', 'en')])]
       : [...new Set([categorySetting?.value || 'سيدات الأعمال', newsCategoryLabel('women', 'ar'), 'سيدات الأعمال', 'سيدات أعمال', 'سيدات الاعمال', 'سيدات اعمال'])];
-    return this.detail(c, lang, categories);
+    const heroRow = await this.settings.findOne({ where: { category: 'women', key: WOMEN_HERO_KEY } });
+    const hero = readWomenHero(heroRow?.value);
+    return {
+      ...(await this.detail(c, lang, categories)),
+      hero: { seconds: hero.seconds, slides: hero.slides.map((x) => ({ id: x.id, title: (lang === 'en' && x.titleEn) || x.titleAr, image: this.storage.url(x.image) })) },
+    };
   }
 
   async publicOne(id: number, lang: string) {
@@ -443,16 +445,15 @@ export class CommitteesService {
 
   private async detail(c: Rec, lang: string, newsCategories?: string[]) {
     const en = lang === 'en';
-    const [members, acts, newsIds] = await Promise.all([this.membersOf(c.id), this.activitiesOf(c.id), this.links.newsIdsOf('committee', c.id)]);
+    const [members, acts, newsIds] = await Promise.all([this.membersOf(c.id), c.code === CC.WOMEN_COMMITTEE ? Promise.resolve([] as Awaited<ReturnType<CommitteesService['activitiesOf']>>) : this.activitiesOf(c.id), this.links.newsIdsOf('committee', c.id)]);
     const rank = await this.roles.ranker(roleScope(c)); // the order of the page's positions list (Settings)
     const t = today();
     const act = ({ r, v }: { r: Rec; v: ReturnType<CommitteesService['activityView']> }) => ({
       id: v.id, kind: v.kind, title: pick(v.titleAr, v.titleEn, en), body: pick(r.body, r.x.bodyEn, en),
-      goals: pick(r.x.goalsAr, r.x.goalsEn, en), results: pick(r.x.resultsAr, r.x.resultsEn, en),
       subtitle: pick(v.subtitleAr, v.subtitleEn, en), eventType: v.eventType, archived: v.archived, image: v.imageUrl,
-      eventDate: v.eventDate, endDate: v.endDate, status: activityStatus(v.kind, v.eventDate, v.endDate, v.archived, t),
+      eventDate: v.eventDate, endDate: v.endDate, status: activityStatus(v.eventDate, v.endDate, v.archived, t),
       // not over yet (upcoming or ongoing): what the home page and the "current" tabs show
-      upcoming: ['upcoming', 'ongoing'].includes(activityStatus(v.kind, v.eventDate, v.endDate, v.archived, t) ?? ''),
+      upcoming: ['upcoming', 'ongoing'].includes(activityStatus(v.eventDate, v.endDate, v.archived, t) ?? ''),
     });
     // the committee's news: linked by hand + (women page) its categories + any news that mentions the committee's name or one of its
     // members / its chair. Names need not be written exactly as saved (see common/utils/name-match.ts).
@@ -506,8 +507,6 @@ export class CommitteesService {
       recommendations: byKind('recommendation'),
       outputs: byKind('output'),
       events: byKind('event'),
-      initiatives: byKind('initiative'),
-      successStories: byKind('success'),
       news: newsList,
       gallery,
       videos,

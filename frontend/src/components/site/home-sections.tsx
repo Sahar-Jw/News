@@ -176,76 +176,31 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
   );
 }
 
-interface WomenAct { id: number; kind: string; title: string; body?: string; eventDate?: string | null }
-interface WomenData { name: string; summary: string; tags: string[]; meetings: WomenAct[]; initiatives: WomenAct[]; recommendations: WomenAct[] }
+interface WomenData { name: string; summary: string }
 
-/**
- * Businesswomen committee slider (own rose / charcoal theme from the committee's logo file).
- * Slide 1 is the committee card (logo, tagline); the next slides are its latest activities. Any slide opens the committee page.
- */
+/** Businesswomen committee banner (own rose / charcoal theme from the committee's logo file); opens the committee page. */
 export function WomenCommitteeSection({ code, title }: { code: string; title: string }) {
   const { lang, t, href } = useI18n();
   const [d, setD] = useState<WomenData | null | undefined>(undefined);
-  const [i, setI] = useState(0);
-  const [hover, setHover] = useState(false);
   useEffect(() => {
     api<WomenData>('/public/committees/women', { params: { lang } }).then(setD).catch(() => setD(null));
   }, [lang]);
-  const acts = useMemo(() => (d ? [...d.initiatives, ...d.meetings].slice(0, 4) : []), [d]);
-  const count = 1 + acts.length;
-  useEffect(() => {
-    if (count < 2 || hover) return;
-    const h = setInterval(() => setI((x) => (x + 1) % count), 6000);
-    return () => clearInterval(h);
-  }, [count, hover]);
   if (!d) return null;
   const to = href('/committees/women');
   const ROSE = '#C7878D', DARK = '#231F20';
-  const go = (n: number) => setI((n + count) % count);
   return (
     <SectionWrap code={code} title={title}>
-      <div
-        className="relative overflow-hidden rounded-3xl shadow-card"
-        style={{ backgroundColor: DARK, color: '#fff' }}
-        onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      >
+      <div className="relative overflow-hidden rounded-3xl shadow-card" style={{ backgroundColor: DARK, color: '#fff' }}>
         <div className="pointer-events-none absolute -top-24 end-[-4rem] h-72 w-72 rounded-full opacity-20 blur-2xl" style={{ backgroundColor: ROSE }} aria-hidden="true" />
-        <div className="relative min-h-[260px]">
-          {i === 0 ? (
-            <Link href={to} className="grid items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
-              <img src="/brand/women-committee-icon.svg" alt={d.name} width={120} height={154} className="mx-auto h-36 w-auto md:h-44" />
-              <div className="text-center md:text-start">
-                <h3 className="text-2xl font-extrabold leading-tight md:text-3xl">{d.name}</h3>
-                <p className="mt-2 text-base font-semibold" style={{ color: ROSE }}>{t('women.tagline')}</p>
-                {d.summary && <p className="mt-3 line-clamp-3 max-w-2xl text-sm leading-7 text-white/75">{d.summary}</p>}
-                <span className="mt-5 inline-block rounded-full px-6 py-2 text-sm font-bold" style={{ backgroundColor: ROSE, color: DARK }}>{t('women.cta')} →</span>
-              </div>
-            </Link>
-          ) : (
-            (() => {
-              const a = acts[i - 1];
-              return (
-                <Link href={to} className="flex h-full min-h-[260px] flex-col justify-center gap-3 p-6 md:p-10">
-                  <span className="inline-block w-fit rounded-full px-3 py-1 text-xs font-bold" style={{ backgroundColor: ROSE, color: DARK }}>
-                    {a.eventDate ? fmtDay(lang, a.eventDate) : d.name}
-                  </span>
-                  <h3 className="max-w-3xl text-xl font-extrabold leading-snug md:text-2xl">{a.title}</h3>
-                  {a.body && <p className="line-clamp-3 max-w-3xl text-sm leading-7 text-white/75">{a.body}</p>}
-                  <span className="mt-2 text-sm font-bold" style={{ color: ROSE }}>{t('women.cta')} →</span>
-                </Link>
-              );
-            })()
-          )}
-        </div>
-        {count > 1 && (
-          <div className="relative flex items-center justify-center gap-3 pb-4">
-            <button type="button" aria-label="‹" onClick={() => go(i - 1)} className="h-7 w-7 rounded-full text-sm ring-1 ring-white/30 hover:bg-white/10">‹</button>
-            {Array.from({ length: count }).map((_, n) => (
-              <button key={n} type="button" aria-label={String(n + 1)} onClick={() => setI(n)} className="h-2 rounded-full transition-all" style={{ width: n === i ? 24 : 8, backgroundColor: n === i ? ROSE : 'rgba(255,255,255,.35)' }} />
-            ))}
-            <button type="button" aria-label="›" onClick={() => go(i + 1)} className="h-7 w-7 rounded-full text-sm ring-1 ring-white/30 hover:bg-white/10">›</button>
+        <Link href={to} className="relative grid min-h-[260px] items-center gap-6 p-6 md:grid-cols-[auto,1fr] md:p-10">
+          <img src="/brand/women-committee-icon.svg" alt={d.name} width={120} height={154} className="mx-auto h-36 w-auto md:h-44" />
+          <div className="text-center md:text-start">
+            <h3 className="text-2xl font-extrabold leading-tight md:text-3xl">{d.name}</h3>
+            <p className="mt-2 text-base font-semibold" style={{ color: ROSE }}>{t('women.tagline')}</p>
+            {d.summary && <p className="mt-3 line-clamp-3 max-w-2xl text-sm leading-7 text-white/75">{d.summary}</p>}
+            <span className="mt-5 inline-block rounded-full px-6 py-2 text-sm font-bold" style={{ backgroundColor: ROSE, color: DARK }}>{t('women.cta')} →</span>
           </div>
-        )}
+        </Link>
       </div>
     </SectionWrap>
   );
