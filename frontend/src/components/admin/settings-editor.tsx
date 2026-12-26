@@ -24,6 +24,9 @@ const isPageLink = (r: Row) => r.valueType === 'text' && /(^|_)link$/.test(r.key
 /** the link / text of each hero slide's button: edited in the "Hero slider buttons" panel (a page picker), so the plain rows are not listed */
 /** the picture of a home hero slide: it must have the exact size of the slider (see lib/hero-size.ts) */
 const isHeroImage = (r: { category: string; key: string }) => r.category === 'hero' && /^slide\d+_image$/.test(r.key);
+/** women settings that are edited on their own screens (Hero, Statistics, Membership page, Navigation & footer) or no longer used: never listed twice */
+const WOMEN_ELSEWHERE = /^(name|tagline|footer_text|rights|footer_\w+_label|news_category)(_(ar|en))?$|^(logo|footer_color|membership|statistics|hero_slides)$/;
+const womenPartOf = (key: string) => (key.startsWith('chair_') ? 'chair' : /^(vision|mission|goals|structure)_(ar|en)$/.test(key) ? 'texts' : 'general');
 const isHeroButtonRow = (r: { category: string; key: string }) => r.category === 'hero' && /^slide\d+_(link|button_(ar|en))$/.test(r.key);
 
 const show = (r: Row) => {
@@ -68,7 +71,7 @@ const ICON_TYPES = ['image/x-icon', 'image/vnd.microsoft.icon'];
  * The site-settings editor. Without `groups` it is the full dashboard (tiles, search, one accordion per group); with `groups` it shows
  * only the settings of those groups as plain lists (the "Settings" tab of one page in the Settings hub). Needs settings.read; editing needs settings.update.
  */
-export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, servicesPart }: { groups?: GroupId[]; /** Merchant Service Center: only the home slider's settings (slider_*) or only the other settings */ servicesPart?: 'slider' | 'general'; /** Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */ womenPart?: 'chair' | 'general'; /** Media center: only the Media Kit settings (kit_*) or only the other media settings */ mediaPart?: 'kit' | 'general'; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
+export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, servicesPart }: { groups?: GroupId[]; /** Merchant Service Center: only the home slider's settings (slider_*) or only the other settings */ servicesPart?: 'slider' | 'general'; /** Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */ womenPart?: 'chair' | 'texts' | 'general'; /** Media center: only the Media Kit settings (kit_*) or only the other media settings */ mediaPart?: 'kit' | 'general'; /** one part of the Home page: shows only that part's settings and editors, grouped (slides, sections ...) instead of by category */ homeTab?: HomeTabId }) {
   const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
@@ -190,10 +193,10 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
   };
   const isOrderRow = (r: Row) => (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) || (r.category === 'promo' && r.key === 'visible') || (r.category === 'one_stop' && r.key === 'slider_visible'); // the banner's switch is in Sections & order, not in the Banner tab
   const mediaPartOk = (r: { category: string; key: string }) => !mediaPart || r.category !== 'media' || (mediaPart === 'kit') === r.key.startsWith('kit_');
-  const womenPartOk = (r: { category: string; key: string }) => !womenPart || r.category !== 'women' || (womenPart === 'chair') === r.key.startsWith('chair_');
+  const womenPartOk = (r: { category: string; key: string }) => r.category !== 'women' || (!WOMEN_ELSEWHERE.test(r.key) && (!womenPart || womenPartOf(r.key) === womenPart));
   const servicesPartOk = (r: { category: string; key: string }) => !servicesPart || r.category !== 'one_stop' || (servicesPart === 'slider') === r.key.startsWith('slider_');
   const eligibleRows = (rows ?? []).filter((r) =>
-    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && !(r.category === 'women' && (r.key === 'membership' || r.key === 'statistics' || r.key === 'hero_slides')) && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r) && servicesPartOk(r),
+    !isOrderRow(r) && !isHeroButtonRow(r) && r.key !== 'page_links' && !(r.category === 'women' && WOMEN_ELSEWHERE.test(r.key)) && r.category !== 'shortcuts' && r.category !== 'member_roles' && !(r.category === 'medical' && r.key === 'doctors') && !(r.category === 'one_stop' && r.key === 'schedule') && (only ? only.includes(groupOf(r.category)) : r.category !== 'pages') && (!homeTab || homeTabOf(r.category, r.key) === homeTab) && mediaPartOk(r) && womenPartOk(r) && servicesPartOk(r),
   );
   const categories = [...new Set(eligibleRows.map((r) => r.category))].sort();
   const homeParts = can('settings.read') ? HOME_PARTS.filter((p) => (homeTab ? p.tab === homeTab : !only || only.includes(p.group))) : [];
@@ -217,7 +220,7 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
     for (const r of rows ?? []) {
       if (r.category === 'sections_home' && /_(order|visible)$/.test(r.key)) continue;
       if (isHeroButtonRow(r) || isOrderRow(r)) continue;
-      if (r.key === 'page_links' || (r.category === 'women' && (r.key === 'membership' || r.key === 'statistics' || r.key === 'hero_slides')) || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
+      if (r.key === 'page_links' || (r.category === 'women' && WOMEN_ELSEWHERE.test(r.key)) || r.category === 'shortcuts' || r.category === 'member_roles' || (r.category === 'medical' && r.key === 'doctors') || (r.category === 'one_stop' && r.key === 'schedule') || (!only && r.category === 'pages')) continue;
       const g = groupOf(r.category);
       if (only && only.length && !only.includes(g)) continue;
       if (homeTab && homeTabOf(r.category, r.key) !== homeTab) continue;

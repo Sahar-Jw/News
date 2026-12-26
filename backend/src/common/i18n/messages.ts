@@ -325,6 +325,9 @@ type Rule = [RegExp, (m: RegExpExecArray, tr: (s: string) => string) => string];
 
 /** Messages that carry a value (a name, a count, an e-mail ...). Longest / most specific first. */
 const RULES: Rule[] = [
+  [/^الحد الأدنى أكبر من الأعلى في "(.+)"$/s, (m) => `The minimum is larger than the maximum in "${m[1]}"`],
+  [/^الحد الأدنى للطول أكبر من الأعلى في "(.+)"$/s, (m) => `The minimum length is larger than the maximum in "${m[1]}"`],
+  [/^ليست لديك صلاحية (عرض|تعديل|حذف) هذا النوع من المحتوى$/, (m) => `You do not have permission to ${({ 'عرض': 'view', 'تعديل': 'edit', 'حذف': 'delete' } as Record<string, string>)[m[1]]} this type of content`],
   [/^صلاحيات غير معروفة: (.+)$/s, (m) => `Unknown permissions: ${m[1]}`],
   [/^تحديث صلاحيات الدور (.+)$/s, (m) => `Role permissions updated: ${m[1]}`],
   [/^إنشاء الدور (.+)$/s, (m) => `Role created: ${m[1]}`],
@@ -438,6 +441,16 @@ Object.assign(EXACT, {
   'رابط التسجيل غير صالح، يجب أن يبدأ بـ http:// أو https://': 'The registration link is not valid, it must start with http:// or https://',
   'الحالة المختارة غير صالحة، اختر حالة من القائمة': 'The chosen status is not valid, pick one from the list',
   'إعدادات البريد غير مكتملة: لم يُضبط MAIL_HOST (أو SMTP_HOST) في بيئة الخادم': 'The mail settings are incomplete: MAIL_HOST (or SMTP_HOST) is not set in the server environment',
+  'نوع التنزيل غير معروف': 'Unknown download type',
+  'الجزء غير موجود': 'The part does not exist',
+  'لا توجد أنشطة للجنة سيدات الأعمال': 'The Women Business Committee has no activities',
+  'لم يُرسل أي ملف': 'No file was sent',
+  'يجب أن يكون تاريخ البداية قبل تاريخ النهاية': 'The start date must be before the end date',
+  'الأخبار المصورة تتطلب رابط فيديو يوتيوب': 'Video news requires a YouTube video link',
+  'اكتب كل درجة في سطر بالشكل: اسم الدرجة | المبلغ': 'Write each grade on its own line as: grade name | amount',
+  'الشريحة غير موجودة': 'The slide does not exist',
+  'العنوان بالعربية مطلوب': 'The Arabic title is required',
+  'صورة الشريحة مطلوبة': 'The slide picture is required',
 });
 
 const ARABIC = /[\u0600-\u06FF]/;

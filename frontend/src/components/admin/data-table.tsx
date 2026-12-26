@@ -1,4 +1,5 @@
 'use client';
+import { currentLang } from '@/lib/lang';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, download } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
@@ -104,7 +105,7 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
     } catch (e: any) {
       if (mine !== reqId.current) return;
       setRows([]);
-      setError(e?.message || 'Error'); // stays on screen (a toast vanishes and left a silent empty table)
+      setError(e?.message || (currentLang() === 'ar' ? 'تعذّر تحميل البيانات' : 'The data could not be loaded')); // stays on screen (a toast vanishes and left a silent empty table)
       toast(e.message, 'err');
     } finally {
       if (mine === reqId.current) setLoading(false);

@@ -26,7 +26,7 @@ function FirstSlide() {
   const { can } = useAuth();
   const toast = useToast();
   const [v, setV] = useState<Record<string, string> | null>(null);
-  const [ids, setIds] = useState<{ committee: number; taglineAr?: number; taglineEn?: number } | null>(null);
+  const [ids, setIds] = useState<{ committee: number; taglineAr?: number; taglineEn?: number; nameAr?: number; nameEn?: number; logo?: number } | null>(null);
   const [logo, setLogo] = useState<File | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ function FirstSlide() {
         api<{ data: { id: number; key: string; value: unknown }[] }>('/admin/settings', { params: { category: 'women', limit: 'all' }, cache: 'no-store' }),
       ]);
       const row = (k: string) => st.data.find((x) => x.key === k);
-      setIds({ committee: list.data[0].id, taglineAr: row('tagline_ar')?.id, taglineEn: row('tagline_en')?.id });
+      setIds({ committee: list.data[0].id, taglineAr: row('tagline_ar')?.id, taglineEn: row('tagline_en')?.id, nameAr: row('name_ar')?.id, nameEn: row('name_en')?.id, logo: row('logo')?.id });
       setCurrent(full.logoUrl ?? null);
       setV({ nameAr: full.nameAr ?? '', nameEn: full.nameEn ?? '', summaryAr: full.summaryAr ?? '', summaryEn: full.summaryEn ?? '', taglineAr: String(row('tagline_ar')?.value ?? ''), taglineEn: String(row('tagline_en')?.value ?? '') });
     })().catch((e) => setErr(e.message));
@@ -61,7 +61,13 @@ function FirstSlide() {
         if (logo) fd.set('logo', logo);
         await api(`/admin/committees/${ids.committee}`, { method: 'PATCH', form: fd });
       }
-      for (const k of ['taglineAr', 'taglineEn'] as const) if (ids[k]) await api(`/admin/settings/${ids[k]}`, { method: 'PATCH', body: { value: v[k] } });
+      // the header and footer read the name and logo from the settings, so they follow the same values
+      for (const k of ['taglineAr', 'taglineEn', 'nameAr', 'nameEn'] as const) if (ids[k]) await api(`/admin/settings/${ids[k]}`, { method: 'PATCH', body: { value: v[k] } });
+      if (logo && ids.logo) {
+        const fd = new FormData();
+        fd.set('file', logo);
+        await api(`/admin/settings/${ids.logo}/file`, { method: 'POST', form: fd });
+      }
       toast(ar ? 'تم الحفظ' : 'Saved');
     } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
@@ -82,7 +88,7 @@ function FirstSlide() {
         <Field label={ar ? 'الوصف (عربي)' : 'Description (Arabic)'} value={v.summaryAr} onChange={set('summaryAr')} dir="rtl" rows={4} />
         <Field label={ar ? 'الوصف (إنجليزي)' : 'Description (English)'} value={v.summaryEn} onChange={set('summaryEn')} dir="ltr" rows={4} />
       </div>
-      <p className="text-xs text-gray-500">{ar ? 'الوصف يظهر أيضاً في صفحة «عن اللجنة». اسم الرئيسة يؤخذ من العضوة صاحبة صفة الرئيسة.' : 'The description also shows on the About page. The chair’s name comes from the member holding the chair position.'}</p>
+      <p className="text-xs text-gray-500">{ar ? 'الاسم والشعار يظهران أيضاً في أعلى الصفحة وتذييلها. الوصف يظهر أيضاً في صفحة «عن اللجنة». اسم الرئيسة يؤخذ من العضوة صاحبة صفة الرئيسة.' : 'The name and logo also show in the page header and footer. The description also shows on the About page. The chair’s name comes from the member holding the chair position.'}</p>
       <Button type="button" disabled={busy} onClick={save}>{ar ? 'حفظ الشريحة الأولى' : 'Save the first slide'}</Button>
     </section>
   );

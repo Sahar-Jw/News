@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/lang';
 import { useEffect, useRef, useState } from 'react';
 import { fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
@@ -78,10 +79,10 @@ export function PdfViewer({ src, title }: { src: string; title: string }) {
       // plain GET (no Range header) so no CORS preflight is needed; if the server answers 401/403 (or the first try fails) it is asked once more with the sign-in cookie
       let res: Response | null = await fetch(url).catch(() => null);
       if (!res || res.status === 401 || res.status === 403) res = (await fetch(url, { credentials: 'include' }).catch(() => null)) ?? res;
-      if (!res) throw new Error('network / CORS');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res) throw new Error(tr('تعذّر الاتصال بخادم الملفات', 'The file server could not be reached'));
+      if (!res.ok) throw new Error(tr(`رمز الخطأ ${res.status}`, `Error code ${res.status}`));
       const data = new Uint8Array(await res.arrayBuffer());
-      if (String.fromCharCode(...data.subarray(0, 5)) !== '%PDF-') throw new Error('not a PDF file');
+      if (String.fromCharCode(...data.subarray(0, 5)) !== '%PDF-') throw new Error(tr('الملف ليس بصيغة PDF', 'The file is not a PDF'));
       loaded = await pdfjs.getDocument({ data }).promise;
       if (dead) { void loaded.destroy(); return; }
       setDoc(loaded);

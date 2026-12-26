@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/lang';
 import Link from 'next/link';
 import { UL } from '@/lib/upload-limits';
 import { useEffect, useRef, useState } from 'react';
@@ -182,15 +183,21 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
                   </select>
                 </Field>
               )}
+              {draft.kind === 'women' && hasId && <p className="rounded-xl bg-primary/5 p-3 text-sm text-gray-700 md:col-span-2">{tr('الاسم والشعار والوصف تُعدَّل من تبويب «الواجهة».', 'The name, logo and description are edited in the “Hero” tab.')}</p>}
+              {!(draft.kind === 'women' && hasId) && <>
               <Field label={t('faq.order')}><input type="number" min={0} max={100000} className={inputCls} value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })} /></Field>
               <Field label={t('board.nameAr')}><input required maxLength={255} dir="rtl" className={inputCls} value={draft.nameAr} onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })} /></Field>
               <Field label={t('board.nameEn')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })} /></Field>
+              </>}
               <Field label={t('cm.tagsAr')} hint={t('cm.tagsHint')}><textarea rows={2} maxLength={3000} dir="rtl" className={inputCls} value={draft.activityTagsAr} onChange={(e) => setDraft({ ...draft, activityTagsAr: e.target.value })} /></Field>
               <Field label={t('cm.tagsEn')} hint={t('cm.tagsHint')}><textarea rows={2} maxLength={3000} dir="ltr" className={inputCls} value={draft.activityTagsEn} onChange={(e) => setDraft({ ...draft, activityTagsEn: e.target.value })} /></Field>
+              {!(draft.kind === 'women' && hasId) && <>
               <Field label={t('cm.summaryAr')}><textarea rows={3} maxLength={5000} dir="rtl" className={inputCls} value={draft.summaryAr} onChange={(e) => setDraft({ ...draft, summaryAr: e.target.value })} /></Field>
               <Field label={t('cm.summaryEn')}><textarea rows={3} maxLength={5000} dir="ltr" className={inputCls} value={draft.summaryEn} onChange={(e) => setDraft({ ...draft, summaryEn: e.target.value })} /></Field>
+              </>}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />{t('faq.active')}</label>
             </div>
+            {!(draft.kind === 'women' && hasId) && <>
             <Field label={t('cm.logo')} hint={t('board.photoHint')}>
               <input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0], (f) => { setLogo(f); setDropLogo(false); }); e.target.value = ''; }} />
             </Field>
@@ -199,6 +206,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
               {!logo && draft.logoUrl && !dropLogo && (<><img src={fileUrl(draft.logoUrl)} alt="" className="h-16 w-16 rounded object-contain" /><button type="button" className="text-red-600 underline" onClick={() => setDropLogo(true)}>{t('board.removePhoto')}</button></>)}
               {dropLogo && <span className="text-gray-500">{t('board.photoRemoved')}</span>}
             </div>
+            </>}
             <Field plain label={t('cm.dutiesAr')}><PlainEditor key={`da-${draft.id ?? 'new'}`} value={draft.dutiesAr} onChange={(h) => setDraft((d) => (d ? { ...d, dutiesAr: h } : d))} dir="rtl" /></Field>
             <Field plain label={t('cm.dutiesEn')} hint={t('faq.hint')}><PlainEditor key={`de-${draft.id ?? 'new'}`} value={draft.dutiesEn} onChange={(h) => setDraft((d) => (d ? { ...d, dutiesEn: h } : d))} dir="ltr" /></Field>
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>

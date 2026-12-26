@@ -19,7 +19,9 @@ export interface HubTabMeta {
   /** a settings tab of the Media center: only the Media Kit's settings ('kit') or only the others ('general') */
   mediaPart?: 'kit' | 'general';
   /** a settings tab of the Women Business Committee: only the chairwoman's word card (chair_*) or only the other settings */
-  womenPart?: 'chair' | 'general';
+  womenPart?: 'chair' | 'texts' | 'general';
+  /** heading this tab sits under in the tab bar (neighbouring tabs with the same one share a row) */
+  group?: { ar: string; en: string };
   /** a settings tab of the Merchant Service Center: only the home slider's settings (slider_*) or only the other settings (contact details, texts) */
   servicesPart?: 'slider' | 'general';
 }
@@ -58,7 +60,16 @@ export const HUBS: HubMeta[] = [
   },
   {
     key: 'women', ar: 'لجنة سيدات الأعمال', en: 'Women Business Committee', hintAr: 'محتوى اللجنة وهوية صفحتها المستقلة', hintEn: 'Committee content and its separate page identity', icon: '✿', color: '#8b3d63', nav: ['/committees/women'],
-    tabs: [{ key: 'content', ar: 'محتوى الصفحة', en: 'Page content', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['committees.read', 'forms.submissions.read'] }, { key: 'hero', ar: 'الواجهة (الهيرو)', en: 'Hero', perms: S }, { key: 'statistics', ar: 'الإحصائيات', en: 'Statistics', perms: S }, { key: 'membership', ar: 'صفحة الانتساب', en: 'Membership page', perms: S }, { key: 'applications', ar: 'طلبات الانتساب', en: 'Membership requests', perms: ['forms.submissions.read'] }, { ...settings(['women']), womenPart: 'general' }, { key: 'chair', ar: 'كلمة رئيسة اللجنة', en: 'Chairwoman’s word', perms: S, settingsGroups: ['women'], womenPart: 'chair' }, { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S }],
+    tabs: [
+      ...[{ key: 'hero', ar: 'الواجهة', en: 'Hero', perms: S }, { key: 'chair', ar: 'كلمة رئيسة اللجنة', en: 'Chairwoman’s word', perms: S, settingsGroups: ['women' as GroupId], womenPart: 'chair' as const }, { key: 'statistics', ar: 'الإحصائيات', en: 'Statistics', perms: S }]
+        .map((x) => ({ ...x, group: { ar: 'الصفحة الرئيسية', en: 'Home page' } })),
+      ...[{ key: 'content', ar: 'الأعضاء والأخبار', en: 'Members & news', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }, { key: 'texts', ar: 'الرؤية والرسالة والهيكلية', en: 'Vision, mission & structure', perms: S, settingsGroups: ['women' as GroupId], womenPart: 'texts' as const }]
+        .map((x) => ({ ...x, group: { ar: 'اللجنة', en: 'Committee' } })),
+      ...[{ key: 'membership', ar: 'صفحة الانتساب', en: 'Membership page', perms: S }, { key: 'applications', ar: 'طلبات الانتساب', en: 'Membership requests', perms: ['forms.submissions.read'] }]
+        .map((x) => ({ ...x, group: { ar: 'الانتساب', en: 'Membership' } })),
+      ...[{ ...settings(['women'], 'الألوان وبيانات التواصل', 'Colours & contacts'), womenPart: 'general' as const }, { key: 'links', ar: 'القائمة والتذييل', en: 'Navigation & footer', perms: S }, { key: 'messages', ar: 'رسائل التواصل', en: 'Contact messages', perms: ['committees.read', 'forms.submissions.read'] }]
+        .map((x) => ({ ...x, group: { ar: 'الموقع والتواصل', en: 'Site & contact' } })),
+    ],
   },
   {
     key: 'membership', ar: 'الانتساب والخدمات', en: 'Membership & services', hintAr: 'خدمات الغرفة وطلبات الانتساب وإعداداته', hintEn: 'Chamber services, membership requests and its settings', icon: '☑', color: '#0f766e', nav: ['/membership'],
