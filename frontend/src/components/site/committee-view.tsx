@@ -223,8 +223,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
               <div className="h-1.5 bg-gradient-to-r from-transparent via-accent to-transparent" aria-hidden="true" />
             </header>
             </WomenHeroSlider>
-            {/* on wide screens the card takes the slider's height and never makes it taller */}
-            {chairWoman && <div className="relative lg:col-span-1"><div className="h-full lg:absolute lg:inset-0"><ChairmanCard data={chairWoman} layout="fit" to={womenPageHref('chair-word')} /></div></div>}
+            {chairWoman && <div className="lg:col-span-1"><ChairmanCard data={chairWoman} to={womenPageHref('chair-word')} /></div>}
             </div>
           )}
           <WomenPages c={c} page={womenPage} reload={() => load(true)} />

@@ -9,8 +9,8 @@ import { Button, Center, FilePicker, Spinner, inputCls } from '@/components/ui/u
 import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm';
 
-/** the extra slides fill a 2 : 1 card, so a picture of that shape shows whole */
-const SIZE = { w: 1600, h: 800, minW: 1200, tolerance: 0.01 };
+/** Recommended banner dimensions matching the Women Hero first card (~1162 × 400 px). */
+const SIZE = { w: 1162, h: 400, minW: 800, minRatio: 2.0, maxRatio: 3.5 };
 
 interface Slide { id: string; titleAr: string; titleEn: string; url: string }
 interface Hero { seconds: number; slides: Slide[] }
@@ -95,7 +95,7 @@ function FirstSlide() {
 }
 
 /** One picture slide: a new one (no `slide`) or an existing one. */
-function SlideForm({ slide, onSaved, children }: { slide?: Slide; onSaved: (h: Hero) => void; children?: React.ReactNode }) {
+function SlideForm({ slide, index, onSaved, children }: { slide?: Slide; index?: number; onSaved: (h: Hero) => void; children?: React.ReactNode }) {
   const ar = useI18n().lang === 'ar';
   const toast = useToast();
   const [titleAr, setTitleAr] = useState(slide?.titleAr ?? '');
@@ -104,7 +104,15 @@ function SlideForm({ slide, onSaved, children }: { slide?: Slide; onSaved: (h: H
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
+  const [previewUrl, setPreviewUrl] = useState('');
   const need = `${SIZE.w}×${SIZE.h}`;
+
+  useEffect(() => {
+    if (!file) { setPreviewUrl(''); return; }
+    const u = URL.createObjectURL(file);
+    setPreviewUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
 
   const choose = async (f?: File | null) => {
     setFile(null); setProblem('');
@@ -112,8 +120,14 @@ function SlideForm({ slide, onSaved, children }: { slide?: Slide; onSaved: (h: H
     if (f.size > UL.imageBytes) return setProblem(ar ? `الملف أكبر من ${UL.imageMb} ميغابايت` : `The file is larger than ${UL.imageMb} MB`);
     const got = await readImageSize(f);
     if (!got) return setProblem(ar ? 'تعذّرت قراءة الصورة، استخدم JPG أو PNG أو WebP' : 'The picture could not be read, use JPG, PNG or WebP');
-    const want = SIZE.w / SIZE.h;
-    if (got.w < SIZE.minW || Math.abs(got.w / got.h - want) / want > SIZE.tolerance) return setProblem(ar ? `أبعاد الصورة ${got.w}×${got.h} غير مناسبة. المطلوب ${need} (نسبة 2 : 1) وبعرض لا يقل عن ${SIZE.minW} بكسل.` : `The picture is ${got.w}×${got.h}. It must be ${need} (ratio 2 : 1) and at least ${SIZE.minW} px wide.`);
+    const ratio = got.w / got.h;
+    if (got.w < SIZE.minW || ratio < SIZE.minRatio || ratio > SIZE.maxRatio) {
+      return setProblem(
+        ar
+          ? `أبعاد الصورة ${got.w}×${got.h} غير مناسبة للبطاقة الأولى. استخدم صورة عريضة مقاربة لمقاس ${need} px (بعرض لا يقل عن ${SIZE.minW} px).`
+          : `Image dimensions ${got.w}×${got.h} do not match the wide hero card. Use a banner around ${need} px (width at least ${SIZE.minW} px).`,
+      );
+    }
     setFile(f);
   };
 
@@ -134,7 +148,12 @@ function SlideForm({ slide, onSaved, children }: { slide?: Slide; onSaved: (h: H
 
   return (
     <div className="space-y-3 rounded-xl p-3 ring-1 ring-line">
-      {slide && <img src={fileUrl(slide.url, 480)} alt="" className="aspect-[2/1] w-full max-w-xs rounded-lg bg-gray-100 object-contain" />}
+      <div className="text-xs font-bold text-secondary">
+        {slide ? (ar ? `الشريحة ${(index ?? 0) + 2}` : `Slide ${(index ?? 0) + 2}`) : (ar ? 'إضافة شريحة جديدة' : 'New slide')}
+      </div>
+      {(previewUrl || slide) && (
+        <img src={previewUrl || fileUrl(slide!.url, 480)} alt="" className="aspect-[1162/400] w-full max-w-sm rounded-lg bg-secondary/5 object-cover" />
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         <Field label={ar ? 'العنوان (عربي)' : 'Title (Arabic)'} value={titleAr} onChange={setTitleAr} dir="rtl" />
         <Field label={ar ? 'العنوان (إنجليزي)' : 'Title (English)'} value={titleEn} onChange={setTitleEn} dir="ltr" />
@@ -143,7 +162,7 @@ function SlideForm({ slide, onSaved, children }: { slide?: Slide; onSaved: (h: H
       {file && <p className="text-xs text-emerald-700">{file.name}</p>}
       {problem && <p role="alert" className="text-xs text-red-600">{problem}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={save}>{slide ? (ar ? 'حفظ' : 'Save') : ar ? '＋ إضافة الشريحة' : '＋ Add the slide'}</Button>
+        <Button type="button" size="sm" disabled={busy} onClick={save}>{ar ? 'حفظ' : 'Save'}</Button>
         {children}
       </div>
     </div>
@@ -183,7 +202,7 @@ export function WomenHeroAdmin() {
               </select>
             </label>
             {hero.slides.map((x, i) => (
-              <SlideForm key={x.id} slide={x} onSaved={setHero}>
+              <SlideForm key={x.id} slide={x} index={i} onSaved={setHero}>
                 <Button type="button" size="sm" variant="outline" disabled={i === 0} onClick={() => move(i, i - 1)}>↑</Button>
                 <Button type="button" size="sm" variant="outline" disabled={i === hero.slides.length - 1} onClick={() => move(i, i + 1)}>↓</Button>
                 <Button type="button" size="sm" variant="danger" onClick={() => remove(x.id)}>{ar ? 'حذف' : 'Delete'}</Button>
