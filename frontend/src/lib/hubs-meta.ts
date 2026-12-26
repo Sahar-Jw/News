@@ -61,7 +61,7 @@ export const HUBS: HubMeta[] = [
   {
     key: 'women', ar: 'لجنة سيدات الأعمال', en: 'Women Business Committee', hintAr: 'محتوى اللجنة وهوية صفحتها المستقلة', hintEn: 'Committee content and its separate page identity', icon: '✿', color: '#8b3d63', nav: ['/committees/women'],
     tabs: [
-      ...[{ key: 'hero', ar: 'الواجهة', en: 'Hero', perms: S }, { key: 'chair', ar: 'كلمة رئيسة اللجنة', en: 'Chairwoman’s word', perms: S, settingsGroups: ['women' as GroupId], womenPart: 'chair' as const }, { key: 'statistics', ar: 'الإحصائيات', en: 'Statistics', perms: S }]
+      ...[{ key: 'hero', ar: 'الواجهة', en: 'Hero', perms: S }, { key: 'chair', ar: 'كلمة رئيسة اللجنة', en: 'Chairwoman’s word', perms: S, settingsGroups: ['women' as GroupId], womenPart: 'chair' as const }, { key: 'statistics', ar: 'الإحصائية', en: 'Statistic', perms: S }]
         .map((x) => ({ ...x, group: { ar: 'الصفحة الرئيسية', en: 'Home page' } })),
       ...[{ key: 'content', ar: 'الأعضاء والأخبار', en: 'Members & news', perms: ['committees.read'] }, { key: 'roles', ar: 'الصفات', en: 'Positions', perms: ['committees.read'] }, { key: 'texts', ar: 'الرؤية والرسالة والهيكلية', en: 'Vision, mission & structure', perms: S, settingsGroups: ['women' as GroupId], womenPart: 'texts' as const }]
         .map((x) => ({ ...x, group: { ar: 'اللجنة', en: 'Committee' } })),

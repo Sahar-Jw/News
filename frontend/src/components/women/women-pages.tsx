@@ -145,27 +145,23 @@ function Home({ c, open }: { c: CommitteeData; open: Open }) {
   );
 }
 
-/** The fourth home card: the numbers typed in Settings -> Women Business Committee -> Statistics. */
+/** The fourth home card: the one number typed in Settings -> Women Business Committee -> Statistics. */
 function StatisticsCard() {
   const tr = useTr();
   const { lang, href } = useI18n();
   const { s } = useSite();
   const { can } = useAuth();
-  const items = readWomenStats(s('women', 'statistics'));
+  const stat = readWomenStats(s('women', 'statistics'))[0];
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-accent/50">
       <h2 className="text-lg font-extrabold text-secondary">{tr('إحصائيات سيدات الأعمال', 'Women in numbers')}</h2>
-      {items.length ? (
-        <dl className="grid flex-1 grid-cols-2 content-center gap-4">
-          {items.map((x) => (
-            <div key={x.id} className="flex flex-col-reverse">
-              <dt className="text-xs font-semibold leading-5 text-ink/70">{(lang === 'ar' ? x.labelAr : x.labelEn) || x.labelAr}</dt>
-              <dd dir="ltr" className="break-words text-2xl font-extrabold text-primary">{x.value}</dd>
-            </div>
-          ))}
+      {stat ? (
+        <dl className="flex flex-1 flex-col-reverse items-center justify-center gap-2">
+          <dt className="text-sm font-semibold leading-6 text-ink/70">{(lang === 'ar' ? stat.labelAr : stat.labelEn) || stat.labelAr}</dt>
+          <dd dir="ltr" className="break-words text-4xl font-extrabold text-primary">{stat.value}</dd>
         </dl>
       ) : <p className="flex flex-1 items-center justify-center text-sm text-gray-500">{tr('ستُنشر الإحصائيات قريباً', 'Statistics coming soon')}</p>}
-      {can('settings.update') && <Link href={href('/admin/settings?page=women&tab=statistics')} className="text-sm font-bold text-primary hover:underline">✎ {tr('تعديل الأرقام', 'Edit numbers')}</Link>}
+      {can('settings.update') && <Link href={href('/admin/settings?page=women&tab=statistics')} className="text-sm font-bold text-primary hover:underline">✎ {tr('تعديل الإحصائية', 'Edit the statistic')}</Link>}
     </section>
   );
 }
