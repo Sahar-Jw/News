@@ -34,8 +34,8 @@ function FirstSlide() {
 
   useEffect(() => {
     (async () => {
-      const list = await api<{ data: { id: number }[] }>('/admin/committees', { params: { kind: 'women', limit: 1 } });
-      if (!list.data[0]) return setErr(ar ? 'أضف لجنة سيدات الأعمال من تبويب «محتوى الصفحة» أولاً' : 'Add the committee in the “Page content” tab first');
+      const list = await api<{ data: { id: number }[] }>('/admin/committees', { params: { kind: 'women', limit: 10 } });
+      if (!list.data[0]) return setErr(ar ? 'أضف لجنة سيدات الأعمال من تبويب «الأعضاء والأخبار» أولاً' : 'Add the committee in the “Members & news” tab first');
       const [full, st] = await Promise.all([
         api<Record<string, any>>(`/admin/committees/${list.data[0].id}/full`),
         api<{ data: { id: number; key: string; value: unknown }[] }>('/admin/settings', { params: { category: 'women', limit: 'all' }, cache: 'no-store' }),

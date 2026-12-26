@@ -11,9 +11,10 @@ import { ConfirmDelete, ItemActions, ManageBtn, ManageLink, PageManageBar } from
 import { InlineIcon } from '@/components/site/pro-icon';
 import type { PublicService } from '@/components/site/services-shared';
 import { MembershipFaq, MembershipHeader, MembershipService } from '@/components/site/membership-view';
-import { Item, WomenMembershipData, lines, readMembership } from '@/lib/women-membership';
+import { Item, WomenMembershipData, bySortOrder, isShown, lines, readMembership } from '@/lib/women-membership';
 const Editor = dynamic(() => import('@/components/admin/women-membership-admin').then((m) => m.WomenMembershipAdmin), { ssr: false });
 const ItemDialog = dynamic(() => import('@/components/admin/women-membership-admin').then((m) => m.WomenItemDialog), { ssr: false });
+const ServiceForm = dynamic(() => import('@/components/admin/women-membership-admin').then((m) => m.WomenServiceDialog), { ssr: false });
 
 type ListKey = 'services' | 'faqs';
 
@@ -40,11 +41,12 @@ export function WomenMembership() {
   const pick = (o: object, k: string): string => { const x = o as Record<string, string>; return String((ar ? x[`${k}Ar`] || x[`${k}En`] : x[`${k}En`] || x[`${k}Ar`]) ?? '').trim(); };
 
   // the committee's services in the same shape as the Chamber's, so the very same component draws them
-  const services = d.services.map((x, i): PublicService & { item: Item } => ({
-    item: x, id: i, kind: 'membership', name: pick(x, 'name'), description: pick(x, 'description'), audience: pick(x, 'audience'), department: pick(x, 'department'), departmentUrl: '',
-    duration: pick(x, 'duration'), location: pick(x, 'location'), fee: '', imageUrl: null, documents: lines(pick(x, 'documents')), steps: lines(pick(x, 'steps')), notes: lines(pick(x, 'notes')),
+  const services = d.services.filter(isShown).sort(bySortOrder).map((x, i): PublicService & { item: Item } => ({
+    item: x, id: i, kind: (x.kind || 'membership') as PublicService['kind'], name: pick(x, 'name'), description: pick(x, 'description'), audience: pick(x, 'audience'), department: pick(x, 'department'), departmentUrl: x.departmentUrl ?? '',
+    duration: pick(x, 'duration'), location: pick(x, 'location'), fee: pick(x, 'fee'), imageUrl: x.imagePath ? `/api/files/${x.imagePath}` : null, documents: lines(pick(x, 'documents')), steps: lines(pick(x, 'steps')), notes: lines(pick(x, 'notes')),
     feeTiers: lines(pick(x, 'fees')).map((l) => { const [label, ...rest] = l.split('|'); return { label: label.trim(), amount: rest.join('|').trim() }; }),
-    formUrl: i === 0 && /^(https?:\/\/|\/)/i.test(d.formLink) ? d.formLink : '', formIsFile: false,
+    // the service's own form (file first, then link); the page's "downloadable form link" is the fallback of the first one
+    formUrl: x.formPath ? `/api/files/${x.formPath}` : x.formUrl || (i === 0 && /^(https?:\/\/|\/)/i.test(d.formLink) ? d.formLink : ''), formIsFile: !!x.formPath,
   }));
   const first = services[0];
   // like the Chamber's page: without a text of its own, the header introduces the first service
@@ -85,7 +87,7 @@ export function WomenMembership() {
       ) : (
         <div className="space-y-8">
           {services.map((x, i) => (
-            <MembershipService key={x.item.id} s={x} inHeader={fromService && i === 0} docsAnchor={i === 0} detailsLink={false}
+            <MembershipService key={x.item.id} s={x} showImage inHeader={fromService && i === 0} docsAnchor={i === 0} detailsLink={false}
               actions={mayEdit ? <div className="border-t border-line pt-3">{actions('services', x.item)}</div> : undefined} />
           ))}
         </div>
@@ -99,7 +101,8 @@ export function WomenMembership() {
       <Modal open={editPage} onClose={() => setEditPage(false)} title={tr('تعديل صفحة الانتساب', 'Edit the membership page')} wide brand>
         {editPage && <Editor onSaved={(v) => { setSaved(v); setEditPage(false); }} />}
       </Modal>
-      {dialog && <ItemDialog key={dialog.item?.id ?? `new-${dialog.list}`} list={dialog.list} item={dialog.item} onClose={() => setDialog(null)} onSaved={(v) => { setSaved(v); setDialog(null); }} />}
+      {dialog?.list === 'services' && <ServiceForm key={dialog.item?.id ?? 'new-service'} item={dialog.item} onClose={() => setDialog(null)} onSaved={setSaved} />}
+      {dialog?.list === 'faqs' && <ItemDialog key={dialog.item?.id ?? 'new-faq'} item={dialog.item} onClose={() => setDialog(null)} onSaved={(v) => { setSaved(v); setDialog(null); }} />}
       {ask && <ConfirmDelete busy={busy} onClose={() => setAsk(null)} onConfirm={() => run((x) => ({ ...x, [ask.list]: x[ask.list].filter((y) => y.id !== ask.id) }), t('app.deleted'))} />}
 
       <Modal open={apply} onClose={close} title={t('mb.online')} wide brand>

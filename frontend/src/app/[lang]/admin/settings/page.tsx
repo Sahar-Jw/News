@@ -223,25 +223,38 @@ function Hub() {
                 <div className="min-w-0"><h2 className="text-xl font-extrabold text-secondary">{ar ? hub.ar : hub.en}</h2><p className="text-xs text-gray-500">{ar ? hub.hintAr : hub.hintEn}</p></div>
               </header>
 
-              {hub.tabs.length > 1 && (
-                <div className="mb-5 space-y-2.5" role="tablist">
-                  {hub.tabs.reduce<{ label?: { ar: string; en: string }; tabs: typeof hub.tabs }[]>((rows, x) => {
-                    const last = rows[rows.length - 1];
-                    if (last && last.label?.ar === x.group?.ar) last.tabs.push(x); else rows.push({ label: x.group, tabs: [x] });
-                    return rows;
-                  }, []).map((row) => (
-                    <div key={row.label?.ar ?? 'all'} className={row.label ? 'flex flex-col gap-1.5 md:flex-row md:items-center md:gap-3' : ''}>
-                      {row.label && <span className="shrink-0 text-xs font-bold text-gray-500 md:w-32">{ar ? row.label.ar : row.label.en}</span>}
-                      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
-                        {row.tabs.map((x) => (
-                          <button key={x.key} type="button" role="tab" aria-selected={x.key === tab?.key} onClick={() => go(hubUrl(hub.key, x.key))}
-                      className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition md:px-5 md:py-2.5 ${x.key === tab?.key ? 'bg-secondary text-white' : 'bg-primary/10 text-secondary hover:bg-primary/20'}`}>{ar ? x.ar : x.en}</button>
+              {hub.tabs.length > 1 && (() => {
+                // tabs with a `group` are shown in two levels: the groups first, then only the tabs of the open group
+                const groups = hub.tabs.reduce<{ label: { ar: string; en: string }; tabs: typeof hub.tabs }[]>((rows, x) => {
+                  if (!x.group) return rows;
+                  const row = rows.find((r) => r.label.ar === x.group!.ar);
+                  if (row) row.tabs.push(x); else rows.push({ label: x.group, tabs: [x] });
+                  return rows;
+                }, []);
+                const open = groups.find((g) => g.tabs.some((x) => x.key === tab?.key));
+                const shown = groups.length ? open?.tabs ?? [] : hub.tabs;
+                const strip = 'flex gap-1 overflow-x-auto [scrollbar-width:thin] md:flex-wrap';
+                return (
+                  <div className="mb-5">
+                    {groups.length > 0 && (
+                      <div className={`${strip} border-b border-line`} role="tablist">
+                        {groups.map((g) => (
+                          <button key={g.label.ar} type="button" role="tab" aria-selected={g === open} onClick={() => { if (g !== open) go(hubUrl(hub.key, g.tabs[0].key)); }}
+                            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-bold transition ${g === open ? 'border-secondary text-secondary' : 'border-transparent text-gray-500 hover:text-secondary'}`}>{ar ? g.label.ar : g.label.en}</button>
                         ))}
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    )}
+                    {shown.length > 1 && (
+                      <div className={`${strip} ${groups.length ? 'pt-3' : ''}`} role="tablist">
+                        {shown.map((x) => (
+                          <button key={x.key} type="button" role="tab" aria-selected={x.key === tab?.key} onClick={() => go(hubUrl(hub.key, x.key))}
+                            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${x.key === tab?.key ? 'bg-secondary text-white' : 'bg-primary/10 text-secondary hover:bg-primary/20'}`}>{ar ? x.ar : x.en}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* each screen keeps its own permission check; its own title is hidden here because the tab already names it */}
               {tab && <div><RequirePerm key={`${hub.key}.${tab.key}`} any={tab.perms}><div className="[&_h1]:hidden">{content()}</div></RequirePerm></div>}

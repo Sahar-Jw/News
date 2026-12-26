@@ -256,6 +256,7 @@ const EXACT: Record<string, string> = {
   'الرابط المختصر مستخدم لنموذج آخر': 'The short link is already used by another form',
   'الرابط المختصر غير صالح': 'The short link is invalid',
   'بيانات النموذج غير صالحة': 'The form data is invalid',
+  'بيانات صفحة الانتساب كبيرة جداً': 'The membership page data is too large',
   'باب التقديم على هذا النموذج مغلق حالياً': 'This form is currently closed to submissions',
   'يجب الموافقة على سياسة الخصوصية قبل الإرسال': 'You must accept the privacy policy before sending',
   'هذا الطلب مسجّل بالفعل': 'This request is already registered',

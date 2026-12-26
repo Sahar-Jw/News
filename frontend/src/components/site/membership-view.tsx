@@ -28,7 +28,7 @@ function DeptLink({ s }: { s: PublicService }) {
  * who it is for, the department, fees (by grade), duration, place, required documents, steps, notes and the downloadable form. Nothing here is typed on this page.
  * The service's name and description are in the page header when `inHeader` is set (the first service).
  */
-export function MembershipService({ s, inHeader, docsAnchor, detailsLink = true, actions }: { s: PublicService; inHeader: boolean; docsAnchor?: boolean; detailsLink?: boolean; actions?: React.ReactNode }) {
+export function MembershipService({ s, inHeader, docsAnchor, detailsLink = true, showImage = false, actions }: { showImage?: boolean; s: PublicService; inHeader: boolean; docsAnchor?: boolean; detailsLink?: boolean; actions?: React.ReactNode }) {
   const { t, href } = useI18n();
   const facts: [string, string, string][] = ([
     ['users', t('svc.audience'), s.audience], ['clock', t('svc.duration'), s.duration], ['pin', t('svc.location'), s.location],
@@ -45,6 +45,7 @@ export function MembershipService({ s, inHeader, docsAnchor, detailsLink = true,
           {s.description && <p className="mt-2 whitespace-pre-line text-sm leading-7 text-gray-700">{s.description}</p>}
         </div>
       )}
+      {showImage && s.imageUrl && <img src={fileUrl(s.imageUrl)} alt="" loading="lazy" className="max-h-72 w-full rounded-2xl bg-white object-contain ring-1 ring-line" />}
       {(s.department || facts.length > 0) && (
         <div className="space-y-3">
           <DeptLink s={s} />

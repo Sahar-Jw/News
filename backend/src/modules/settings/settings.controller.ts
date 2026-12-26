@@ -1,12 +1,17 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { perRequest, uploadLimits } from '../../common/upload-limits';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { MAX_IMAGE_BYTES, PERM } from '../../common/constants';
 import { CurrentUser, Permissions } from '../../common/decorators';
 import { AuthUser } from '../../common/types';
 import { SaveShortcutsDto, SaveHeroButtonsDto, SettingsListQueryDto, UpdateSettingDto, WomenHeroOrderDto, WomenHeroSecondsDto, WomenHeroSlideDto } from './settings.dto';
 import { SettingsService } from './settings.service';
+import { CreateServiceDto, UpdateServiceDto } from '../services/services.dto';
+import type { ServiceFiles } from '../services/services.controller';
+
+/** a picture in "image" and a downloadable form in "form", as for the Chamber's services */
+const serviceUpload = () => FileFieldsInterceptor([{ name: 'image', maxCount: 1 }, { name: 'form', maxCount: 1 }], { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.maxBytes, files: 2, fieldSize: 2 * 1024 * 1024 })) });
 
 @Controller('admin/settings')
 export class SettingsController {
@@ -93,6 +98,21 @@ export class SettingsController {
   @Permissions(PERM.SETTINGS_UPDATE)
   removeWomenSlide(@Param('slideId') slideId: string, @CurrentUser() u: AuthUser) {
     return this.service.removeWomenSlide(slideId, u);
+  }
+
+  /** Services of the Women Business Committee's membership page. */
+  @Post('women-services')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  @UseInterceptors(serviceUpload())
+  addWomenService(@Body() dto: CreateServiceDto, @UploadedFiles() files: ServiceFiles, @CurrentUser() u: AuthUser) {
+    return this.service.saveWomenService(null, dto, files, u);
+  }
+
+  @Patch('women-services/:serviceId')
+  @Permissions(PERM.SETTINGS_UPDATE)
+  @UseInterceptors(serviceUpload())
+  editWomenService(@Param('serviceId') serviceId: string, @Body() dto: UpdateServiceDto, @UploadedFiles() files: ServiceFiles, @CurrentUser() u: AuthUser) {
+    return this.service.saveWomenService(serviceId, dto, files, u);
   }
 
   @Patch(':id')

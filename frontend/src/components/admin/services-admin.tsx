@@ -21,14 +21,21 @@ const TEXT: Text[] = ['nameEn', 'descriptionAr', 'descriptionEn', 'audienceAr', 
 const blank = (): Fields => Object.fromEntries(TEXT.map((k) => [k, ''])) as Fields;
 const EMPTY: Draft = { ...blank(), kind: 'other', nameAr: '', sortOrder: '0', isActive: true, imageUrl: null, removeImage: false, formFileUrl: null, removeForm: false };
 
+/** The values of a saved service, as the form shows them. */
+export type ServiceValues = Partial<Fields> & { kind?: string; nameAr?: string; sortOrder?: string; isActive?: boolean; imageUrl?: string | null; formFileUrl?: string | null };
+/** Lets another page use this very form with its own storage (the Women Business Committee). `initial` = editing an existing service. */
+export interface ServiceStore { title: string; initial?: ServiceValues; save: (form: FormData) => Promise<void> }
+const draftOf = (v: ServiceValues): Draft => ({ ...EMPTY, ...(Object.fromEntries(TEXT.map((k) => [k, v[k] ?? ''])) as Fields), kind: v.kind || EMPTY.kind, nameAr: v.nameAr ?? '', sortOrder: v.sortOrder || '0', isActive: v.isActive ?? true, imageUrl: v.imageUrl ?? null, formFileUrl: v.formFileUrl ?? null });
+
 /**
  * The add / edit window of one service. Used by the Settings table and by the public One-Stop page (so a manager does not have
  * to leave the page). Give `id` to edit (loaded here); without it a new service is added. Errors show under each field.
  */
-export function ServiceDialog({ id, defaultKind, onClose, onSaved }: { id?: number; /** the type a NEW service starts with (e.g. "membership" when added from the Membership page) */ defaultKind?: string; onClose: () => void; onSaved: () => void }) {
+export function ServiceDialog({ id, defaultKind, store, onClose, onSaved }: { store?: ServiceStore; id?: number; /** the type a NEW service starts with (e.g. "membership" when added from the Membership page) */ defaultKind?: string; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [draft, setDraft] = useState<Draft | null>(id ? null : { ...EMPTY, kind: defaultKind ?? EMPTY.kind });
+  const [draft, setDraft] = useState<Draft | null>(id ? null : store?.initial ? draftOf(store.initial) : { ...EMPTY, kind: defaultKind ?? EMPTY.kind });
+  const editing = !!id || !!store?.initial;
   const [image, setImage] = useState<File | null>(null);
   const [formFile, setFormFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<'nameAr' | 'sortOrder' | 'image' | 'feeTiersAr' | 'feeTiersEn', string>>>({});
@@ -68,13 +75,14 @@ export function ServiceDialog({ id, defaultKind, onClose, onSaved }: { id?: numb
     const fd = new FormData();
     fd.set('kind', draft.kind); fd.set('nameAr', draft.nameAr.trim()); fd.set('sortOrder', String(order)); fd.set('isActive', String(draft.isActive));
     for (const k of TEXT) fd.set(k, draft[k].trim());
-    if (draft.id) fd.set('removeImage', String(draft.removeImage));
+    if (editing) fd.set('removeImage', String(draft.removeImage));
     if (image) fd.set('image', image);
     if (formFile) fd.set('form', formFile);
-    if (draft.id) fd.set('removeForm', String(draft.removeForm));
+    if (editing) fd.set('removeForm', String(draft.removeForm));
     setBusy(true);
     try {
-      await api(draft.id ? `/admin/services/${draft.id}` : '/admin/services', { method: draft.id ? 'PATCH' : 'POST', form: fd });
+      if (store) await store.save(fd);
+      else await api(draft.id ? `/admin/services/${draft.id}` : '/admin/services', { method: draft.id ? 'PATCH' : 'POST', form: fd });
       toast(t('app.saved'));
       onSaved();
       onClose();
@@ -95,7 +103,7 @@ export function ServiceDialog({ id, defaultKind, onClose, onSaved }: { id?: numb
 
 
   return (
-    <Modal open onClose={onClose} title={draft?.id || id ? t('svc.edit') : t('svc.add')} wide>
+    <Modal open onClose={onClose} title={store?.title ?? (editing ? t('svc.edit') : t('svc.add'))} wide brand={!!store}>
       {!draft ? <div className="flex justify-center py-10"><Spinner /></div> : (
           <form onSubmit={save} noValidate className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">

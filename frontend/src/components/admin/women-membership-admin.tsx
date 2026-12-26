@@ -6,9 +6,11 @@ import { useI18n } from '@/lib/i18n';
 import { Button, Center, Modal, Spinner, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm';
-import { Item, SERVICE_FIELDS, WomenMembershipData, newId, readMembership } from '@/lib/women-membership';
+import { Item, WomenMembershipData, bySortOrder, isShown, newId, readMembership } from '@/lib/women-membership';
+import { WomenServiceDialog } from '@/components/admin/women-service-dialog';
 
 type ListKey = 'services' | 'faqs';
+export { WomenServiceDialog };
 type Row = { id: number; key: string; value: unknown };
 
 /** Reads the saved page again, applies one change and saves it, so a button on the page never overwrites newer edits with what the page loaded earlier. */
@@ -21,24 +23,23 @@ export async function changeMembership(change: (d: WomenMembershipData) => Women
   return next;
 }
 
-/** Add (no `item`) or edit one service / question, in a window over the page. */
-export function WomenItemDialog({ list, item, onClose, onSaved }: { list: ListKey; item?: Item; onClose: () => void; onSaved: (d: WomenMembershipData) => void }) {
+/** Add (no `item`) or edit one question, in a window over the page (services have their own form). */
+export function WomenItemDialog({ item, onClose, onSaved }: { item?: Item; onClose: () => void; onSaved: (d: WomenMembershipData) => void }) {
   const ar = useI18n().lang === 'ar';
   const toast = useToast();
   const [v, setV] = useState<Item>(() => item ?? { id: newId() });
   const [busy, setBusy] = useState(false);
-  const fields = list === 'services' ? SERVICE_FIELDS : ([['q', 'السؤال', 'Question', 0], ['a', 'الجواب', 'Answer', 4]] as const);
+  const fields = [['q', 'السؤال', 'Question', 0], ['a', 'الجواب', 'Answer', 4]] as const;
   const save = async () => {
-    const ok = list === 'services' ? v.nameAr?.trim() : v.qAr?.trim() && v.aAr?.trim();
-    if (!ok) return toast(ar ? 'أكمل الحقول العربية المطلوبة (اسم الخدمة، أو السؤال وجوابه)' : 'Fill in the required Arabic fields (service name, or question and answer)', 'err');
+    if (!v.qAr?.trim() || !v.aAr?.trim()) return toast(ar ? 'أكمل السؤال وجوابه بالعربية' : 'Fill in the question and its answer in Arabic', 'err');
     setBusy(true);
     try {
-      const next = await changeMembership((d) => ({ ...d, [list]: d[list].some((x) => x.id === v.id) ? d[list].map((x) => (x.id === v.id ? v : x)) : [...d[list], v] }), ar ? 'نفّذ ملف SQL أولاً' : 'Run the SQL file first');
+      const next = await changeMembership((d) => ({ ...d, faqs: d.faqs.some((x) => x.id === v.id) ? d.faqs.map((x) => (x.id === v.id ? v : x)) : [...d.faqs, v] }), ar ? 'نفّذ ملف SQL أولاً' : 'Run the SQL file first');
       toast(ar ? 'تم الحفظ' : 'Saved');
       onSaved(next);
     } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
-  const title = list === 'services' ? (item ? (ar ? 'تعديل الخدمة' : 'Edit service') : ar ? 'إضافة خدمة' : 'Add service') : item ? (ar ? 'تعديل السؤال' : 'Edit question') : ar ? 'إضافة سؤال' : 'Add question';
+  const title = item ? (ar ? 'تعديل السؤال' : 'Edit question') : ar ? 'إضافة سؤال' : 'Add question';
   return (
     <Modal open onClose={onClose} title={title} wide brand>
       <div className="space-y-3">
@@ -74,6 +75,7 @@ export function WomenMembershipAdmin({ onSaved }: { onSaved?: (d: WomenMembershi
   const [d, setD] = useState<WomenMembershipData | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [service, setService] = useState<{ item?: Item } | null>(null);
   useEffect(() => {
     api<{ data: { id: number; key: string; value: unknown }[] }>('/admin/settings', { params: { category: 'women', limit: 'all' }, cache: 'no-store' })
       .then((r) => {
@@ -87,9 +89,13 @@ export function WomenMembershipAdmin({ onSaved }: { onSaved?: (d: WomenMembershi
   if (!d) return <Center><Spinner /></Center>;
 
   const save = async () => {
-    if (d.services.some((s) => !s.nameAr?.trim()) || d.faqs.some((f) => !f.qAr?.trim() || !f.aAr?.trim())) return toast(ar ? 'أكمل اسم كل خدمة وسؤال وجواب كل سؤال بالعربية' : 'Fill in every service name, question and answer in Arabic', 'err');
+    if (d.faqs.some((f) => !f.qAr?.trim() || !f.aAr?.trim())) return toast(ar ? 'أكمل السؤال والجواب لكل سؤال بالعربية' : 'Fill in every question and answer in Arabic', 'err');
     setBusy(true);
-    try { await api(`/admin/settings/${row}`, { method: 'PATCH', body: { value: d } }); toast(ar ? 'تم الحفظ' : 'Saved'); onSaved?.(d); }
+    try {
+      // services are saved by their own form, so keep what is stored now
+      const next = await changeMembership((now) => ({ ...d, services: now.services }), ar ? 'نفّذ ملف SQL أولاً' : 'Run the SQL file first');
+      setD(next); toast(ar ? 'تم الحفظ' : 'Saved'); onSaved?.(next);
+    }
     catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
   const field = (label: string, value: string, set: (v: string) => void, rows = 0, dir: 'rtl' | 'ltr' = 'rtl') => (
@@ -104,7 +110,14 @@ export function WomenMembershipAdmin({ onSaved }: { onSaved?: (d: WomenMembershi
       {field(`${ar ? arLabel : enLabel} (${ar ? 'إنجليزي' : 'English'})`, get[`${key}En`] ?? '', (v) => set({ [`${key}En`]: v }), rows, 'ltr')}
     </div>
   );
-  const list = (key: 'services' | 'faqs', title: string, add: string, name: (i: Item) => string, body: (i: Item, set: (p: Record<string, string>) => void) => React.ReactNode) => {
+  const removeService = async (id: string) => {
+    if (!(await confirm({ danger: true, message: ar ? 'حذف هذه الخدمة؟' : 'Delete this service?' }))) return;
+    try {
+      const next = await changeMembership((now) => ({ ...now, services: now.services.filter((x) => x.id !== id) }), ar ? 'نفّذ ملف SQL أولاً' : 'Run the SQL file first');
+      setD({ ...d, services: next.services }); toast(ar ? 'تم الحذف' : 'Deleted');
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+  const list = (key: 'faqs', title: string, add: string, name: (i: Item) => string, body: (i: Item, set: (p: Record<string, string>) => void) => React.ReactNode) => {
     const items = d[key];
     const put = (next: Item[]) => setD({ ...d, [key]: next });
     const move = (n: number, to: number) => { const c = [...items]; [c[n], c[to]] = [c[to], c[n]]; put(c); };
@@ -135,7 +148,20 @@ export function WomenMembershipAdmin({ onSaved }: { onSaved?: (d: WomenMembershi
       {both('title', 'عنوان الصفحة', 'Page title', 0, d, top)}
       {both('intro', 'نص التعريف', 'Introduction', 3, d, top)}
       {field(ar ? 'رابط نموذج للتنزيل (اختياري)' : 'Downloadable form link (optional)', d.formLink, (v) => top({ formLink: v }), 0, 'ltr')}
-      {list('services', ar ? 'الخدمات' : 'Services', ar ? 'إضافة خدمة' : 'Add service', (i) => i.nameAr ?? '', (i, set) => <>{SERVICE_FIELDS.map(([k, a, e, rows]) => both(k, a, e, rows, i, set))}</>)}
+      <section className="space-y-2">
+        <h3 className="font-bold text-secondary">{ar ? 'الخدمات' : 'Services'}</h3>
+        {[...d.services].sort(bySortOrder).map((x) => (
+          <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 ring-1 ring-line">
+            <span className="text-sm font-semibold">{(ar ? x.nameAr : x.nameEn) || x.nameAr}{!isShown(x) && <span className="ms-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600">{ar ? 'مخفية' : 'Hidden'}</span>}</span>
+            {can('settings.update') && <span className="flex gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setService({ item: x })}>{ar ? 'تعديل' : 'Edit'}</Button>
+              <Button type="button" size="sm" variant="danger" onClick={() => removeService(x.id)}>{ar ? 'حذف' : 'Delete'}</Button>
+            </span>}
+          </div>
+        ))}
+        {can('settings.update') && <Button type="button" size="sm" variant="outline" onClick={() => setService({})}>＋ {ar ? 'إضافة خدمة' : 'Add service'}</Button>}
+      </section>
+      {service && <WomenServiceDialog key={service.item?.id ?? 'new'} item={service.item} onClose={() => setService(null)} onSaved={(next) => setD({ ...d, services: next.services })} />}
       {list('faqs', ar ? 'الأسئلة الشائعة' : 'FAQ', ar ? 'إضافة سؤال' : 'Add question', (i) => i.qAr ?? '', (i, set) => <>{both('q', 'السؤال', 'Question', 0, i, set)}{both('a', 'الجواب', 'Answer', 3, i, set)}</>)}
       <div className="sticky bottom-0 bg-white py-2">{can('settings.update') && <Button type="button" disabled={busy} onClick={save}>{ar ? 'حفظ التغييرات' : 'Save changes'}</Button>}</div>
     </div>

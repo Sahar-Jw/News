@@ -10,6 +10,9 @@ import { UPLOAD_LIMITS_CATEGORY, UPLOAD_LIMIT_DEFS, UploadLimitKey, applyUploadL
 import { SiteSetting } from './site-setting.entity';
 import { AuditService } from '../audit/audit.service';
 import { WOMEN_HERO_KEY, WomenHero, readWomenHero } from './women-hero';
+import { WOMEN_MEMBERSHIP_KEY, WOMEN_SERVICE_FOLDER, readWomenMembership, womenServiceFiles } from './women-services';
+import type { CreateServiceDto, UpdateServiceDto } from '../services/services.dto';
+import type { ServiceFiles } from '../services/services.controller';
 import { FileStorageService, HERO_WIDTH } from '../files/file-storage.service';
 import { NavItem } from '../nav/nav.entity';
 import { SettingsListQueryDto } from './settings.dto';
@@ -199,6 +202,10 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     await this.repo.save(s);
     if (s.category === UPLOAD_LIMITS_CATEGORY) await this.loadUploadLimits();
     if (s.valueType === 'file' && old && old !== s.value) await this.removeFileUnlessShared(old, id);
+    if (s.category === 'women' && s.key === WOMEN_MEMBERSHIP_KEY) {
+      const kept = new Set(womenServiceFiles(s.value)); // a deleted service takes its picture and form with it
+      await this.storage.removeMany(womenServiceFiles(old).filter((p) => !kept.has(p)));
+    }
     await this.audit.log({ category: 'settings', action: 'update', description: `تعديل الإعداد ${s.category}.${s.key}`, actorId: actor.id, entityType: 'site_settings', entityId: id, details: { key: `${s.category}.${s.key}` } });
     return this.present(s);
   }
@@ -275,6 +282,45 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
   async womenHeroSeconds(seconds: number, actor: AuthUser) {
     const row = await this.womenHeroRow();
     return this.writeWomenHero(row, { ...readWomenHero(row.value), seconds }, actor);
+  }
+
+  // ---------------------------------------------------------------- women membership services
+  /** Adds (no id) or edits one service; only the fields that were sent change. Returns the whole membership value. */
+  async saveWomenService(id: string | null, dto: CreateServiceDto | UpdateServiceDto, files: ServiceFiles | undefined, actor: AuthUser) {
+    const row = (await this.repo.findOne({ where: { category: 'women', key: WOMEN_MEMBERSHIP_KEY } }))
+      ?? this.repo.create({ category: 'women', key: WOMEN_MEMBERSHIP_KEY, valueType: 'json', value: null });
+    const data = readWomenMembership(row.value);
+    const current = id ? data.services.find((x) => x.id === id) : undefined;
+    if (id && !current) throw new NotFoundException('الخدمة غير موجودة');
+
+    const { removeImage, removeForm, feeTiersAr, feeTiersEn, ...fields } = dto as UpdateServiceDto;
+    const next: Record<string, string> = { ...current, id: current?.id ?? randomUUID() };
+    for (const [k, v] of Object.entries({ ...fields, feesAr: feeTiersAr, feesEn: feeTiersEn })) {
+      if (v !== undefined) next[k] = v === null ? '' : String(v).trim();
+    }
+    if (removeImage) delete next.imagePath;
+    if (removeForm) delete next.formPath;
+
+    const written: string[] = [];
+    try {
+      const image = files?.image?.[0];
+      const form = files?.form?.[0];
+      if (image) written.push((next.imagePath = await this.storage.saveImage(image, WOMEN_SERVICE_FOLDER)));
+      if (form) written.push((next.formPath = await this.storage.saveDocument(form, WOMEN_SERVICE_FOLDER)));
+      const old = womenServiceFiles(row.value);
+      data.services = current ? data.services.map((x) => (x.id === id ? next : x)) : [...data.services, next];
+      const value = JSON.stringify(data);
+      if (value.length > 200000) throw new BadRequestException('بيانات صفحة الانتساب كبيرة جداً');
+      row.value = value;
+      await this.repo.save(row);
+      const kept = new Set(womenServiceFiles(value));
+      await this.storage.removeMany(old.filter((p) => !kept.has(p)));
+    } catch (e) {
+      await this.storage.removeMany(written); // nothing saved: do not leave orphan files
+      throw e;
+    }
+    await this.audit.log({ category: 'settings', action: 'update', description: `${current ? 'تعديل' : 'إضافة'} خدمة لسيدات الأعمال: ${next.nameAr}`, actorId: actor.id, entityType: 'site_settings', entityId: row.id });
+    return data;
   }
 
   async uploadFile(id: number, file: Express.Multer.File, actor: AuthUser) {
@@ -403,6 +449,11 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     for (const r of rows) {
       if (r.category === 'appointments') continue; // internal (date statuses), never sent to visitors
       (out[r.category] ??= {})[r.key] = this.typed(r);
+      // hidden women services are not sent to visitors
+      if (r.category === 'women' && r.key === WOMEN_MEMBERSHIP_KEY && r.value) {
+        const m = readWomenMembership(r.value);
+        out[r.category][r.key] = { ...m, services: m.services.filter((x) => x.isActive !== 'false') };
+      }
       if (r.valueType === 'file') out[r.category][`${r.key}_url`] = this.storage.url(r.value);
     }
     return out;
