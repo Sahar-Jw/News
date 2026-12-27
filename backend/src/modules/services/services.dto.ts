@@ -33,7 +33,7 @@ export class CreateServiceDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeEn?: string | null;
   /** price levels: one \"label | amount\" per line (e.g. \"ممتازة | 11,075 ل.س\") */
   @blankToNull() @IsOptional() @IsString() @MaxLength(1500) @Matches(/^(?:[^|\r\n]+\|[^|\r\n]+(?:\r?\n|$)\s*)*$/, { message: 'اكتب كل درجة في سطر بالشكل: اسم الدرجة | المبلغ' }) feeTiersAr?: string | null;
-  @blankToNull() @IsOptional() @IsString() @MaxLength(1500) @Matches(/^(?:[^|\r\n]+\|[^|\r\n]+(?:\r?\n|$)\s*)*$/, { message: 'Write each level on its own line as: level name | amount' }) feeTiersEn?: string | null;
+  @blankToNull() @IsOptional() @IsString() @MaxLength(1500) @Matches(/^(?:[^|\r\n]+\|[^|\r\n]+(?:\r?\n|$)\s*)*$/, { message: 'اكتب كل درجة في سطر بالشكل: اسم الدرجة | المبلغ' }) feeTiersEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(2000) notesAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(2000) notesEn?: string | null;
   @blankToNull() @IsOptional() @Matches(/^(https?:\/\/\S+|\/(?![/\\])\S*)$/, { message: 'رابط النموذج يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)' }) @MaxLength(500) formUrl?: string | null;
@@ -67,7 +67,7 @@ export class UpdateServiceDto {
   @blankToNull() @IsOptional() @IsString() @MaxLength(150) feeEn?: string | null;
   /** price levels: one \"label | amount\" per line (e.g. \"ممتازة | 11,075 ل.س\") */
   @blankToNull() @IsOptional() @IsString() @MaxLength(1500) @Matches(/^(?:[^|\r\n]+\|[^|\r\n]+(?:\r?\n|$)\s*)*$/, { message: 'اكتب كل درجة في سطر بالشكل: اسم الدرجة | المبلغ' }) feeTiersAr?: string | null;
-  @blankToNull() @IsOptional() @IsString() @MaxLength(1500) @Matches(/^(?:[^|\r\n]+\|[^|\r\n]+(?:\r?\n|$)\s*)*$/, { message: 'Write each level on its own line as: level name | amount' }) feeTiersEn?: string | null;
+  @blankToNull() @IsOptional() @IsString() @MaxLength(1500) @Matches(/^(?:[^|\r\n]+\|[^|\r\n]+(?:\r?\n|$)\s*)*$/, { message: 'اكتب كل درجة في سطر بالشكل: اسم الدرجة | المبلغ' }) feeTiersEn?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(2000) notesAr?: string | null;
   @blankToNull() @IsOptional() @IsString() @MaxLength(2000) notesEn?: string | null;
   @blankToNull() @IsOptional() @Matches(/^(https?:\/\/\S+|\/(?![/\\])\S*)$/, { message: 'رابط النموذج يجب أن يكون مساراً داخل الموقع يبدأ بـ / أو رابطاً كاملاً http(s)' }) @MaxLength(500) formUrl?: string | null;

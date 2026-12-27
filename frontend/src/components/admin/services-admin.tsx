@@ -160,7 +160,7 @@ const MEMBERSHIP_ONLY = { kind: 'membership' }; // one fixed object: a new one o
 
 /** Chamber services (feeds the One-Stop page and, later, the Services page). With `kind` (the Membership page) only the membership services are listed and added. */
 export function ServicesAdmin({ kind }: { kind?: 'membership' }) {
-  const { t, href } = useI18n();
+  const { t, lang, href } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
   const [dialog, setDialog] = useState<{ id?: number } | null>(null);
@@ -168,12 +168,13 @@ export function ServicesAdmin({ kind }: { kind?: 'membership' }) {
   const [key, setKey] = useState(0);
 
   const yn = (on: boolean) => <span className={`rounded px-1.5 py-0.5 text-[10px] ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>{t(on ? 'sub.yes' : 'sub.no')}</span>;
+  const inLang = (ar?: string | null, en?: string | null) => (lang === 'en' ? en || ar : ar || en) ?? '';
   const cols: Col<Row>[] = [
     { key: 'nameAr', label: t('svc.nameAr') },
     { key: 'nameEn', label: t('svc.nameEn') },
     ...(kind ? [] : [{ key: 'kind', searchable: false, label: t('svc.kind'), render: (r: Row) => t(`svc.kind.${r.kind}`), text: (r: Row) => t(`svc.kind.${r.kind}`) }]),
-    { key: 'departmentAr', label: t('svc.department') },
-    { key: 'feeAr', label: t('svc.fee') },
+    { key: 'departmentAr', label: t('svc.department'), render: (r: Row) => inLang(r.departmentAr, r.departmentEn), text: (r: Row) => inLang(r.departmentAr, r.departmentEn) },
+    { key: 'feeAr', label: t('svc.fee'), render: (r: Row) => inLang(r.feeAr, r.feeEn), text: (r: Row) => inLang(r.feeAr, r.feeEn) },
     { key: 'isActive', searchable: false, label: t('faq.active'), render: (r) => yn(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },
   ];
 

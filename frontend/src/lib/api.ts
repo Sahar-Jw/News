@@ -180,6 +180,9 @@ function statusMessage(status: number): string {
     case 403: return pick('ليست لديك صلاحية لتنفيذ هذا الإجراء', 'You do not have permission to do this');
     case 404: return pick('العنصر المطلوب غير موجود، ربما حُذف أو تغيّر رابطه', 'The item you asked for does not exist, it may have been deleted or moved');
     case 408: return pick('استغرق الطلب وقتاً أطول من المسموح، أعد المحاولة', 'The request took too long, please try again');
+    case 409: return pick('تعارض مع بيانات موجودة، حدّث الصفحة وراجع القيم المدخلة', 'This conflicts with existing data, reload the page and check what you entered');
+    case 415: return pick('نوع الملف غير مدعوم، استخدم صيغة مسموحة', 'This file type is not supported, use an allowed format');
+    case 422: return pick('تعذّرت معالجة البيانات، راجع الحقول وأعد المحاولة', 'The data could not be processed, check the fields and try again');
     case 413: return pick('حجم الملف أكبر مما يسمح به الخادم، صغّره وأعد المحاولة', 'The file is larger than the server allows, make it smaller and try again');
     case 429: return pick('أرسلت طلبات كثيرة خلال وقت قصير، انتظر دقيقة ثم أعد المحاولة', 'Too many requests in a short time, wait a minute and try again');
     case 502: case 503: return pick('الخادم غير متاح مؤقتاً (قد يكون قيد التحديث)، حاول بعد قليل', 'The server is temporarily unavailable (it may be updating), try again shortly');

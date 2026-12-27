@@ -1,3 +1,4 @@
+import { AUDIT_EXACT, AUDIT_RULES } from './audit-messages';
 import { ApiLang } from './request-lang';
 
 /**
@@ -371,7 +372,7 @@ const RULES: Rule[] = [
   [/^تعذّر فك التشفير: (.+)$/s, (m) => `Could not decrypt: ${m[1]}`],
   [/^تعذّر تجهيز ملف SQL: (.+)$/s, (m) => `Could not prepare the SQL file: ${m[1]}`],
   [/^يوجد رئيس للجنة مسبقاً \((.+?)\)\. لا يمكن إضافة أكثر من رئيس واحد، غيّر منصب الرئيس الحالي أولاً\.$/s, (m) => `The committee already has a chair (${m[1]}). Only one chair is allowed: change the current chair's position first.`],
-  [/^الحقول التالية مطلوبة: (.+)$/s, (m) => `The following fields are required: ${m[1]}`],
+  [/^الحقول التالية مطلوبة: (.+)$/s, (m) => `The following fields are required: ${m[1].replace(/، /g, ', ')}`],
   [/^الصورة (.+) تتجاوز (\S+) ميغابايت$/s, (m) => `The image ${m[1]} exceeds ${m[2]} MB`],
   [/^تعذر رفع الملف إلى التخزين \((.+)\)$/s, (m) => `The file could not be uploaded to storage (${m[1]})`],
   [/^ملف PDF يتجاوز (\S+) ميغابايت$/, (m) => `The PDF file exceeds ${m[1]} MB`],
@@ -399,7 +400,7 @@ const RULES: Rule[] = [
   [/^التاريخ في "(.+)" غير صالح$/s, (m) => `The date in "${m[1]}" is invalid`],
   [/^التاريخ في "(.+)" لا يمكن أن يكون في الماضي$/s, (m) => `The date in "${m[1]}" cannot be in the past`],
   [/^خيار غير صالح في "(.+)"$/s, (m) => `Invalid option in "${m[1]}"`],
-  [/^لا يمكن حذف حالة مستخدمة في طلبات: (.+)$/s, (m) => `A status used by requests cannot be deleted: ${m[1]}`],
+  [/^لا يمكن حذف حالة مستخدمة في طلبات: (.+)$/s, (m) => `A status used by requests cannot be deleted: ${m[1].replace(/، /g, ', ')}`],
   [/^للنموذج (\d+) طلباً\. أغلق النموذج بدل حذفه، أو أكّد حذف الطلبات معه$/, (m) => `The form has ${m[1]} request(s). Close the form instead of deleting it, or confirm deleting the requests with it`],
   [/^الملف "(.+)" يتجاوز (\S+) ميغابايت$/s, (m) => `The file "${m[1]}" exceeds ${m[2]} MB`],
   [/^نوع الملف "(.+)" غير مسموح في "(.+)"$/s, (m) => `The file type of "${m[1]}" is not allowed in "${m[2]}"`],
@@ -407,16 +408,31 @@ const RULES: Rule[] = [
   [/^سعة هذه المساحة (\S+) أشخاص$/, (m) => `This space holds ${m[1]} people`],
   [/^الحد الأقصى (\d+) صفة$/, (m) => `The maximum is ${m[1]} positions`],
   [/^الصفة «(.+)» مكررة$/s, (m) => `The position "${m[1]}" is duplicated`],
-  [/^لا يمكن حذف: (.+?)\. غيّر صفة هؤلاء الأعضاء أولاً\.$/s, (m) => `Cannot delete: ${m[1]}. Change the position of these members first.`],
+  [/^لا يمكن حذف: (.+?)\. غيّر صفة هؤلاء الأعضاء أولاً\.$/s, (m) => `Cannot delete: ${m[1].replace(/، /g, ', ')}. Change the position of these members first.`],
   [/^الحد الأقصى (\d+) ملفات$/, (m) => `The maximum is ${m[1]} files`],
   [/^ليست لديك صلاحية (عرض|تعديل|حذف) هذا النوع من المحتوى$/, (m) => `You do not have permission to ${({ 'عرض': 'view', 'تعديل': 'edit', 'حذف': 'delete' } as Record<string, string>)[m[1]]} this type of content`],
   [/^القيمة يجب أن تكون عدداً صحيحاً بين (\S+) و (\S+)$/, (m) => `The value must be a whole number between ${m[1]} and ${m[2]}`],
+  [/^الحقل رقم (\d+) غير صالح$/, (m) => `Field number ${m[1]} is invalid`],
+  [/^تعديل قائمة الصفات في (مجلس الإدارة|لجنة سيدات الأعمال|اللجان والقطاعات)$/, (m) => `Position list updated: ${LISTS[m[1]]}`],
+  ...AUDIT_RULES,
   // generic field messages of the forms: "<field name> is required / invalid ..." (kept last so the specific ones above win)
   [/^(.+) مطلوب$/s, (m) => `${m[1]} is required`],
   [/^(.+) غير صالح$/s, (m) => `${m[1]} is invalid`],
   [/^(.+) أطول من (\d+) حرفاً$/s, (m) => `${m[1]} is longer than ${m[2]} characters`],
   [/^(.+) يجب أن يكون رقماً$/s, (m) => `${m[1]} must be a number`],
 ];
+
+Object.assign(EXACT, AUDIT_EXACT, {
+  'رقم الواتساب غير صالح: اكتب أرقاماً فقط مع رمز الدولة، مثل +963933123456': 'The WhatsApp number is not valid: type digits only, with the country code, e.g. +963933123456',
+  'رمز الدولة في رقم الواتساب غير معروف، تأكد من اختيار الدولة الصحيحة': 'The country code of the WhatsApp number is unknown, check that you picked the right country',
+  'رقم الواتساب قصير، تأكد أنك كتبت الرقم كاملاً': 'The WhatsApp number is too short, check that you typed all of it',
+  'رقم الواتساب أطول من المسموح، تأكد من عدم تكرار رمز الدولة': 'The WhatsApp number is too long, check that the country code is not repeated',
+  'هذا رقم هاتف أرضي، واتساب يحتاج رقم جوال': 'This is a landline number, WhatsApp needs a mobile number',
+  'رقم الواتساب غير حقيقي: لا يطابق أرقام الجوال المعتمدة في هذه الدولة، تأكد من الرقم': 'This is not a real WhatsApp number: it does not match the mobile numbers of this country, check it',
+});
+
+/** the lists a position list belongs to, as they appear inside a message */
+const LISTS: Record<string, string> = { 'مجلس الإدارة': 'the board', 'لجنة سيدات الأعمال': 'the Women Business Committee', 'اللجان والقطاعات': 'committees and sectors' };
 
 /** clearer texts for the most common field errors (what is expected, with an example) */
 Object.assign(EXACT, {

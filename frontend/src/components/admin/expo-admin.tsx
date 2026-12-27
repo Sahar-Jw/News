@@ -64,12 +64,13 @@ export function ExpoAdmin({ kind, quick }: { kind: ExpoKind; quick?: QuickAdd })
     up({ mapX: pct(((e.clientX - box.left) / box.width) * 100), mapY: pct(((e.clientY - box.top) / box.height) * 100) });
   };
 
+  const inLang = (ar?: string | null, en?: string | null) => (lang === 'en' ? en || ar : ar || en) ?? '';
   const cols: Col<Row>[] = [
     { key: 'nameAr', label: t(kind === 'session' ? 'ex.a.titleAr' : 'ex.a.nameAr') },
     { key: 'nameEn', label: t(kind === 'session' ? 'ex.a.titleEn' : 'ex.a.nameEn') },
-    ...(kind === 'exhibitor' ? [{ key: 'sectorAr', label: t('ex.a.sectorAr') }, { key: 'placeAr', label: t('ex.booth') }] as Col<Row>[] : []),
+    ...(kind === 'exhibitor' ? [{ key: 'sectorAr', label: t('ex.a.sectorAr') }, { key: 'placeAr', label: t('ex.booth'), render: (r: Row) => inLang(r.placeAr, r.placeEn), text: (r: Row) => inLang(r.placeAr, r.placeEn) }] as Col<Row>[] : []),
     ...(kind !== 'exhibitor' ? [{ key: 'category', searchable: false, label: t(kind === 'sponsor' ? 'ex.a.tier' : 'ex.a.type'), render: (r: Row) => catLabel(r.category), text: (r: Row) => catLabel(r.category) }] as Col<Row>[] : []),
-    ...(kind === 'session' ? [{ key: 'startsAt', searchable: false, label: t('ex.a.startsAt'), render: (r: Row) => fmtDate(lang, r.startsAt, true), text: (r: Row) => fmtDate(lang, r.startsAt, true) }, { key: 'placeAr', label: t('ex.a.hall') }] as Col<Row>[] : []),
+    ...(kind === 'session' ? [{ key: 'startsAt', searchable: false, label: t('ex.a.startsAt'), render: (r: Row) => fmtDate(lang, r.startsAt, true), text: (r: Row) => fmtDate(lang, r.startsAt, true) }, { key: 'placeAr', label: t('ex.a.hall'), render: (r: Row) => inLang(r.placeAr, r.placeEn), text: (r: Row) => inLang(r.placeAr, r.placeEn) }] as Col<Row>[] : []),
     { key: 'isActive', searchable: false, label: t('faq.active'), render: (r) => yn(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },
   ];
 

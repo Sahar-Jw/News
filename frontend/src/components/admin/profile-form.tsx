@@ -105,8 +105,8 @@ export function ProfileForm() {
         <div className="min-w-0 max-w-full space-y-2">
           <div className="break-words font-bold">{me.fullName} <span className="text-sm font-normal text-gray-500">({lang === 'ar' ? me.role?.nameAr : me.role?.nameEn})</span></div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <FilePicker label={t('u.avatar')} hint="JPG, PNG or WEBP" accept="image/*" onChange={(files) => up('/profile/avatar', files?.[0])} />
-            <FilePicker label={`${t('u.cv')}${me.hasCv ? ' ✓' : ''}`} hint="PDF, DOC or DOCX" accept=".pdf,.doc,.docx" onChange={(files) => up('/profile/cv', files?.[0])} />
+            <FilePicker label={t('u.avatar')} hint={lang === 'ar' ? 'JPG أو PNG أو WEBP' : 'JPG, PNG or WEBP'} accept="image/*" onChange={(files) => up('/profile/avatar', files?.[0])} />
+            <FilePicker label={`${t('u.cv')}${me.hasCv ? ' ✓' : ''}`} hint={lang === 'ar' ? 'PDF أو DOC أو DOCX' : 'PDF, DOC or DOCX'} accept=".pdf,.doc,.docx" onChange={(files) => up('/profile/cv', files?.[0])} />
           </div>
         </div>
       </div>

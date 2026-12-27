@@ -305,7 +305,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
         const context = await this.resolveContext(m, form, ctxInput, answers, email);
         await this.assertNotDuplicate(m, form, email, context);
         const row = await m.save(m.create(FormSubmission, {
-          formId: form.id, formVersion: form.version, fieldsSnapshot: form.fields, answers: stored, context,
+          formId: form.id, formVersion: form.version, fieldsSnapshot: form.fields, answers: stored, context: { ...context, lang },
           applicantName: roleValue('name')?.slice(0, 200) ?? null, applicantEmail: email?.slice(0, 190) ?? null, applicantPhone: roleValue('phone')?.slice(0, 60) ?? null,
           status: (form.statuses[0] ?? DEFAULT_STATUSES[0]).key, category: null, staffNotes: null, isRead: false, consentAt: form.requireConsent ? new Date() : null, anonymizedAt: null,
         }));
@@ -543,7 +543,8 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     this.allow(actor, 'contact', s.form?.slug);
     if (!s.applicantEmail) throw new BadRequestException('لا يوجد بريد إلكتروني لهذا المتقدم (أضف حقلاً بدور البريد في النموذج)');
     const ref = reference(s);
-    const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif"><div style="white-space:pre-wrap">${esc(dto.body)}</div><hr><p style="color:#666;font-size:12px">بخصوص طلبك رقم ${ref}</p></div>`;
+    const en = s.context?.lang === 'en'; // the language the applicant used on the site
+    const html = `<div dir="${en ? 'ltr' : 'rtl'}" style="font-family:Tahoma,Arial,sans-serif"><div style="white-space:pre-wrap">${esc(dto.body)}</div><hr><p style="color:#666;font-size:12px">${en ? 'About your request' : 'بخصوص طلبك رقم'} ${ref}</p></div>`;
     const delivered = await this.mail.as('forms').send(s.applicantEmail, `${dto.subject} [${ref}]`, html);
     const m = await this.messages.save(this.messages.create({ submissionId: id, sentBy: actor.id, sentByName: actor.fullName?.slice(0, 150) ?? null, subject: dto.subject, body: dto.body, delivered }));
     await this.audit.log({ category: 'forms', action: 'contact', description: `مراسلة صاحب الطلب ${ref}`, actorId: actor.id, entityType: 'form_submissions', entityId: id, details: { delivered } });

@@ -22,7 +22,7 @@ const EMPTY: Draft = { ...blank(), status: 'incubated', nameAr: '', joinedYear: 
 
 /** Projects of the Business Incubator: incubated or graduated (graduated ones show their success story). */
 export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -39,12 +39,13 @@ export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
   };
   const up = (patch: Partial<Draft>) => draft && setDraft({ ...draft, ...patch });
   const yn = (on: boolean) => <span className={`rounded px-1.5 py-0.5 text-[10px] ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>{t(on ? 'sub.yes' : 'sub.no')}</span>;
+  const inLang = (ar?: string | null, en?: string | null) => (lang === 'en' ? en || ar : ar || en) ?? '';
   const cols: Col<Row>[] = [
     { key: 'nameAr', label: t('inc.a.nameAr') },
     { key: 'nameEn', label: t('inc.a.nameEn') },
     { key: 'status', searchable: false, label: t('tr.status'), render: (r) => t(`inc.status.${r.status}`), text: (r) => t(`inc.status.${r.status}`) },
-    { key: 'sectorAr', label: t('ex.f.sector') },
-    { key: 'founderAr', label: t('inc.founder') },
+    { key: 'sectorAr', label: t('ex.f.sector'), render: (r: Row) => inLang(r.sectorAr, r.sectorEn), text: (r: Row) => inLang(r.sectorAr, r.sectorEn) },
+    { key: 'founderAr', label: t('inc.founder'), render: (r: Row) => inLang(r.founderAr, r.founderEn), text: (r: Row) => inLang(r.founderAr, r.founderEn) },
     { key: 'isActive', searchable: false, label: t('faq.active'), render: (r) => yn(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },
   ];
 

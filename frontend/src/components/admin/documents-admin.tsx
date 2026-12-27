@@ -14,7 +14,7 @@ type Row = DocRow;
 
 /** Decisions, circulars and library files. Each record needs a PDF, pictures, or both (at least one). */
 export function DocumentsAdmin({ kind }: { kind?: 'library' | 'press' } = {}) {
-  const { t, href } = useI18n();
+  const { t, lang, href } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -24,12 +24,13 @@ export function DocumentsAdmin({ kind }: { kind?: 'library' | 'press' } = {}) {
   const open = (r?: Row) => setDraft(r ? toDraft(r) : { ...EMPTY_DRAFT, ...(kind ? { kind } : {}) });
 
   const yn = (on: boolean) => <span className={`rounded px-1.5 py-0.5 text-[10px] ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>{t(on ? 'sub.yes' : 'sub.no')}</span>;
+  const inLang = (ar?: string | null, en?: string | null) => (lang === 'en' ? en || ar : ar || en) ?? '';
   const cols: Col<Row>[] = [
     { key: 'titleAr', label: t('pg.titleAr') },
     { key: 'titleEn', label: t('pg.titleEn') },
     { key: 'docNumber', label: t('doc.number'), render: (r) => <bdi dir="ltr">{r.docNumber}</bdi> },
     { key: 'kind', searchable: false, label: t('doc.kind'), render: (r) => t(`doc.kind.${r.kind}`), text: (r) => t(`doc.kind.${r.kind}`) },
-    { key: 'issuerAr', searchable: false, label: t('doc.issuer'), render: (r) => r.issuerAr, text: (r) => r.issuerAr },
+    { key: 'issuerAr', searchable: false, label: t('doc.issuer'), render: (r: Row) => inLang(r.issuerAr, r.issuerEn), text: (r: Row) => inLang(r.issuerAr, r.issuerEn) },
     { key: 'docDate', searchable: false, label: t('doc.date'), render: (r) => r.docDate ?? '', text: (r) => r.docDate ?? '' },
     { key: 'fileUrl', searchable: false, label: t('doc.attachments'), render: (r) => <span className="whitespace-nowrap text-xs">{r.fileUrl ? 'PDF ' : ''}{(r.images?.length ?? 0) > 0 ? `🖼 ${r.images!.length}` : ''}</span>, text: (r) => `${r.fileUrl ? 'PDF ' : ''}${r.images?.length ?? 0}` },
     { key: 'isActive', searchable: false, label: t('faq.active'), render: (r) => yn(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },

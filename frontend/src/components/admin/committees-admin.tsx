@@ -324,10 +324,11 @@ export function CommitteesAdmin({ kind = 'sector' }: { kind?: 'sector' | 'women'
   }, [kind, key]);
 
   const yn = (on: boolean) => <span className={`rounded px-1.5 py-0.5 text-[10px] ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>{t(on ? 'sub.yes' : 'sub.no')}</span>;
+  const inLang = (ar?: string | null, en?: string | null) => (lang === 'en' ? en || ar : ar || en) ?? '';
   const cols: Col<Row>[] = [
     { key: 'nameAr', label: t('board.nameAr'), render: (r) => <span className="flex items-center gap-2">{r.logoUrl && <img src={fileUrl(r.logoUrl, 160)} loading="lazy" decoding="async" alt="" className="h-8 w-8 rounded object-contain" />}{r.nameAr}</span>, text: (r) => r.nameAr },
     { key: 'nameEn', label: t('board.nameEn') },
-    { key: 'chairNameAr', label: t('cm.chair') },
+    { key: 'chairNameAr', label: t('cm.chair'), render: (r: Row) => inLang(r.chairNameAr, r.chairNameEn), text: (r: Row) => inLang(r.chairNameAr, r.chairNameEn) },
     { key: 'sortOrder', searchable: false, label: t('faq.order'), render: (r) => r.sortOrder, text: (r) => String(r.sortOrder) },
     { key: 'isActive', searchable: false, label: t('faq.active'), render: (r) => yn(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },
   ];
