@@ -9,6 +9,7 @@ interface NewsPage { data: NewsRow[]; meta: { totalPages: number } }
 
 const LANGS = ['ar', 'en'] as const;
 const STATIC_PAGES = ['about', 'privacy', 'terms'];
+const SECTIONS = ['media', 'documents', 'library', 'board', 'committees', 'occasions', 'agenda', 'gallery', 'one-stop', 'membership', 'training', 'incubator', 'medical', 'contact', 'faq'];
 const PER_PAGE = 50; // the API's public maximum
 const MAX_PAGES = 20; // 1,000 newest articles per language; a sitemap file may hold 50,000 addresses, this keeps the answer fast
 const CACHE_TTL_MS = 30 * 60_000;
@@ -23,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let gotArticles = false;
   for (const lang of LANGS) {
     out.push({ url: `${base}/${lang}/`, changeFrequency: 'daily', priority: 1 });
+    for (const s of SECTIONS) out.push({ url: `${base}/${lang}/${s}/`, changeFrequency: 'weekly', priority: 0.6 });
     for (const slug of STATIC_PAGES) out.push({ url: `${base}/${lang}/pages/${slug}/`, changeFrequency: 'monthly', priority: 0.3 });
     const first = await serverData<NewsPage>(`/public/news?lang=${lang}&limit=${PER_PAGE}&page=1`, lang);
     if (!first?.data?.length) continue;

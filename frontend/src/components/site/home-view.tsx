@@ -73,6 +73,8 @@ export function HomeView({ initial = null }: { initial?: Home | null }) {
   const order = [...SECTION_ORDER_KEYS].filter((k) => sh[`${k}_visible`] !== false).sort((a, b) => (sh[`${a}_order`] ?? 99) - (sh[`${b}_order`] ?? 99));
   const title = (k: string) => loc('sections_home', `${k}_title`) || t(`sec.${k}`);
 
+  const siteName = loc('branding', 'site_name');
+
   const render = (k: string) => {
     switch (k) {
       case 'hero': return <HeroSlider key={k} />;
@@ -102,6 +104,8 @@ export function HomeView({ initial = null }: { initial?: Home | null }) {
 
   return (
     <>
+      {/* the page's one main heading, for screen readers and search engines (the hero titles are h2) */}
+      <h1 className="sr-only">{siteName}</h1>
       {sh.breaking_visible !== false && <BreakingTicker items={home.breaking} />}
       {sections.slice(0, middle)}
       <AdMiddle />
