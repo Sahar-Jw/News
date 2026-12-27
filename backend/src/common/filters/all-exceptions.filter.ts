@@ -69,6 +69,9 @@ const PG_RULES: Record<string, [number, string, string, string]> = {
   '22001': [400, 'Bad Request', 'أحد النصوص المدخلة أطول من المسموح، اختصره وأعد المحاولة', 'One of the texts is longer than allowed, shorten it and try again'],
   '22003': [400, 'Bad Request', 'أحد الأرقام المدخلة خارج المجال المسموح، صحّحه وأعد المحاولة', 'One of the numbers is outside the allowed range, correct it and try again'],
   '22P02': [400, 'Bad Request', 'إحدى القيم المدخلة بصيغة غير صالحة، راجع الحقول وأعد المحاولة', 'One of the values has an invalid format, review the fields and try again'],
+  // a NUL character (\u0000) in a search box, address or form answer: PostgreSQL cannot store or compare it
+  '22021': [400, 'Bad Request', 'يحتوي النص المدخل على رموز غير صالحة، أعد كتابته وحاول من جديد', 'The text contains invalid characters, type it again and retry'],
+  '22P05': [400, 'Bad Request', 'يحتوي النص المدخل على رموز غير صالحة، أعد كتابته وحاول من جديد', 'The text contains invalid characters, type it again and retry'],
   '22007': [400, 'Bad Request', 'التاريخ أو الوقت المدخل غير صالح، استخدم الصيغة YYYY-MM-DD', 'The date or time is not valid, use the format YYYY-MM-DD'],
   '22008': [400, 'Bad Request', 'التاريخ أو الوقت المدخل غير صالح، استخدم الصيغة YYYY-MM-DD', 'The date or time is not valid, use the format YYYY-MM-DD'],
   '40001': [409, 'Conflict', 'تعارضت هذه العملية مع عملية أخرى في اللحظة نفسها، أعد المحاولة', 'This conflicted with another operation at the same moment, please try again'],

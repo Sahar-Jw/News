@@ -83,6 +83,12 @@ describe('API smoke test', { concurrency: false }, () => {
     assert.ok(book.worksheets[0].rowCount >= 2, 'a header row and at least one record');
   });
 
+  it('answers bad input with 400, never with a server error', async () => {
+    assert.equal((await call('/public/news?q=%00', { auth: false })).status, 400);
+    assert.equal((await call('/public/forms/%00', { auth: false })).status, 400);
+    assert.equal((await call(`/admin/news/${newsId}`, { method: 'PATCH', body: { title: null } })).status, 400);
+  });
+
   it('creates a form, rejects an incomplete request and stores a complete one', async () => {
     const slug = `smoke-${Date.now()}`;
     const made = await call('/admin/forms', {

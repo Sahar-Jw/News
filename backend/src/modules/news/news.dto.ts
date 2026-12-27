@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { Language, NewsStatus, SPECIAL_CATEGORY_CODES, Visibility } from '../../common/constants';
 import { AdminListQueryDto, PublicListQueryDto } from '../../common/dto/list-query.dto';
 import { NEWS_CATEGORY_KEYS } from '../../common/news-categories';
@@ -62,7 +62,8 @@ export class CreateNewsDto {
 
 /** All fields optional on update; language stays optional too. */
 export class UpdateNewsDto {
-  @IsOptional() @IsString() @MinLength(1) @MaxLength(255) title?: string;
+  // left out = unchanged; an explicit null is refused (@IsOptional would let it through to the service, which crashed on it)
+  @ValidateIf((_o, v) => v !== undefined) @IsString() @MinLength(1) @MaxLength(255) title?: string;
   @IsOptional() @emptyToNull() @IsString() @MaxLength(500) subject?: string | null;
   @IsOptional() @emptyToNull() @IsString() @MaxLength(100) mainCategory?: string;
   /** See CreateNewsDto.categoryKey: the record must already belong to this category and keeps it. */
