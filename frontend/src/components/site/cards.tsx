@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { API_URL, fileSrcSet, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/components/ui/toast';
@@ -156,6 +156,33 @@ function shortExcerpt(text: string) {
 }
 
 /**
+ * Excerpt of the side-picture card: it takes all the room left under the title and shows as many whole lines as fit there
+ * (from `sm` up; on a phone the card has no spare height, so it is simply limited to 5 lines).
+ */
+function FillExcerpt({ text }: { text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const p = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    const para = p.current;
+    if (!el || !para || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const style = getComputedStyle(para);
+      const line = parseFloat(style.lineHeight) || 24;
+      para.style.webkitLineClamp = style.position === 'absolute' ? String(Math.max(2, Math.floor(el.clientHeight / line))) : '';
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <div ref={box} className="sm:relative sm:min-h-[3rem] sm:flex-1">
+      <p ref={p} className="line-clamp-5 text-sm leading-6 text-gray-600 sm:absolute sm:inset-x-0 sm:top-0">{text}</p>
+    </div>
+  );
+}
+
+/**
  * The whole card opens the news: the title link is stretched over the card (after:absolute inset-0),
  * and the links that do something else (category, subcategory, share, edit) sit above it with `relative z-10`.
  * Both styles have exactly the same card width (the grid decides it); only the picture frame differs.
@@ -200,7 +227,7 @@ export function NewsCard({ n, view }: { n: Card; view?: CardView }) {
           </div>
           <h3 className={`${wide ? 'line-clamp-2' : 'line-clamp-3'} text-base font-extrabold leading-[1.7] text-secondary transition group-hover:text-primary md:text-lg`}><Link prefetch={false} href={link} className="after:absolute after:inset-0 after:content-['']">{n.title}</Link></h3>
           {n.subject && <p className="line-clamp-1 text-sm font-semibold text-primary">{n.subject}</p>}
-          {n.excerpt && <p className={`${wide ? 'line-clamp-1' : 'line-clamp-2'} text-sm leading-6 text-gray-600`}>{shortExcerpt(n.excerpt)}</p>}
+          {n.excerpt && (wide ? <p className="line-clamp-1 text-sm leading-6 text-gray-600">{shortExcerpt(n.excerpt)}</p> : <FillExcerpt text={n.excerpt} />)}
         </div>
       </div>
       {/* pinned footer across both card layouts */}

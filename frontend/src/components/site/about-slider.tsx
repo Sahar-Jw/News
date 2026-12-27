@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { AutoHeight } from './auto-height';
 import { useSite } from './site-context';
 
 export interface AboutSlide { title: string; text: string; image: string }
@@ -33,7 +32,7 @@ export function useAboutSlides(): AboutData | null {
 /**
  * Slider card: every slide is a split layout. The optional picture sits in its own frame on the start side, always shown whole (never cropped, never
  * a background) over a soft tint with a gold offset frame behind it; the text sits on the other side under a big faint slide number. A slide without
- * a picture uses the full width. Only the current slide is rendered, so the card height follows its content; below, a segmented
+ * a picture uses the full width. All slides share one grid cell, so the card is as tall as its longest slide and the page never moves; below, a segmented
  * progress bar (it fills while the slide is on screen), the counter and the arrows. It turns by itself (unless switched off in Settings) and pauses
  * while the mouse is over it.
  */
@@ -61,19 +60,18 @@ export function AboutSlider({ slides, autoplay, seconds }: AboutData) {
       <div className="absolute inset-y-0 start-0 w-1.5 bg-gradient-to-b from-accent via-primary to-secondary" aria-hidden="true" />
       <div className="pointer-events-none absolute -top-24 end-[-4rem] h-64 w-64 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -bottom-24 start-[-3rem] h-56 w-56 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-      <AutoHeight>
-      <div className="relative px-6 py-6 md:px-10 md:py-8">
-        {slides.map((sl, k) => k === cur && (
-          <div key={k} className="flex flex-col items-center gap-6 md:flex-row md:gap-9">
+      <div className="relative grid flex-1 grid-cols-1 px-6 py-6 md:px-10 md:py-8">
+        {slides.map((sl, k) => (
+          <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} className={`col-start-1 row-start-1 flex min-w-0 flex-col items-center gap-6 self-center md:flex-row md:gap-9 ${k === cur ? '' : 'invisible'}`}>
             {sl.image && (
-              <div className="relative w-full max-w-sm shrink-0 md:w-[38%] md:max-w-none" style={{ animation: 'about-in .6s ease both' }}>
+              <div className="relative w-full max-w-sm shrink-0 md:w-[38%] md:max-w-none" style={{ animation: k === cur ? 'about-in .6s ease both' : undefined }}>
                 <span className="absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-2xl border-2 border-accent/60 rtl:-translate-x-2.5" aria-hidden="true" />
                 <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl bg-primary/5 ring-1 ring-line">
                   <img src={fileUrl(sl.image, 800)} alt={sl.title} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />
                 </div>
               </div>
             )}
-            <div className="relative min-w-0 flex-1 self-stretch" style={{ animation: 'about-in .6s .08s ease both' }}>
+            <div className="relative min-w-0 flex-1 self-stretch" style={{ animation: k === cur ? 'about-in .6s .08s ease both' : undefined }}>
               <span className="pointer-events-none absolute -top-3 end-0 select-none text-7xl font-black leading-none text-secondary/[0.06] md:text-8xl" aria-hidden="true" dir="ltr">{pad(k + 1)}</span>
               <div className="relative flex h-full flex-col justify-center">
                 {sl.title && <h3 className="text-xl font-extrabold leading-snug text-secondary md:text-2xl">{sl.title}</h3>}
@@ -84,7 +82,6 @@ export function AboutSlider({ slides, autoplay, seconds }: AboutData) {
           </div>
         ))}
       </div>
-      </AutoHeight>
       {many && (
         <div className="relative flex items-center justify-between gap-4 px-6 pb-5 md:px-10">
           <div className="flex min-w-0 flex-1 items-center gap-3">

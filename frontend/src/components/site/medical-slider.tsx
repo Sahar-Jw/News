@@ -6,7 +6,6 @@ import { useI18n } from '@/lib/i18n';
 import { telHref } from '@/lib/utils';
 import { SocialIcon, ContactIcon } from './icons';
 import { useSite } from './site-context';
-import { AutoHeight } from './auto-height';
 import { FramedPhoto } from './framed-photo';
 import { useMedicalInfo } from './medical-home-card';
 
@@ -160,8 +159,12 @@ export function MedicalSlider() {
         if (Math.abs(dx) > 40) go((dx < 0) !== ar ? 1 : -1);
       }}>
       <div className="relative overflow-hidden rounded-3xl bg-white/70 p-4 shadow-card ring-1 ring-line md:px-14 md:py-6">
-        {/* the box is as tall as the slide on screen */}
-        <AutoHeight><div key={cur} className="p-1" style={{ animation: 'fade .5s ease both' }}>{slides[cur]}</div></AutoHeight>
+        {/* all slides share one grid cell: the box is as tall as the longest one, so nothing below moves when the slide changes */}
+        <div className="grid grid-cols-1">
+          {slides.map((sl, k) => (
+            <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} className={`col-start-1 row-start-1 min-w-0 self-center p-1 ${k === cur ? '' : 'invisible'}`} style={{ animation: k === cur ? 'fade .5s ease both' : undefined }}>{sl}</div>
+          ))}
+        </div>
         {count > 1 && <>{arrow('prev')}{arrow('next')}</>}
       </div>
       {count > 1 && (

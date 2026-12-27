@@ -98,7 +98,7 @@ export default function RolesPage() {
   return (
     <RequirePerm any={['roles.read', 'permissions.read', 'permissions.assign']}>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.roles')} / {t('adm.permissions')}</h1>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
         <div className="rounded-xl border bg-white p-4">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">{t('adm.roles')}</h2>{can('roles.create') && <Button size="sm" onClick={() => setEdit({})}>＋ {t('app.add')}</Button>}</div>
           {!roles ? <Center><Spinner /></Center> : (
