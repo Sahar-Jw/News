@@ -1,4 +1,6 @@
 'use client';
+import { DAY_TIME } from '@/lib/list-fields';
+import { ListField } from '@/components/ui/list-field';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -71,6 +73,9 @@ export function DoctorDialog({ doctor, onClose, onSave }: { doctor: Doctor | nul
   const area = (k: keyof Doctor, label: string, rows: number, hint?: string, dir?: 'ltr', error?: string) => (
     <Field label={label} hint={hint} error={error}><textarea rows={rows} dir={dir} className={inputCls} value={String(d[k] ?? '')} onChange={(e) => set({ [k]: e.target.value })} /></Field>
   );
+  const times = (k: 'scheduleAr' | 'scheduleEn', label: string, hint?: string, dir?: 'ltr', error?: string) => (
+    <Field plain label={label} hint={hint} error={error}><ListField label={label} dir={dir} parts={DAY_TIME} value={d[k]} onChange={(v) => set({ [k]: v })} /></Field>
+  );
   return (
     <Modal open onClose={onClose} wide closeOnBackdrop={false} title={doctor ? (ar ? 'تعديل طبيب / قسم' : 'Edit doctor / department') : (ar ? 'إضافة طبيب / قسم' : 'Add doctor / department')}>
       <div className="grid gap-4 md:grid-cols-2">
@@ -78,8 +83,8 @@ export function DoctorDialog({ doctor, onClose, onSave }: { doctor: Doctor | nul
         {inp('nameEn', ar ? 'الاسم (إنجليزي) — اتركه فارغاً لاستعمال العربي' : 'Name (English) — empty uses Arabic', 'ltr')}
         {inp('specialtyAr', ar ? 'الاختصاص (عربي)' : 'Specialty (Arabic)')}
         {inp('specialtyEn', ar ? 'الاختصاص (إنجليزي)' : 'Specialty (English)', 'ltr')}
-        {area('scheduleAr', ar ? 'الأيام والأوقات (عربي)' : 'Days & times (Arabic)', 4, ar ? 'سطر لكل وقت بالشكل: الأيام | الوقت' : 'One line per slot: days | time', undefined, err.scheduleAr)}
-        {area('scheduleEn', ar ? 'الأيام والأوقات (إنجليزي)' : 'Days & times (English)', 4, ar ? 'اتركه فارغاً لاستعمال العربي' : 'Empty uses Arabic', 'ltr')}
+        {times('scheduleAr', ar ? 'الأيام والأوقات (عربي)' : 'Days & times (Arabic)', undefined, undefined, err.scheduleAr)}
+        {times('scheduleEn', ar ? 'الأيام والأوقات (إنجليزي)' : 'Days & times (English)', ar ? 'اتركه فارغاً لاستعمال العربي' : 'Empty uses Arabic', 'ltr')}
         {area('notesAr', ar ? 'ملاحظات (عربي)' : 'Notes (Arabic)', 2)}
         {area('notesEn', ar ? 'ملاحظات (إنجليزي)' : 'Notes (English)', 2, undefined, 'ltr')}
       </div>
@@ -118,6 +123,9 @@ export function InfoDialog({ values, onClose, onSave }: { values: Record<InfoKey
       {rows ? <textarea rows={rows} dir={dir} className={inputCls} value={v[k]} onChange={(e) => set(k, e.target.value)} /> : <input dir={dir} className={inputCls} value={v[k]} onChange={(e) => set(k, e.target.value)} />}
     </Field>
   );
+  const items = (k: InfoKey, label: string, hint?: string, dir?: 'ltr') => (
+    <Field plain label={label} hint={hint} error={err[k]}><ListField label={label} dir={dir} value={v[k]} onChange={(x) => set(k, x)} /></Field>
+  );
   return (
     <Modal open onClose={onClose} wide closeOnBackdrop={false} title={ar ? 'تعديل معلومات المركز' : 'Edit center information'}>
       <div className="grid gap-4 md:grid-cols-2">
@@ -125,13 +133,13 @@ export function InfoDialog({ values, onClose, onSave }: { values: Record<InfoKey
         {txt('name_en', ar ? 'اسم المركز (إنجليزي)' : 'Name (English)', 0, undefined, 'ltr')}
         {txt('about_ar', ar ? 'نبذة (عربي)' : 'About (Arabic)', 3)}
         {txt('about_en', ar ? 'نبذة (إنجليزي)' : 'About (English)', 3, undefined, 'ltr')}
-        {txt('services_ar', ar ? 'الخدمات (عربي)' : 'Services (Arabic)', 4, ar ? 'خدمة في كل سطر. إن تُركت فارغة تُعرض اختصاصات الأطباء' : 'One per line. When empty the doctors’ specialties are shown')}
-        {txt('services_en', ar ? 'الخدمات (إنجليزي)' : 'Services (English)', 4, undefined, 'ltr')}
+        {items('services_ar', ar ? 'الخدمات (عربي)' : 'Services (Arabic)', ar ? 'إن تُركت فارغة تُعرض اختصاصات الأطباء' : 'When empty the doctors’ specialties are shown')}
+        {items('services_en', ar ? 'الخدمات (إنجليزي)' : 'Services (English)', undefined, 'ltr')}
         {txt('hours_winter_ar', ar ? 'الدوام الشتوي (عربي)' : 'Winter hours (Arabic)')}
         {txt('hours_winter_en', ar ? 'الدوام الشتوي (إنجليزي)' : 'Winter hours (English)', 0, undefined, 'ltr')}
         {txt('hours_summer_ar', ar ? 'الدوام الصيفي (عربي)' : 'Summer hours (Arabic)')}
         {txt('hours_summer_en', ar ? 'الدوام الصيفي (إنجليزي)' : 'Summer hours (English)', 0, undefined, 'ltr')}
-        {txt('phones', ar ? 'أرقام التواصل' : 'Phone numbers', 4, ar ? 'رقم في كل سطر' : 'One per line', 'ltr')}
+        {items('phones', ar ? 'أرقام التواصل' : 'Phone numbers', undefined, 'ltr')}
         {txt('facebook_url', ar ? 'رابط صفحة فيسبوك' : 'Facebook page link', 0, undefined, 'ltr')}
       </div>
       <p className="mt-3 text-xs text-gray-500">{ar ? 'شعار المركز والخيارات الأخرى من: الإعدادات ← المركز الطبي.' : 'The logo and the other options are in Settings → Medical center.'}</p>

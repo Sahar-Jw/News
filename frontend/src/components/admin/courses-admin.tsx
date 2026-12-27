@@ -1,4 +1,5 @@
 'use client';
+import { ListField } from '@/components/ui/list-field';
 import { useSearchParams } from 'next/navigation';
 import { UL } from '@/lib/upload-limits';
 import { useEffect, useState } from 'react';
@@ -142,13 +143,13 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
     } catch (e2: any) { toast(e2.message, 'err'); }
   };
 
-  const pair = (label: string, a: Text, b: Text, o: { area?: boolean; max: number; hint?: string }) => draft && (
+  const pair = (label: string, a: Text, b: Text, o: { area?: boolean; list?: boolean; max: number; hint?: string }) => draft && (
     <>
-      <Field label={t(`${label}Ar`)} hint={o.hint}>
-        {o.area ? <textarea rows={4} maxLength={o.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} /> : <input maxLength={o.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} />}
+      <Field plain={o.list} label={t(`${label}Ar`)} hint={o.hint}>
+        {o.list ? <ListField label={t(`${label}Ar`)} dir="rtl" maxLength={o.max} value={draft[a]} onChange={(v) => up({ [a]: v })} /> : o.area ? <textarea rows={4} maxLength={o.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} /> : <input maxLength={o.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} />}
       </Field>
-      <Field label={t(`${label}En`)} hint={o.hint}>
-        {o.area ? <textarea rows={4} maxLength={o.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} /> : <input maxLength={o.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} />}
+      <Field plain={o.list} label={t(`${label}En`)} hint={o.hint}>
+        {o.list ? <ListField label={t(`${label}En`)} dir="ltr" maxLength={o.max} value={draft[b]} onChange={(v) => up({ [b]: v })} /> : o.area ? <textarea rows={4} maxLength={o.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} /> : <input maxLength={o.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} />}
       </Field>
     </>
   );
@@ -195,7 +196,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
               <Field label={t('tr.nameAr')} error={errors.nameAr}><input maxLength={255} dir="rtl" aria-invalid={!!errors.nameAr} className={cls(errors.nameAr)} value={draft.nameAr} onChange={(e) => up({ nameAr: e.target.value })} /></Field>
               <Field label={t('tr.nameEn')} hint={t('faq.hint')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => up({ nameEn: e.target.value })} /></Field>
               {pair('tr.field', 'fieldAr', 'fieldEn', { max: 150 })}
-              {pair('tr.topics', 'topicsAr', 'topicsEn', { area: true, max: 3000, hint: t('tr.linesHint') })}
+              {pair('tr.topics', 'topicsAr', 'topicsEn', { list: true, max: 3000 })}
               {pair('tr.audience', 'audienceAr', 'audienceEn', { max: 255 })}
               {pair('tr.location', 'locationAr', 'locationEn', { max: 255 })}
               {pair('tr.fee', 'feeAr', 'feeEn', { max: 150, hint: t('tr.feeHint') })}

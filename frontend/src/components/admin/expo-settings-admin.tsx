@@ -1,4 +1,6 @@
 'use client';
+import { listSpec } from '@/lib/list-fields';
+import { ListField } from '@/components/ui/list-field';
 import { useCallback, useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -14,27 +16,25 @@ interface F { key: string; kind: Kind; ar: string; en: string; hintAr?: string; 
 
 const p = (key: string, kind: Kind, ar: string, en: string, hintAr?: string, hintEn?: string): F => ({ key, kind, ar, en, hintAr, hintEn, pair: true });
 const one = (key: string, kind: Kind, ar: string, en: string, hintAr?: string, hintEn?: string): F => ({ key, kind, ar, en, hintAr, hintEn });
-const LINES_AR = 'كل نقطة في سطر مستقل';
-const LINES_EN = 'One item per line';
 
 const SECTIONS: Record<Section, { titleAr: string; titleEn: string; hintAr: string; hintEn: string; fields: F[] }> = {
   about: {
     titleAr: 'التعريف بالمعرض', titleEn: 'About the expo', hintAr: 'صفحة «عن المعرض»: التعريف والفكرة والأهداف والقطاعات والفئات وأهمية المعرض والقيمة المقدمة.', hintEn: 'The "About" page: definition, idea, goals, sectors, participants, importance and the value offered.',
     fields: [
       p('about', 'area', 'التعريف بالمعرض', 'What is the expo'), p('idea', 'area', 'فكرة المعرض', 'The idea'),
-      p('goals', 'lines', 'أهداف المعرض', 'Goals', LINES_AR, LINES_EN), p('target_sectors', 'lines', 'القطاعات المستهدفة', 'Targeted sectors', LINES_AR, LINES_EN),
-      p('participants', 'lines', 'الفئات المشاركة', 'Who takes part', LINES_AR, LINES_EN), p('participation_nature', 'area', 'طبيعة المشاركة', 'Nature of participation'),
+      p('goals', 'lines', 'أهداف المعرض', 'Goals'), p('target_sectors', 'lines', 'القطاعات المستهدفة', 'Targeted sectors'),
+      p('participants', 'lines', 'الفئات المشاركة', 'Who takes part'), p('participation_nature', 'area', 'طبيعة المشاركة', 'Nature of participation'),
       p('importance', 'area', 'أهمية المعرض', 'Why it matters'), p('why_expo', 'area', 'قسم «لماذا EXPO؟» (شرح)', '"Why EXPO?" (explanation)'),
-      p('why', 'lines', 'لماذا تشارك؟ (نقاط تظهر في الصفحة الرئيسية وتحت «لماذا EXPO»)', 'Why take part? (points)', LINES_AR, LINES_EN),
-      p('value_exhibitors', 'lines', 'القيمة للعارضين', 'Value for exhibitors', LINES_AR, LINES_EN), p('value_visitors', 'lines', 'القيمة للزوار', 'Value for visitors', LINES_AR, LINES_EN),
-      p('value_trade', 'lines', 'القيمة للقطاع التجاري', 'Value for the trade sector', LINES_AR, LINES_EN),
+      p('why', 'lines', 'لماذا تشارك؟ (نقاط تظهر في الصفحة الرئيسية وتحت «لماذا EXPO»)', 'Why take part? (points)'),
+      p('value_exhibitors', 'lines', 'القيمة للعارضين', 'Value for exhibitors'), p('value_visitors', 'lines', 'القيمة للزوار', 'Value for visitors'),
+      p('value_trade', 'lines', 'القيمة للقطاع التجاري', 'Value for the trade sector'),
     ],
   },
   sectors: {
     titleAr: 'القطاعات المشاركة', titleEn: 'Participating sectors', hintAr: 'القطاعات والتخصصات التي يستهدفها المعرض. العارضون المسجلون وقطاعاتهم يظهرون تلقائياً.', hintEn: 'The sectors and specialities targeted by the expo. Registered exhibitors and their sectors appear automatically.',
     fields: [
       p('sectors_intro', 'area', 'مقدمة الصفحة', 'Page introduction'),
-      p('sectors_list', 'lines', 'القطاعات', 'Sectors', 'كل قطاع في سطر بالشكل: الاسم | وصف قصير', 'One sector per line: Name | short description'),
+      p('sectors_list', 'lines', 'القطاعات', 'Sectors'),
     ],
   },
   info: {
@@ -42,7 +42,7 @@ const SECTIONS: Record<Section, { titleAr: string; titleEn: string; hintAr: stri
     fields: [
       one('register_open', 'bool', 'التسجيل مفتوح (عارضون وزوار)', 'Registration is open'),
       p('register_note', 'area', 'نص أعلى صفحة التسجيل', 'Text above the registration forms'),
-      p('info_exhibitors', 'lines', 'معلومات هامة للعارضين', 'Key information for exhibitors', LINES_AR, LINES_EN), p('info_visitors', 'lines', 'معلومات هامة للزوار', 'Key information for visitors', LINES_AR, LINES_EN),
+      p('info_exhibitors', 'lines', 'معلومات هامة للعارضين', 'Key information for exhibitors'), p('info_visitors', 'lines', 'معلومات هامة للزوار', 'Key information for visitors'),
       one('floor_plan_image', 'file', 'صورة مخطط المعرض (تُبنى عليها الخريطة التفاعلية)', 'Floor plan image (the interactive map is built on it)', 'بعد رفعها حدّد موقع كل عارض على المخطط من نموذج العارض.', 'After uploading it, place every exhibitor on the plan from the exhibitor form.'),
       p('floor_plan', 'area', 'وصف المخطط والأجنحة (نص)', 'Floor plan description (text)'),
     ],
@@ -53,7 +53,7 @@ const SECTIONS: Record<Section, { titleAr: string; titleEn: string; hintAr: stri
       one('contact_phone', 'text', 'هاتف المعرض', 'Phone'), one('contact_email', 'text', 'بريد المعرض (تصله الطلبات)', 'E-mail (receives the requests)'),
       one('contact_website', 'url', 'الموقع الإلكتروني', 'Website'), one('contact_map_url', 'url', 'رابط الموقع على الخريطة', 'Map link'),
       p('contact_address', 'text', 'العنوان', 'Address'),
-      p('team', 'lines', 'فريق المعرض', 'Expo team', 'كل عضو في سطر بالشكل: الاسم | الصفة | الهاتف | البريد', 'One member per line: Name | Role | Phone | E-mail'),
+      p('team', 'lines', 'فريق المعرض', 'Expo team'),
       one('social_facebook_url', 'url', 'فيسبوك', 'Facebook'), one('social_x_url', 'url', 'إكس', 'X'), one('social_instagram_url', 'url', 'إنستغرام', 'Instagram'), one('social_linkedin_url', 'url', 'لينكدإن', 'LinkedIn'),
       one('social_youtube_url', 'url', 'يوتيوب', 'YouTube'), one('social_whatsapp_url', 'url', 'واتساب', 'WhatsApp'), one('social_telegram_url', 'url', 'تيليغرام', 'Telegram'),
       p('coverage_topic', 'text', 'وسم التغطية الإعلامية', 'Media coverage topic', 'اتركه فارغاً لإخفاء التبويب', 'Leave empty to hide the tab'),
@@ -126,7 +126,8 @@ export function ExpoSettingsAdmin({ section }: { section: Section }) {
   const input = (f: F, key: string, lbl: string, dir?: 'rtl' | 'ltr') => {
     const v = value(key);
     const common = { disabled: !editable || busy, dir, className: inputCls };
-    if (f.kind === 'area' || f.kind === 'lines') return <textarea {...common} rows={f.kind === 'lines' ? 5 : 4} maxLength={20000} value={String(v ?? '')} onChange={(e) => set(key, e.target.value)} aria-label={lbl} />;
+    if (f.kind === 'lines') return <ListField label={lbl} dir={dir} parts={listSpec('expo', key)?.parts} disabled={!editable || busy} value={String(v ?? '')} onChange={(x) => set(key, x)} />;
+    if (f.kind === 'area') return <textarea {...common} rows={4} maxLength={20000} value={String(v ?? '')} onChange={(e) => set(key, e.target.value)} aria-label={lbl} />;
     if (f.kind === 'color') return <div className="flex items-center gap-2"><input type="color" disabled={!editable || busy} value={/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : '#000000'} onChange={(e) => set(key, e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-line" aria-label={lbl} /><input {...common} dir="ltr" maxLength={7} value={String(v ?? '')} onChange={(e) => set(key, e.target.value)} placeholder="#rrggbb" /></div>;
     if (f.kind === 'bool') return <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" disabled={!editable || busy} checked={v === true || v === 'true'} onChange={(e) => set(key, e.target.checked)} />{ar ? 'نعم' : 'Yes'}</label>;
     if (f.kind === 'date') return <input {...common} type="date" dir="ltr" value={String(v ?? '')} onChange={(e) => set(key, e.target.value)} aria-label={lbl} />;
@@ -159,8 +160,8 @@ export function ExpoSettingsAdmin({ section }: { section: Section }) {
               {(ar ? f.hintAr : f.hintEn) && <p className="mb-2 text-xs text-gray-500">{ar ? f.hintAr : f.hintEn}</p>}
               {f.pair ? (
                 <div className="mt-2 grid gap-3 md:grid-cols-2">
-                  <Field label="العربية">{input(f, `${f.key}_ar`, `${f.ar} (AR)`, 'rtl')}</Field>
-                  <Field label={tr('الإنجليزية', 'English')}>{input(f, `${f.key}_en`, `${f.en} (EN)`, 'ltr')}</Field>
+                  <Field plain={f.kind === 'lines'} label="العربية">{input(f, `${f.key}_ar`, `${f.ar} (AR)`, 'rtl')}</Field>
+                  <Field plain={f.kind === 'lines'} label={tr('الإنجليزية', 'English')}>{input(f, `${f.key}_en`, `${f.en} (EN)`, 'ltr')}</Field>
                 </div>
               ) : <div className="mt-2">{input(f, f.key, ar ? f.ar : f.en)}</div>}
             </section>

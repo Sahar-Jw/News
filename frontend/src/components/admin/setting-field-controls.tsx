@@ -1,4 +1,6 @@
 'use client';
+import { listSpec } from '@/lib/list-fields';
+import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
 import { fileUrl } from '@/lib/api';
 import { HERO_SIZE, heroSizeProblem, readImageSize } from '@/lib/hero-size';
@@ -299,6 +301,11 @@ export function SettingControl({
         {bound && <p className="text-[11px] text-gray-500">{ar ? `النطاق المسموح: ${bound.unitAr}` : `Allowed range: ${bound.unitEn}`}</p>}
       </div>
     );
+  }
+
+  const list = row.valueType === 'json' ? null : listSpec(row.category, row.key);
+  if (list) {
+    return <ListField label={label} dir={list.ltr ? 'ltr' : dir} parts={list.parts} disabled={disabled} value={String(value ?? '')} onChange={onChange} />;
   }
 
   if (isTextAreaKey(row) || row.valueType === 'json') {

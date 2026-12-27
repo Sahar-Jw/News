@@ -1,4 +1,5 @@
 'use client';
+import { ListField } from '@/components/ui/list-field';
 import Link from 'next/link';
 import { UL } from '@/lib/upload-limits';
 import { useEffect, useRef, useState } from 'react';
@@ -137,45 +138,10 @@ const FIELDS: Record<'about' | 'structure', TextField[]> = {
     { key: 'goals', where: 'setting', ar: 'الأهداف', en: 'Goals', kind: 'goals' },
   ],
   structure: [
-    { key: 'structure', where: 'setting', ar: 'الصفات والمهام التنظيمية (نص حر أو كل صفة في سطر)', en: 'Organisational characteristics & tasks', kind: 'area' },
+    { key: 'structure', where: 'setting', ar: 'الصفات والمهام التنظيمية', en: 'Organisational characteristics & tasks', kind: 'goals' },
     { key: 'duties', where: 'committee', ar: 'الاختصاصات والمهام', en: 'Terms of reference and tasks', kind: 'rich' },
   ],
 };
-
-/**
- * The committee goals: one input per goal and a "+" button for the next one, so a long goal can be typed in full
- * (even with line breaks) and is never split into two goals. Stored as one goal per line, line breaks inside a goal become spaces.
- */
-const goalRows = (v: string) => { const r = v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); return r.length ? r : ['']; };
-function GoalsField({ value, onChange, dir }: { value: string; onChange: (v: string) => void; dir: 'rtl' | 'ltr' }) {
-  const tr = useTr();
-  const [rows, setRows] = useState<string[]>(() => goalRows(value));
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const focusNext = useRef<number | null>(null);
-  const commit = (next: string[]) => { setRows(next); onChange(next.map((x) => x.replace(/\s*[\r\n]+\s*/g, ' ').trim()).filter(Boolean).join('\n')); };
-  useEffect(() => { if (focusNext.current !== null) { refs.current[focusNext.current]?.focus(); focusNext.current = null; } });
-  const add = (at: number) => { const next = [...rows]; next.splice(at, 0, ''); focusNext.current = at; commit(next); };
-  return (
-    <div className="space-y-2">
-      {rows.map((g, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white">{i + 1}</span>
-          <input
-            ref={(el) => { refs.current[i] = el; }}
-            dir={dir}
-            className={inputCls}
-            value={g}
-            placeholder={tr('اكتبي الهدف كاملاً هنا', 'Type the full goal here')}
-            onChange={(e) => commit(rows.map((x, j) => (j === i ? e.target.value : x)))}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(i + 1); } }}
-          />
-          <button type="button" aria-label={tr('حذف الهدف', 'Remove goal')} disabled={rows.length === 1 && !g} onClick={() => commit(rows.length === 1 ? [''] : rows.filter((_, j) => j !== i))} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-gray-500 transition hover:border-red-400 hover:text-red-600 disabled:opacity-40">✕</button>
-        </div>
-      ))}
-      <button type="button" onClick={() => add(rows.length)} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-white px-4 py-1.5 text-sm font-bold text-primary transition hover:bg-primary/10">＋ {tr('إضافة هدف', 'Add a goal')}</button>
-    </div>
-  );
-}
 
 export function TextsDialog({ part, onClose }: { part: 'about' | 'structure'; onClose: () => void }) {
   const tr = useTr();
@@ -230,7 +196,7 @@ export function TextsDialog({ part, onClose }: { part: 'about' | 'structure'; on
           {fields.map((fl) => (
             <Field key={fl.key} plain={fl.kind === 'rich' || fl.kind === 'goals'} label={lang === 'ar' ? fl.ar : fl.en}>
               {fl.kind === 'goals'
-                ? <GoalsField key={`${fl.key}-${lang}`} dir={dir} value={v[`${fl.key}${sfx}`]} onChange={(h) => setV((s) => ({ ...s!, [`${fl.key}${sfx}`]: h }))} />
+                ? <ListField key={`${fl.key}-${lang}`} label={lang === 'ar' ? fl.ar : fl.en} dir={dir} value={v[`${fl.key}${sfx}`]} onChange={(h) => setV((s) => ({ ...s!, [`${fl.key}${sfx}`]: h }))} />
                 : fl.kind === 'rich'
                 ? <PlainEditor key={`${fl.key}-${lang}`} dir={dir} value={v[`${fl.key}${sfx}`]} onChange={(h) => setV((s) => ({ ...s!, [`${fl.key}${sfx}`]: h }))} />
                 : fl.kind === 'text'

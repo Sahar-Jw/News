@@ -1,4 +1,5 @@
 'use client';
+import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
 import { UL } from '@/lib/upload-limits';
 import { api, fileUrl } from '@/lib/api';
@@ -270,8 +271,8 @@ function Packages() {
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t('gt.a.nameAr')} error={errors.nameAr}><input maxLength={150} dir="rtl" aria-invalid={!!errors.nameAr} className={cls(errors.nameAr)} value={draft.nameAr} onChange={(e) => up({ nameAr: e.target.value })} /></Field>
               <Field label={t('gt.a.nameEn')} hint={t('faq.hint')}><input maxLength={150} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => up({ nameEn: e.target.value })} /></Field>
-              <Field label={t('gt.a.featuresAr')} hint={t('gt.a.linesHint')}><textarea rows={5} maxLength={3000} dir="rtl" className={inputCls} value={draft.featuresAr} onChange={(e) => up({ featuresAr: e.target.value })} /></Field>
-              <Field label={t('gt.a.featuresEn')} hint={t('gt.a.linesHint')}><textarea rows={5} maxLength={3000} dir="ltr" className={inputCls} value={draft.featuresEn} onChange={(e) => up({ featuresEn: e.target.value })} /></Field>
+              <Field plain label={t('gt.a.featuresAr')}><ListField label={t('gt.a.featuresAr')} dir="rtl" maxLength={3000} value={draft.featuresAr} onChange={(v) => up({ featuresAr: v })} /></Field>
+              <Field plain label={t('gt.a.featuresEn')}><ListField label={t('gt.a.featuresEn')} dir="ltr" maxLength={3000} value={draft.featuresEn} onChange={(v) => up({ featuresEn: v })} /></Field>
               <Field label={t('gt.a.priceAr')} hint={t('gt.a.priceHint')}><input maxLength={150} dir="rtl" className={inputCls} value={draft.priceAr} onChange={(e) => up({ priceAr: e.target.value })} /></Field>
               <Field label={t('gt.a.priceEn')}><input maxLength={150} dir="ltr" className={inputCls} value={draft.priceEn} onChange={(e) => up({ priceEn: e.target.value })} /></Field>
               <Field label={t('gt.a.order')} error={errors.sortOrder}><input inputMode="numeric" dir="ltr" aria-invalid={!!errors.sortOrder} className={cls(errors.sortOrder)} value={draft.sortOrder} onChange={(e) => up({ sortOrder: e.target.value })} /></Field>

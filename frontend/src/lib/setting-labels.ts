@@ -131,7 +131,7 @@ const HOME_SECTION_AR: Record<string, string> = {
 
 /** labels of the "expo" settings category (the generic names such as logo / email would be too vague here) */
 const EXPO_AR: Record<string, string> = {
-  name: 'اسم المعرض', tagline: 'الشعار النصي (العنوان الرئيسي)', about: 'عن المعرض', why: 'لماذا تشارك؟ (كل نقطة في سطر)',
+  name: 'اسم المعرض', tagline: 'الشعار النصي (العنوان الرئيسي)', about: 'عن المعرض', why: 'لماذا تشارك؟',
   start_date: 'تاريخ البداية (YYYY-MM-DD)', end_date: 'تاريخ النهاية (YYYY-MM-DD)', venue: 'مكان المعرض', hero_image: 'صورة الواجهة', logo: 'شعار المعرض',
   primary_color: 'اللون الأساسي', accent_color: 'اللون الذهبي (التمييز)', header_color: 'لون شريط التنقل', footer_color: 'لون التذييل', background_color: 'لون خلفية الصفحة', text_color: 'لون النص', floor_plan: 'مخطط المعرض أو معلومات المكان', footer_text: 'ملخص عن اللجنة (يظهر تحت الشعار في التذييل)',
   page_links: 'روابط قائمة المعرض وتذييله',
@@ -174,7 +174,7 @@ const WOMEN_AR: Record<string, string> = {
 
 /** labels of the "incubator" settings category */
 const INCUBATOR_AR: Record<string, string> = {
-  about: 'عن الحاضنة', vision: 'الرؤية', goals: 'الأهداف (كل هدف في سطر)', how: 'آلية العمل (كل خطوة في سطر)', purpose: 'غرض المشاريع المحتضنة', entrepreneurs: 'رواد الأعمال (من تخدمهم الحاضنة)', opportunities: 'الفرص المتاحة والحالية (كل فرصة في سطر)',
+  about: 'عن الحاضنة', vision: 'الرؤية', goals: 'الأهداف', how: 'آلية العمل', purpose: 'غرض المشاريع المحتضنة', entrepreneurs: 'رواد الأعمال (من تخدمهم الحاضنة)', opportunities: 'الفرص المتاحة والحالية',
   news_topic: 'وسم أخبار الحاضنة', officer_email: 'بريد مسؤول الحاضنة (يصله إشعار عند كل مشروع)', apply_open: 'استقبال المشاريع مفتوح (زر «قدّم مشروعك»)',
 };
 
@@ -189,8 +189,8 @@ const MEDICAL_AR: Record<string, string> = {
 };
 
 const MEDICAL_EN: Record<string, string> = {
-  name: 'Center name', about: 'Description', services: 'Services (one per line)', logo: 'Logo', slider_image: 'Slider picture',
-  hours_winter: 'Winter hours', hours_summer: 'Summer hours', phones: 'Phone numbers (one per line)', facebook_url: 'Facebook page link',
+  name: 'Center name', about: 'Description', services: 'Services', logo: 'Logo', slider_image: 'Slider picture',
+  hours_winter: 'Winter hours', hours_summer: 'Summer hours', phones: 'Phone numbers', facebook_url: 'Facebook page link',
   autoplay: 'Turn slides automatically', interval_seconds: 'Seconds per slide (3 to 60)', doctors_per_slide: 'Doctors per slide (1 to 12)', show_doctors: 'Show the doctor slides',
   medical_title: 'Section title', medical_subtitle: 'Text under the title',
 };

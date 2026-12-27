@@ -1,4 +1,5 @@
 'use client';
+import { listSpec } from '@/lib/list-fields';
 import { useCallback, useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -163,7 +164,7 @@ export function StructuredSettings({ tabKey }: { tabKey: StructuredTabKey }) {
         <div key={item.baseKey} className="space-y-1.5 rounded-xl border border-line/70 bg-gray-50/40 p-3">
           <div className="text-xs font-bold text-secondary">{label}</div>
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label={ar ? 'العربية' : 'Arabic'} error={errors[item.ar.id]}>
+            <Field plain={!!listSpec(item.ar.category, item.ar.key)} label={ar ? 'العربية' : 'Arabic'} error={errors[item.ar.id]}>
               <SettingControl
                 row={item.ar}
                 value={valOf(item.ar)}
@@ -179,7 +180,7 @@ export function StructuredSettings({ tabKey }: { tabKey: StructuredTabKey }) {
                 onError={(m) => setErr(item.ar.id, m)}
               />
             </Field>
-            <Field label={ar ? 'الإنجليزية' : 'English'} error={errors[item.en.id]}>
+            <Field plain={!!listSpec(item.en.category, item.en.key)} label={ar ? 'الإنجليزية' : 'English'} error={errors[item.en.id]}>
               <SettingControl
                 row={item.en}
                 value={valOf(item.en)}
@@ -203,7 +204,7 @@ export function StructuredSettings({ tabKey }: { tabKey: StructuredTabKey }) {
     const r = item.row;
     const label = ar ? item.labelAr : item.labelEn;
     return (
-      <Field key={r.id} label={label} error={r.valueType !== 'file' && r.valueType !== 'number' ? errors[r.id] : undefined}>
+      <Field key={r.id} plain={!!listSpec(r.category, r.key)} label={label} error={r.valueType !== 'file' && r.valueType !== 'number' ? errors[r.id] : undefined}>
         <SettingControl
           row={r}
           value={valOf(r)}

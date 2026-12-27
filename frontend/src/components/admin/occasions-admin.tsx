@@ -1,4 +1,5 @@
 'use client';
+import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -219,7 +220,7 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
               <Field label={tr('الوصف (عربي)', 'Description (Arabic)')}><textarea rows={4} maxLength={6000} dir="rtl" className={inputCls} value={draft.descriptionAr} onChange={(e) => setDraft({ ...draft, descriptionAr: e.target.value })} /></Field>
               <Field label={tr('الوصف (إنجليزي)', 'Description (English)')}><textarea rows={4} maxLength={6000} dir="ltr" className={inputCls} value={draft.descriptionEn} onChange={(e) => setDraft({ ...draft, descriptionEn: e.target.value })} /></Field>
             </div>
-            <Field label={tr('فيديوهات يوتيوب (رابط في كل سطر)', 'YouTube videos (one link per line)')}><textarea rows={3} dir="ltr" className={inputCls} value={draft.videosText} onChange={(e) => setDraft({ ...draft, videosText: e.target.value })} placeholder="https://www.youtube.com/watch?v=..." /></Field>
+            <Field plain label={tr('فيديوهات يوتيوب', 'YouTube videos')}><ListField label={tr('رابط يوتيوب', 'YouTube link')} dir="ltr" value={draft.videosText} onChange={(v) => setDraft((d) => d && { ...d, videosText: v })} /></Field>
             <Field label={tr('روابط التغطية الإعلامية', 'Media coverage links')}>
               <div className="space-y-2">
                 {draft.coverage.map((c, i) => (

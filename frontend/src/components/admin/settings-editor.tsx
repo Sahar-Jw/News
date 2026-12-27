@@ -1,4 +1,6 @@
 'use client';
+import { listSpec } from '@/lib/list-fields';
+import { ListField } from '@/components/ui/list-field';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UL } from '@/lib/upload-limits';
 import { api, fileUrl } from '@/lib/api';
@@ -463,6 +465,8 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
               </div>
             ) : isPageLink(edit) ? (
               <PageSelect label={keyLabel(edit.category, edit.key, lang)} value={String(val ?? '')} onChange={setVal} />
+            ) : edit.valueType !== 'json' && listSpec(edit.category, edit.key) ? (
+              <ListField key={edit.id} label={keyLabel(edit.category, edit.key, lang)} dir={listSpec(edit.category, edit.key)!.ltr || /_en$/.test(edit.key) ? 'ltr' : 'rtl'} parts={listSpec(edit.category, edit.key)!.parts} value={String(val ?? '')} onChange={setVal} />
             ) : edit.valueType === 'json' || edit.valueType === 'text' ? (
               <textarea rows={edit.valueType === 'json' || /(^|_)word(_|$)/.test(edit.key) ? 10 : 4} dir={edit.valueType === 'json' ? 'ltr' : undefined} className={`${inputCls} ${edit.valueType === 'json' ? 'font-mono text-xs' : ''}`} value={val ?? ''} onChange={(e) => setVal(e.target.value)} />
             ) : (

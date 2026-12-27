@@ -1,4 +1,6 @@
 'use client';
+import { DAY_TIME } from '@/lib/list-fields';
+import { ListField } from '@/components/ui/list-field';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -77,10 +79,15 @@ export function MedicalDoctorsEditor() {
         : <input dir={dir} disabled={!editable} className={`${inputCls} mt-1 font-normal`} value={String(d[k] ?? '')} onChange={(e) => patch(d.id, { [k]: e.target.value })} />}
     </label>
   );
+  const times = (d: Entry, k: 'scheduleAr' | 'scheduleEn', label: string, dir?: 'ltr') => (
+    <div className="text-xs font-semibold text-gray-600">{label}
+      <div className="mt-1 font-normal"><ListField label={label} dir={dir} parts={DAY_TIME} disabled={!editable} value={d[k]} onChange={(v) => patch(d.id, { [k]: v })} /></div>
+    </div>
+  );
   return (
     <section className="mb-6 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line">
       <h3 className="flex items-center gap-2 text-sm font-bold text-primary"><span className="h-4 w-1 rounded-full bg-accent" />{ar ? 'المركز الطبي: الأطباء والأقسام وأوقات الدوام' : 'Medical center: doctors, departments and schedules'}</h3>
-      <p className="mt-1 text-xs text-gray-500">{ar ? 'يظهر في سلايدر المركز الطبي بالصفحة الرئيسية. اكتب كل وقت في سطر بالشكل: الأيام | الوقت (مثال: الأحد - الثلاثاء | صباحاً 9:00 - 11:00). الشعار والدوام والأرقام والفيسبوك وخيارات السلايدر في جدول الإعدادات (المركز الطبي).' : 'Shown in the medical-center slider on the home page. Write one time slot per line as: days | time (e.g. Sun - Tue | 9:00 - 11:00). Logo, hours, phones, Facebook and slider options are in the settings table (Medical center).'}</p>
+      <p className="mt-1 text-xs text-gray-500">{ar ? 'يظهر في سلايدر المركز الطبي بالصفحة الرئيسية. أضف كل وقت دوام على حدة: الأيام ثم الوقت. الشعار والدوام والأرقام والفيسبوك وخيارات السلايدر في جدول الإعدادات (المركز الطبي).' : 'Shown in the medical-center slider on the home page. Add each time slot on its own: days, then time. Logo, hours, phones, Facebook and slider options are in the settings table (Medical center).'}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'بحث بالاسم أو الاختصاص' : 'Search name or specialty'} aria-label={ar ? 'بحث' : 'Search'} className={`${inputCls} max-w-xs`} />
         <span className="text-xs text-gray-500">{list.length}</span>
@@ -110,8 +117,8 @@ export function MedicalDoctorsEditor() {
                   {txt(d, 'nameEn', ar ? 'الاسم (إنجليزي) — اتركه فارغاً لاستعمال العربي' : 'Name (English) — empty uses Arabic', 0, 'ltr')}
                   {txt(d, 'specialtyAr', ar ? 'الاختصاص (عربي)' : 'Specialty (Arabic)')}
                   {txt(d, 'specialtyEn', ar ? 'الاختصاص (إنجليزي)' : 'Specialty (English)', 0, 'ltr')}
-                  {txt(d, 'scheduleAr', ar ? 'الأيام والأوقات (عربي) — سطر لكل وقت: الأيام | الوقت' : 'Days & times (Arabic) — one line each: days | time', 3)}
-                  {txt(d, 'scheduleEn', ar ? 'الأيام والأوقات (إنجليزي) — اتركه فارغاً لاستعمال العربي' : 'Days & times (English) — empty uses Arabic', 3, 'ltr')}
+                  {times(d, 'scheduleAr', ar ? 'الأيام والأوقات (عربي)' : 'Days & times (Arabic)')}
+                  {times(d, 'scheduleEn', ar ? 'الأيام والأوقات (إنجليزي) — اتركه فارغاً لاستعمال العربي' : 'Days & times (English) — empty uses Arabic', 'ltr')}
                   {txt(d, 'notesAr', ar ? 'ملاحظات (عربي)' : 'Notes (Arabic)', 2)}
                   {txt(d, 'notesEn', ar ? 'ملاحظات (إنجليزي)' : 'Notes (English)', 2, 'ltr')}
                 </div>

@@ -1,4 +1,6 @@
 'use client';
+import { TIER_AMOUNT, type ListPart } from '@/lib/list-fields';
+import { ListField } from '@/components/ui/list-field';
 import Link from 'next/link';
 import { UL } from '@/lib/upload-limits';
 import { useEffect, useMemo, useState } from 'react';
@@ -114,13 +116,15 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
     finally { setBusy(false); }
   };
 
-  const pair = (label: string, a: Text, b: Text, opts: { area?: boolean; max: number; hint?: string; errors?: [string | undefined, string | undefined]; rows?: number }) => draft && (
+  const pair = (label: string, a: Text, b: Text, opts: { area?: boolean; max: number; hint?: string; errors?: [string | undefined, string | undefined]; list?: boolean; parts?: ListPart[] }) => draft && (
     <>
-      <Field label={t(label + 'Ar')} hint={opts.hint} error={opts.errors?.[0]}>
-        {opts.area ? <textarea rows={opts.rows ?? 4} maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} /> : <input maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} />}
+      <Field plain={opts.list} label={t(label + 'Ar')} hint={opts.hint} error={opts.errors?.[0]}>
+        {opts.list ? <ListField key={`${draft.id}-${a}`} label={t(label + 'Ar')} dir="rtl" parts={opts.parts} maxLength={opts.max} value={draft[a]} onChange={(v) => up({ [a]: v })} />
+          : opts.area ? <textarea rows={4} maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} /> : <input maxLength={opts.max} dir="rtl" className={inputCls} value={draft[a]} onChange={(e) => up({ [a]: e.target.value })} />}
       </Field>
-      <Field label={t(label + 'En')} hint={opts.hint} error={opts.errors?.[1]}>
-        {opts.area ? <textarea rows={opts.rows ?? 4} maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} /> : <input maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} />}
+      <Field plain={opts.list} label={t(label + 'En')} hint={opts.hint} error={opts.errors?.[1]}>
+        {opts.list ? <ListField key={`${draft.id}-${b}`} label={t(label + 'En')} dir="ltr" parts={opts.parts} maxLength={opts.max} value={draft[b]} onChange={(v) => up({ [b]: v })} />
+          : opts.area ? <textarea rows={4} maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} /> : <input maxLength={opts.max} dir="ltr" className={inputCls} value={draft[b]} onChange={(e) => up({ [b]: e.target.value })} />}
       </Field>
     </>
   );
@@ -141,8 +145,8 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
               <Field label={t('svc.nameEn')} hint={t('faq.hint')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => up({ nameEn: e.target.value })} /></Field>
               {pair('svc.desc', 'descriptionAr', 'descriptionEn', { area: true, max: 5000 })}
               {pair('svc.audience', 'audienceAr', 'audienceEn', { max: 500 })}
-              {pair('svc.documents', 'documentsAr', 'documentsEn', { area: true, max: 3000, hint: t('svc.linesHint') })}
-              {pair('svc.steps', 'stepsAr', 'stepsEn', { area: true, max: 3000, hint: t('svc.linesHint') })}
+              {pair('svc.documents', 'documentsAr', 'documentsEn', { list: true, max: 3000 })}
+              {pair('svc.steps', 'stepsAr', 'stepsEn', { list: true, max: 3000 })}
               {pair('svc.location', 'locationAr', 'locationEn', { max: 255 })}
               {pair('svc.department', 'departmentAr', 'departmentEn', { max: 150 })}
               <Field label={t('svc.deptUrl')} hint={t('svc.deptUrlHint')}><PageSelect label={t('svc.deptUrl')} value={draft.departmentUrl} onChange={(v) => up({ departmentUrl: v })} /></Field>
@@ -151,8 +155,8 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
               </Field>
               {pair('svc.duration', 'durationAr', 'durationEn', { max: 100 })}
               {pair('svc.fee', 'feeAr', 'feeEn', { max: 150, hint: t('svc.feeHint') })}
-              {pair('svc.feeTiers', 'feeTiersAr', 'feeTiersEn', { area: true, rows: 6, max: 1500, hint: t('svc.feeTiersHint'), errors: [errors.feeTiersAr, errors.feeTiersEn] })}
-              {pair('svc.notes', 'notesAr', 'notesEn', { area: true, max: 2000, hint: t('svc.notesHint') })}
+              {pair('svc.feeTiers', 'feeTiersAr', 'feeTiersEn', { list: true, parts: TIER_AMOUNT, max: 1500, errors: [errors.feeTiersAr, errors.feeTiersEn] })}
+              {pair('svc.notes', 'notesAr', 'notesEn', { list: true, max: 2000 })}
               <div className="md:col-span-2">
                 <Field label={t('svc.formFile')} hint={t('svc.formFileHint')}>
                   <input type="file" accept=".pdf,.doc,.docx,application/pdf" className={inputCls} onChange={(e) => { setFormFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
