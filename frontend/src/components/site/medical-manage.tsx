@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { DAY_TIME } from '@/lib/list-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useCallback, useEffect, useState } from 'react';
@@ -89,6 +90,7 @@ export function DoctorDialog({ doctor, onClose, onSave }: { doctor: Doctor | nul
         {area('notesEn', ar ? 'ملاحظات (إنجليزي)' : 'Notes (English)', 2, undefined, 'ltr')}
       </div>
       <label className="mt-4 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4" checked={d.active} onChange={(e) => set({ active: e.target.checked })} />{ar ? 'ظاهر للزوار' : 'Visible to visitors'}</label>
+      <div className="mt-4"><ExtraFields form="doctor" id={d.id} /></div>
       <div className="mt-5 flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>{ar ? 'إلغاء' : 'Cancel'}</Button>
         <Button type="button" onClick={submit}>{ar ? 'حفظ' : 'Save'}</Button>

@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { TIER_AMOUNT, type ListPart } from '@/lib/list-fields';
 import { ListField } from '@/components/ui/list-field';
 import Link from 'next/link';
@@ -191,6 +192,7 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
                 </ul>
               );
             })()}
+            {!store && <ExtraFields form="service" id={draft.id} />}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
       )}

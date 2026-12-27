@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { tr } from '@/lib/lang';
 import Link from 'next/link';
 import { UL } from '@/lib/upload-limits';
@@ -209,6 +210,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
             </>}
             <Field plain label={t('cm.dutiesAr')}><PlainEditor key={`da-${draft.id ?? 'new'}`} value={draft.dutiesAr} onChange={(h) => setDraft((d) => (d ? { ...d, dutiesAr: h } : d))} dir="rtl" /></Field>
             <Field plain label={t('cm.dutiesEn')} hint={t('faq.hint')}><PlainEditor key={`de-${draft.id ?? 'new'}`} value={draft.dutiesEn} onChange={(h) => setDraft((d) => (d ? { ...d, dutiesEn: h } : d))} dir="ltr" /></Field>
+            <ExtraFields form="committee" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}
@@ -231,6 +233,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
                   {mPhoto && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{mPhoto.name}</span>}
                   {!mPhoto && mDraft.photoUrl && !mDrop && (<><img src={fileUrl(mDraft.photoUrl)} alt="" className="h-12 w-12 rounded-full object-cover" /><button type="button" className="text-red-600 underline" onClick={() => setMDrop(true)}>{t('board.removePhoto')}</button></>)}
                 </div>
+                <ExtraFields form="committee-member" id={mDraft.id} />
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setMDraft(null)}>{t('app.cancel')}</Button><Button>{t('app.save')}</Button></div>
               </form>
             )}
@@ -260,6 +263,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
                 </div>
                 <Field plain label={t('cm.bodyAr')}><PlainEditor key={`aa-${aDraft.id ?? 'new'}`} value={aDraft.bodyAr} onChange={(h) => setADraft((d) => (d ? { ...d, bodyAr: h } : d))} dir="rtl" /></Field>
                 <Field plain label={t('cm.bodyEn')} hint={t('faq.hint')}><PlainEditor key={`ae-${aDraft.id ?? 'new'}`} value={aDraft.bodyEn} onChange={(h) => setADraft((d) => (d ? { ...d, bodyEn: h } : d))} dir="ltr" /></Field>
+                <ExtraFields form="committee-activity" id={aDraft.id} />
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setADraft(null)}>{t('app.cancel')}</Button><Button>{t('app.save')}</Button></div>
               </form>
             )}

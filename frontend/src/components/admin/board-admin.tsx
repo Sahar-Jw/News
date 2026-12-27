@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import Link from 'next/link';
 import { UL } from '@/lib/upload-limits';
 import { useEffect, useState } from 'react';
@@ -124,6 +125,7 @@ export function BoardMemberDialog({ row, id, onClose, onSaved }: { row?: Row | n
           </div>
           <Field label={t('board.bioAr')}><textarea dir="rtl" rows={4} className={`${inputCls} h-28 resize-none overflow-y-auto`} value={draft.bioAr} onChange={(e) => setDraft({ ...draft, bioAr: e.target.value })} /></Field>
           <Field label={t('board.bioEn')} hint={t('faq.hint')}><textarea dir="ltr" rows={4} className={`${inputCls} h-28 resize-none overflow-y-auto`} value={draft.bioEn} onChange={(e) => setDraft({ ...draft, bioEn: e.target.value })} /></Field>
+          <ExtraFields form="board-member" id={draft.id} />
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
         </form>
       )}

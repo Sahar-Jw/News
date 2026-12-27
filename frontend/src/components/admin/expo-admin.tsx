@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { useEffect, useState } from 'react';
 import { UL } from '@/lib/upload-limits';
 import { api, fileUrl } from '@/lib/api';
@@ -200,6 +201,7 @@ export function ExpoAdmin({ kind, quick }: { kind: ExpoKind; quick?: QuickAdd })
             )}
             {kind !== 'session' && <Field label={t('ex.a.order')} error={errors.sortOrder}><input inputMode="numeric" dir="ltr" maxLength={6} className={inputCls} value={draft.sortOrder} onChange={(e) => up({ sortOrder: e.target.value })} /></Field>}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
+            {kind !== 'exhibitor' && <ExtraFields form={kind === 'sponsor' ? 'expo-sponsor' : 'expo-session'} id={draft.id} />}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeDraft}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}

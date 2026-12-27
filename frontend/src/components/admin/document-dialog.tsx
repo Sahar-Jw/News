@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { useState } from 'react';
 import { UL } from '@/lib/upload-limits';
 import { api, fileUrl } from '@/lib/api';
@@ -101,6 +102,7 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
               <ImageSetField value={imgs} onChange={setImgs} />
               <CoverStylePanel items={coverItems(imgs)} coverKey={cc.coverKey} onCover={setCover} style={coverStyle} onStyle={setCoverStyle} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />
             </Field>
+            <ExtraFields form={['decision', 'circular', 'law', 'regulation'].includes(String(d.kind).toLowerCase()) ? 'decision' : 'document'} id={d.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => onClose()}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}

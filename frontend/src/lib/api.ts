@@ -310,7 +310,18 @@ function signature(path: string, opts: ApiOpts): string {
   return `${path}${qs(opts.params)}|${content}`;
 }
 
+/** lets a part of the screen save something next to a record: `check` runs before the request, `done` after it succeeded */
+export interface SaveHook { matches: (method: string, path: string) => boolean; check: () => Promise<void>; done: (result: any) => Promise<void> }
+export const saveHooks = new Set<SaveHook>();
+
 export function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
+  const method = (opts.method ?? 'GET').toUpperCase();
+  const hook = method === 'GET' ? undefined : [...saveHooks].find((h) => h.matches(method, path));
+  if (!hook) return send<T>(path, opts);
+  return hook.check().then(() => send<T>(path, opts)).then(async (result) => { await hook.done(result); return result; });
+}
+
+function send<T>(path: string, opts: ApiOpts): Promise<T> {
   const method = (opts.method ?? 'GET').toUpperCase();
   if (method === 'GET') return readPublic<T>(path, opts);
   const track = <R,>(p: Promise<R>): Promise<R> => { setSaving(1); return p.finally(() => setSaving(-1)); };

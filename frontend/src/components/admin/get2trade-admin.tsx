@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
 import { UL } from '@/lib/upload-limits';
@@ -193,6 +194,7 @@ function Spaces() {
               {!image && draft.imageUrl && !draft.removeImage && <img src={fileUrl(draft.imageUrl)} alt="" className="h-16 w-24 rounded object-contain bg-gray-100" />}
               {!image && draft.imageUrl && <label className="flex items-center gap-2"><input type="checkbox" checked={draft.removeImage} onChange={(e) => up({ removeImage: e.target.checked })} />{t('gt.a.removeImage')}</label>}
             </div>
+            <ExtraFields form="g2t-space" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}
@@ -278,6 +280,7 @@ function Packages() {
               <Field label={t('gt.a.order')} error={errors.sortOrder}><input inputMode="numeric" dir="ltr" aria-invalid={!!errors.sortOrder} className={cls(errors.sortOrder)} value={draft.sortOrder} onChange={(e) => up({ sortOrder: e.target.value })} /></Field>
               <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
             </div>
+            <ExtraFields form="g2t-package" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}

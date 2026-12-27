@@ -69,7 +69,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     const want = slugs ? slugs.split(',').map((x) => x.trim()).filter(Boolean) : null;
     const rows = await this.forms.find({ order: { createdAt: 'DESC' } });
     return rows
-      .filter((f) => (allowed === null || allowed.includes(f.slug)) && (!want || want.includes(f.slug)))
+      .filter((f) => !f.slug.startsWith('admin-') && (allowed === null || allowed.includes(f.slug)) && (!want || want.includes(f.slug)))
       .map((f) => ({ id: f.id, slug: f.slug, titleAr: f.titleAr, titleEn: f.titleEn, statuses: f.statuses, categories: f.categories, fields: this.tableFields(f.fields), integrations: [], isActive: (f as any).isActive }));
   }
 
@@ -157,6 +157,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     }
     if (dto.fields !== undefined) {
       const next = cleanFields(dto.fields);
+      if (f.slug.startsWith('admin-') && next.some((x) => x.type === 'file')) throw new BadRequestException('حقول الملفات غير مدعومة في نماذج لوحة التحكم');
       if (JSON.stringify(next) !== JSON.stringify(f.fields)) {
         f.fields = next;
         f.version += 1; // old submissions keep their own snapshot, so this never touches them
@@ -193,7 +194,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
   async publicList(lang: string) {
     const en = lang === 'en';
     const rows = await this.forms.find({ where: { isListed: true }, order: { createdAt: 'DESC' } });
-    return rows.map((f) => ({ slug: f.slug, title: (en && f.titleEn) || f.titleAr, description: (en && f.descriptionEn) || f.descriptionAr, isOpen: f.isOpen }));
+    return rows.filter((f) => !f.slug.startsWith('admin-')).map((f) => ({ slug: f.slug, title: (en && f.titleEn) || f.titleAr, description: (en && f.descriptionEn) || f.descriptionAr, isOpen: f.isOpen }));
   }
 
   /** dropdowns filled from the chamber's own records (Get2Trade spaces / packages): the options are read when the form is shown and again when it is sent */
@@ -203,7 +204,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
 
   /** the definition a visitor needs to draw the form: nothing about staff, e-mails, integrations or retention */
   async publicOne(slug: string) {
-    const f = await this.forms.findOne({ where: { slug } });
+    const f = slug.startsWith('admin-') ? null : await this.forms.findOne({ where: { slug } });
     if (!f) throw new NotFoundException('النموذج غير موجود');
     let isOpen = f.isOpen;
     // the Get2Trade "booking open" switch keeps working: a closed booking form still leaves the inquiry form open
@@ -245,7 +246,7 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async submit(slug: string, dto: SubmitFormDto, uploads: Express.Multer.File[]) {
-    const form = await this.forms.findOne({ where: { slug } });
+    const form = slug.startsWith('admin-') ? null : await this.forms.findOne({ where: { slug } });
     if (!form) throw new NotFoundException('النموذج غير موجود');
     if (!form.isOpen) throw new BadRequestException('باب التقديم على هذا النموذج مغلق حالياً');
     const lang = dto.lang === 'en' ? 'en' : 'ar';

@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
@@ -236,6 +237,7 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
             </Field>
             <Field label={t('oc.images')}><ImageSetField value={draft.imgs} onChange={(imgs) => setDraft({ ...draft, imgs })} /></Field>
             <CoverStylePanel items={coverItems(draft.imgs)} coverKey={cc.coverKey} onCover={(cover) => setDraft({ ...draft, cover })} style={draft.style} onStyle={(style) => setDraft({ ...draft, style })} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />
+            <ExtraFields form="occasion" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}

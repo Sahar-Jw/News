@@ -8,6 +8,8 @@ CREATE TABLE "roles" ("created_at" TIMESTAMP WITH TIME ZONE NOT NULL, "updated_a
 
 CREATE TABLE "role_permissions" ("role_id" bigint NOT NULL, "permission_id" bigint NOT NULL, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "PK_25d24010f53bb80b78e412c9656" PRIMARY KEY ("role_id", "permission_id"));
 
+CREATE TABLE "admin_form_values" ("slug" character varying(80) NOT NULL, "record_id" character varying(80) NOT NULL, "data" jsonb NOT NULL DEFAULT '{}', "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "pk_admin_form_values" PRIMARY KEY ("slug", "record_id"));
+
 CREATE TABLE "cities" ("id" BIGSERIAL NOT NULL, "code" character varying(50) NOT NULL, "name_ar" character varying(100) NOT NULL, "name_en" character varying(100) NOT NULL, "numeric_value" integer, "string_value" character varying(100), "type" character varying(50), CONSTRAINT "UQ_23ef12c9f387e2cbac07e7d2927" UNIQUE ("code"), CONSTRAINT "PK_4762ffb6e5d198cfec5606bc11e" PRIMARY KEY ("id"));
 
 CREATE TYPE "public"."users_gender_enum" AS ENUM('male', 'female');

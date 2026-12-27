@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useSearchParams } from 'next/navigation';
 import { UL } from '@/lib/upload-limits';
@@ -224,6 +225,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
               {!image && draft.imageUrl && !draft.removeImage && <img src={fileUrl(draft.imageUrl)} alt="" className="h-16 w-24 rounded object-contain bg-gray-100" />}
               {!image && draft.imageUrl && <label className="flex items-center gap-2"><input type="checkbox" checked={draft.removeImage} onChange={(e) => up({ removeImage: e.target.checked })} />{t('tr.removeImage')}</label>}
             </div>
+            <ExtraFields form="course" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeDraft}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}

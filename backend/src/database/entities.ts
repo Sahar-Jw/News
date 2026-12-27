@@ -1,4 +1,5 @@
 import { RolePermission } from '../modules/access/role-permission.entity';
+import { AdminFormValue } from '../modules/forms/extras.entity';
 import { Permission } from '../modules/access/permission.entity';
 import { Role } from '../modules/access/role.entity';
 import { AuditLog } from '../modules/audit/audit-log.entity';
@@ -27,4 +28,4 @@ import { FooterGroup, FooterLink } from '../modules/footer/footer.entity';
 import { FormDefinition, FormSubmission, FormSubmissionFile, FormSubmissionMessage } from '../modules/forms/forms.entity';
 
 /** Single registration point for TypeORM; each entity lives inside its own feature module. */
-export const ALL_ENTITIES = [User, Role, Permission, RolePermission, News, City, Country, AuditLog, SiteSetting, ContactMessage, Gallery, Subscriber, Ad, PasswordReset, RefreshToken, Customer, Appointment, CourseRegistration, TrainerApplication, ContentLink, NavGroup, NavItem, ExpoApplication, MembershipSettings, MembershipApplication, MembershipFile, Get2TradeSettings, G2tBooking, IncubatorApplication, FooterGroup, FooterLink, FormDefinition, FormSubmission, FormSubmissionFile, FormSubmissionMessage];
+export const ALL_ENTITIES = [User, Role, Permission, RolePermission, News, City, Country, AuditLog, SiteSetting, ContactMessage, Gallery, Subscriber, Ad, PasswordReset, RefreshToken, Customer, Appointment, CourseRegistration, TrainerApplication, ContentLink, NavGroup, NavItem, ExpoApplication, MembershipSettings, MembershipApplication, MembershipFile, Get2TradeSettings, G2tBooking, IncubatorApplication, FooterGroup, FooterLink, FormDefinition, FormSubmission, FormSubmissionFile, FormSubmissionMessage, AdminFormValue];

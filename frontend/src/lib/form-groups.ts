@@ -8,7 +8,18 @@ export const FORM_GROUPS = [
   { key: 'incubator', ar: 'حاضنة الأعمال', en: 'Business incubator', match: /^incubator-/ },
   { key: 'get2trade', ar: 'غيت تو تريد', en: 'Get2Trade', match: /^get2trade-/ },
   { key: 'expo', ar: 'المعرض (EXPO)', en: 'EXPO', match: /^expo-/ },
+  { key: 'medical', ar: 'المركز الطبي', en: 'Medical center', match: /^doctor$/ },
+  { key: 'media', ar: 'البيانات والوسائط والقرارات', en: 'Data, media and decisions', match: /^(document|decision|gallery)$/ },
+  { key: 'events', ar: 'المعارض والفعاليات', en: 'Events', match: /^occasion$/ },
+  { key: 'board', ar: 'مجلس الإدارة', en: 'Board', match: /^board-/ },
+  { key: 'committees', ar: 'اللجان', en: 'Committees', match: /^committee/ },
   { key: 'other', ar: 'نماذج أخرى', en: 'Other forms', match: /.*/ },
 ] as const;
 
-export const formGroupKey = (slug: string): string => FORM_GROUPS.find((g) => g.match.test(slug))!.key;
+/** the dashboard's own windows are stored as "admin-<window>" and sit under the same pages */
+const WINDOWS: Record<string, string> = { service: 'onestop', course: 'training', trainer: 'training', 'g2t-space': 'get2trade', 'g2t-package': 'get2trade' };
+export const formGroupKey = (slug: string): string => {
+  const name = slug.replace(/^admin-/, '');
+  if (name !== slug && WINDOWS[name]) return WINDOWS[name];
+  return FORM_GROUPS.find((g) => g.match.test(name))!.key;
+};

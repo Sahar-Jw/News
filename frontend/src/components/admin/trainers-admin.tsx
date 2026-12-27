@@ -1,4 +1,5 @@
 'use client';
+import { ExtraFields } from '@/components/admin/extra-fields';
 import { useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
@@ -96,6 +97,7 @@ export function TrainersAdmin({ quick }: { quick?: QuickAdd } = {}) {
             <Field label={t('tr.bioAr')}><textarea rows={4} maxLength={3000} dir="rtl" className={inputCls} value={draft.bioAr} onChange={(e) => up({ bioAr: e.target.value })} /></Field>
             <Field label={t('tr.bioEn')}><textarea rows={4} maxLength={3000} dir="ltr" className={inputCls} value={draft.bioEn} onChange={(e) => up({ bioEn: e.target.value })} /></Field>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
+            <ExtraFields form="trainer" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeDraft}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>
         )}
