@@ -188,6 +188,13 @@ const MEDICAL_AR: Record<string, string> = {
   doctors: 'الأطباء والأقسام',
 };
 
+const MEDICAL_EN: Record<string, string> = {
+  name: 'Center name', about: 'Description', services: 'Services (one per line)', logo: 'Logo', slider_image: 'Slider picture',
+  hours_winter: 'Winter hours', hours_summer: 'Summer hours', phones: 'Phone numbers (one per line)', facebook_url: 'Facebook page link',
+  autoplay: 'Turn slides automatically', interval_seconds: 'Seconds per slide (3 to 60)', doctors_per_slide: 'Doctors per slide (1 to 12)', show_doctors: 'Show the doctor slides',
+  medical_title: 'Section title', medical_subtitle: 'Text under the title',
+};
+
 const HOME_SECTION_EN: Record<string, string> = {
   hero: 'Hero slider', about: 'About us', subscribe: 'Newsletter subscription', medical: 'Medical center', featured: 'Featured news', news: 'Latest news', team: 'Our team',
   services: 'Our services', testimonials: 'Testimonials', partners: 'Our partners', experts: 'Our experts', statistics: 'Our statistics', company: 'Partner companies',
@@ -217,7 +224,11 @@ function oneStopEn(key: string): string | null {
 }
 
 export function keyLabel(category: string, key: string, lang: string): string {
-  if (lang !== 'ar') return (category === 'one_stop' && oneStopEn(key)) || (category === 'medical' && key === 'slider_image' ? 'Slider image' : key);
+  if (lang !== 'ar') {
+    if (category === 'one_stop') return oneStopEn(key) || key;
+    if (category === 'medical' || (category === 'sections_home' && key.startsWith('medical_'))) return MEDICAL_EN[key] ?? MEDICAL_EN[key.replace(/_(ar|en)$/, '')] ?? key;
+    return key;
+  }
   if (category === 'appointments') {
     const st = /^status_(.+)_(ar|en|color)$/.exec(key); // date statuses: status_<code>_ar / _en / _color
     if (st) return `حالة الموعد «${STATUS_AR[st[1]] ?? st[1]}» — ${STATUS_PART_AR[st[2]]}`;

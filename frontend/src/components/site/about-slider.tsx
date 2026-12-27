@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { AutoHeight } from './auto-height';
 import { useSite } from './site-context';
 
 export interface AboutSlide { title: string; text: string; image: string }
@@ -60,18 +61,19 @@ export function AboutSlider({ slides, autoplay, seconds }: AboutData) {
       <div className="absolute inset-y-0 start-0 w-1.5 bg-gradient-to-b from-accent via-primary to-secondary" aria-hidden="true" />
       <div className="pointer-events-none absolute -top-24 end-[-4rem] h-64 w-64 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -bottom-24 start-[-3rem] h-56 w-56 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
+      <AutoHeight>
       <div className="relative px-6 py-6 md:px-10 md:py-8">
         {slides.map((sl, k) => k === cur && (
           <div key={k} className="flex flex-col items-center gap-6 md:flex-row md:gap-9">
             {sl.image && (
-              <div className="relative w-full max-w-sm shrink-0 md:w-[38%] md:max-w-none" style={k === cur ? { animation: 'about-in .6s ease both' } : undefined}>
+              <div className="relative w-full max-w-sm shrink-0 md:w-[38%] md:max-w-none" style={{ animation: 'about-in .6s ease both' }}>
                 <span className="absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-2xl border-2 border-accent/60 rtl:-translate-x-2.5" aria-hidden="true" />
                 <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl bg-primary/5 ring-1 ring-line">
                   <img src={fileUrl(sl.image, 800)} alt={sl.title} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />
                 </div>
               </div>
             )}
-            <div className="relative min-w-0 flex-1 self-stretch" style={k === cur ? { animation: 'about-in .6s .08s ease both' } : undefined}>
+            <div className="relative min-w-0 flex-1 self-stretch" style={{ animation: 'about-in .6s .08s ease both' }}>
               <span className="pointer-events-none absolute -top-3 end-0 select-none text-7xl font-black leading-none text-secondary/[0.06] md:text-8xl" aria-hidden="true" dir="ltr">{pad(k + 1)}</span>
               <div className="relative flex h-full flex-col justify-center">
                 {sl.title && <h3 className="text-xl font-extrabold leading-snug text-secondary md:text-2xl">{sl.title}</h3>}
@@ -82,6 +84,7 @@ export function AboutSlider({ slides, autoplay, seconds }: AboutData) {
           </div>
         ))}
       </div>
+      </AutoHeight>
       {many && (
         <div className="relative flex items-center justify-between gap-4 px-6 pb-5 md:px-10">
           <div className="flex min-w-0 flex-1 items-center gap-3">

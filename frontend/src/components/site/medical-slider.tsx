@@ -1,9 +1,14 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { telHref } from '@/lib/utils';
 import { SocialIcon, ContactIcon } from './icons';
 import { useSite } from './site-context';
+import { AutoHeight } from './auto-height';
+import { FramedPhoto } from './framed-photo';
+import { useMedicalInfo } from './medical-home-card';
 
 export interface MedicalEntry {
   id: string; active?: boolean;
@@ -14,13 +19,16 @@ export interface MedicalEntry {
 const lines = (v: unknown) => String(v ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 /**
- * Home slider of the medical center. Slide 1: logo, name, winter / summer hours, phone numbers and the Facebook page.
+ * Home slider of the medical center. Slide 1: picture, logo, name, description, services, winter / summer hours,
+ * phone numbers, the Facebook page and the link to the center's page.
  * The next slides list the doctors / departments with their days and times (a few per slide, grouped as in Settings).
  * Everything comes from Settings (category `medical`); the section is shown / hidden with sections_home -> medical_visible.
  */
 export function MedicalSlider() {
   const { s, loc, img } = useSite();
-  const { lang, t } = useI18n();
+  const { lang, t, href } = useI18n();
+  const { services } = useMedicalInfo();
+  const touch = useRef<number | null>(null);
   const ar = lang === 'ar';
   const pick = (a?: string | null, e?: string | null) => (ar ? a || e : e || a) || '';
 
@@ -39,7 +47,7 @@ export function MedicalSlider() {
   const raw = s('medical', 'doctors');
   const entries: MedicalEntry[] = useMemo(() => (Array.isArray(raw) ? raw.filter((d: MedicalEntry) => d && d.active !== false) : []), [raw]);
 
-  const hasInfo = !!(name || logo || sliderImage || winter || summer || phones.length || fb);
+  const hasInfo = !!(name || logo || sliderImage || about || services.length || winter || summer || phones.length || fb);
   const pages = useMemo(() => {
     if (!showDoctors) return [] as MedicalEntry[][];
     const out: MedicalEntry[][] = [];
@@ -68,42 +76,50 @@ export function MedicalSlider() {
 
   const slides: React.ReactNode[] = [];
   if (hasInfo) slides.push(
-    <div className="grid items-center gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-      <div className="flex flex-col items-center gap-3 text-center">
-        {sliderImage
-          ? <div className="w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-white to-accent/10 p-2 ring-1 ring-line shadow-card">
-              <img src={sliderImage} alt={name} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-xl bg-white object-contain" />
-            </div>
-          : logo && <img src={logo} alt={name} className="max-h-36 w-auto max-w-full object-contain" />}
-        {sliderImage && logo && <img src={logo} alt="" className="h-12 w-12 rounded-xl bg-white object-contain p-1 ring-1 ring-line" />}
-        {name && <h3 className="text-xl font-extrabold text-secondary md:text-2xl">{name}</h3>}
-        {about && <p className="text-sm leading-7 text-[color:var(--muted)]">{about}</p>}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {(winter || summer) && (
-          <div className="rounded-2xl bg-primary/[0.06] p-4 ring-1 ring-line sm:col-span-2">
-            <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary"><ContactIcon name="hours" size={16} />{t('med.hours')}</h4>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {winter && <p className="text-sm leading-7"><span className="me-2 rounded-full bg-accent/20 px-2.5 py-0.5 text-xs font-bold text-secondary">{t('med.winter')}</span>{winter}</p>}
-              {summer && <p className="text-sm leading-7"><span className="me-2 rounded-full bg-accent/20 px-2.5 py-0.5 text-xs font-bold text-secondary">{t('med.summer')}</span>{summer}</p>}
-            </div>
+    <div className={`grid items-center gap-6 ${sliderImage ? 'md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}`}>
+      {sliderImage && (
+        <div className="rounded-2xl bg-white p-1.5 ring-1 ring-line">
+          <FramedPhoto src={fileUrl(sliderImage, 960)} alt={name} className="aspect-[4/3] rounded-xl" />
+        </div>
+      )}
+      <div className="min-w-0 space-y-4">
+        <div className="flex items-center gap-4">
+          {logo && <img src={logo} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-line md:h-20 md:w-20" />}
+          {name && <h3 className="min-w-0 text-xl font-extrabold leading-snug text-secondary md:text-2xl">{name}</h3>}
+        </div>
+        {about && <p className="whitespace-pre-line text-sm leading-7 text-[color:var(--muted)]">{about}</p>}
+        {services.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label={t('med.services')}>
+            {services.map((x) => <li key={x} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-secondary">{x}</li>)}
+          </ul>
+        )}
+        {(winter || summer || phones.length > 0) && (
+          <div className="grid gap-x-6 gap-y-4 rounded-2xl bg-primary/[0.06] p-4 ring-1 ring-line lg:grid-cols-[minmax(0,1fr)_auto]">
+            {(winter || summer) && (
+              <div>
+                <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary"><ContactIcon name="hours" size={16} />{t('med.hours')}</h4>
+                {winter && <p className="text-sm leading-8"><span className="me-2 rounded-full bg-accent/20 px-2.5 py-0.5 text-xs font-bold text-secondary">{t('med.winter')}</span>{winter}</p>}
+                {summer && <p className="text-sm leading-8"><span className="me-2 rounded-full bg-accent/20 px-2.5 py-0.5 text-xs font-bold text-secondary">{t('med.summer')}</span>{summer}</p>}
+              </div>
+            )}
+            {phones.length > 0 && (
+              <div>
+                <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary"><ContactIcon name="phone" size={16} />{t('med.phones')}</h4>
+                <ul className="space-y-1">
+                  {phones.map((p) => <li key={p}><a href={telHref(p)} dir="ltr" className="inline-block text-sm font-semibold hover:text-primary hover:underline">{p}</a></li>)}
+                </ul>
+              </div>
+            )}
           </div>
         )}
-        {phones.length > 0 && (
-          <div className="rounded-2xl bg-primary/[0.06] p-4 ring-1 ring-line">
-            <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary"><ContactIcon name="phone" size={16} />{t('med.phones')}</h4>
-            <ul className="space-y-1">
-              {phones.map((p) => <li key={p}><a href={telHref(p)} dir="ltr" className="inline-block text-sm font-semibold hover:text-primary hover:underline">{p}</a></li>)}
-            </ul>
-          </div>
-        )}
-        {fb && (
-          <div className="flex items-center rounded-2xl bg-primary/[0.06] p-4 ring-1 ring-line">
-            <a href={fb} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-bold text-white shadow-lift transition hover:-translate-y-px hover:brightness-110">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={href('/medical')} className="rounded-full bg-secondary px-5 py-2 text-sm font-bold text-white transition hover:bg-primary">{t('med.open')}</Link>
+          {fb && (
+            <a href={fb} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-line transition hover:bg-primary/10">
               <SocialIcon name="facebook_url" size={16} />{t('med.facebook')}
             </a>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>,
   );
@@ -135,10 +151,17 @@ export function MedicalSlider() {
   ));
 
   return (
-    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)} aria-roledescription="carousel" aria-label={name || t('sec.medical')}>
+    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)} aria-roledescription="carousel" aria-label={name || t('sec.medical')}
+      onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => {
+        if (touch.current === null || count < 2) return;
+        const dx = e.changedTouches[0].clientX - touch.current;
+        touch.current = null;
+        if (Math.abs(dx) > 40) go((dx < 0) !== ar ? 1 : -1);
+      }}>
       <div className="relative overflow-hidden rounded-3xl bg-white/70 p-4 shadow-card ring-1 ring-line md:px-14 md:py-6">
-        {/* every slide sits in the same grid cell, so the box keeps the height of the tallest one and nothing jumps */}
-        {slides[cur]}
+        {/* the box is as tall as the slide on screen */}
+        <AutoHeight><div key={cur} className="p-1" style={{ animation: 'fade .5s ease both' }}>{slides[cur]}</div></AutoHeight>
         {count > 1 && <>{arrow('prev')}{arrow('next')}</>}
       </div>
       {count > 1 && (

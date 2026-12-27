@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { useSite } from './site-context';
 import { ProIcon } from './pro-icon';
 import { PriceTag } from './service-ui';
+import { ServiceGallery } from './service-gallery';
 import { KIND_ICON, PublicService, amountUnit, amountValue, fmtAmount } from './services-shared';
 
 /** The active services of the Merchant Service Center (same list the center's page uses). `null` while the first load is running. */
@@ -28,6 +29,10 @@ export function useMerchantServices() {
 }
 
 const DEFAULT_SECONDS = 7;
+/** a service with several pictures stays long enough to show them: at least this long each, counting up to MAX_TIMED of them */
+const PICTURE_SECONDS = 2.5;
+const MAX_TIMED = 5;
+const picturesOf = (x?: PublicService) => (x?.imageUrls?.length ? x.imageUrls : x?.imageUrl ? [x.imageUrl] : []);
 const CUSTOM_SLIDES = 4;
 const off = (v: unknown) => v === false || v === 'false' || v === 0 || v === '0';
 
@@ -98,36 +103,6 @@ function SlideLink({ to, className, children }: { to: string; className: string;
     : <Link href={href(to.startsWith('/') ? to : `/${to}`)} className={className}>{children}</Link>;
 }
 
-function ServicePictureSlider({ images, title, previous, next }: { images: string[]; title: string; previous: string; next: string }) {
-  const [index, setIndex] = useState(0);
-  if (!images.length) return null;
-  const current = Math.min(index, images.length - 1);
-  const move = (delta: number) => setIndex((value) => (value + delta + images.length) % images.length);
-  return (
-    <div className="overflow-hidden rounded-2xl bg-white/10 p-2 ring-1 ring-white/15">
-      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-white via-white/90 to-accent/20">
-        <img src={fileUrl(images[current], 800)} alt={title} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain p-2" />
-        {images.length > 1 && <>
-          <button type="button" onClick={() => move(-1)} aria-label={previous} className="absolute start-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/80 text-white shadow transition hover:bg-secondary">
-            <span aria-hidden="true">‹</span>
-          </button>
-          <button type="button" onClick={() => move(1)} aria-label={next} className="absolute end-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/80 text-white shadow transition hover:bg-secondary">
-            <span aria-hidden="true">›</span>
-          </button>
-        </>}
-      </div>
-      {images.length > 1 && (
-        <div className="mt-2 flex items-center justify-between gap-2 px-1">
-          <span className="text-xs font-semibold tabular-nums text-white/70" dir="ltr">{current + 1}/{images.length}</span>
-          <div className="flex flex-wrap justify-end gap-1.5" role="tablist" aria-label={title}>
-            {images.map((_, n) => <button key={n} type="button" role="tab" aria-selected={n === current} aria-label={`${n + 1} / ${images.length}`} onClick={() => setIndex(n)} className={`h-2.5 w-2.5 rounded-full transition ${n === current ? 'bg-accent' : 'bg-white/40 hover:bg-white/75'}`} />)}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /**
  * Home slider of the Merchant Service Center: a full-width dark panel with a progress bar at the bottom. All slides share one grid cell,
  * so the panel is as tall as its longest slide: nothing is cut or scrolls, and the page does not jump when the slide changes. Settings: Settings -> Home page -> Merchant center slider; show / hide in Sections & order.
@@ -141,12 +116,15 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
   const [still, setStill] = useState(false);
   const touch = useRef<number | null>(null);
   useEffect(() => { setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, []);
-  useEffect(() => {
-    if (paused || still || !autoplay || count < 2) return;
-    const timer = window.setTimeout(() => setI((c) => (c + 1) % count), seconds * 1000);
-    return () => window.clearTimeout(timer);
-  }, [i, paused, still, autoplay, seconds, count]);
   const cur = Math.min(i, count - 1);
+  const timed = Math.min(MAX_TIMED, picturesOf(items[cur - (intro ? 1 : 0)]).length);
+  const duration = Math.max(seconds, timed * PICTURE_SECONDS);
+  const playing = autoplay && !paused && !still;
+  useEffect(() => {
+    if (!playing || count < 2) return;
+    const timer = window.setTimeout(() => setI((c) => (c + 1) % count), duration * 1000);
+    return () => window.clearTimeout(timer);
+  }, [i, playing, duration, count]);
   const go = (d: number) => setI((c) => (Math.min(c, count - 1) + d + count) % count);
 
   const more = <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="rtl:rotate-180"><path d="M3 8h10" /><path d="m9 4 4 4-4 4" /></svg>;
@@ -173,36 +151,37 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
     </div>,
   );
 
-  items.forEach((x) => slides.push(
-    <div className={`grid flex-1 gap-x-8 ${x.feeTiers.length > 0 || x.fee || x.imageUrl || x.imageUrls?.length ? 'lg:grid-cols-2' : ''}`}>
-      <div className="flex flex-col">
-      <span className="flex items-center gap-2 text-xs font-bold text-accent"><ProIcon name={KIND_ICON[x.kind] ?? 'pin2'} size={18} />{t(`svc.kind.${x.kind}`)}</span>
-      <h3 className="mt-2 text-xl font-extrabold leading-snug md:text-2xl">{x.name}</h3>
-      {x.description && <p className="mt-2 text-sm leading-7 text-white/80">{x.description}</p>}
-      <ul className="mt-3 flex flex-wrap gap-1.5">
-        {x.documents.length > 0 && <li className={chip}><ProIcon name="file" size={12} />{x.documents.length} {t(x.documents.length === 1 ? 'svc.docOne' : 'svc.docMany')}</li>}
-        {x.duration && <li className={chip}><ProIcon name="clock" size={12} />{x.duration}</li>}
-        {x.notes.length > 0 && <li className={`${chip} !bg-amber-100 !text-amber-900`}><ProIcon name="alert" size={12} />{t('svc.hasNotes')}</li>}
-      </ul>
-      <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
-        <Link href={href(`/services/${x.id}`)} className={btnMain}>{t('ms.viewDetails')}{more}</Link>
-        <Link href={href('/one-stop')} className={btnGhost}>{t('ms.allServices')}</Link>
-      </div>
-      </div>
-      {(x.feeTiers.length > 0 || x.fee || x.imageUrl || x.imageUrls?.length) && (
-        <div className="mt-3 lg:mt-0 lg:self-center">
-          {(x.imageUrls?.length || x.imageUrl) && <ServicePictureSlider images={x.imageUrls?.length ? x.imageUrls : x.imageUrl ? [x.imageUrl] : []} title={x.name} previous={t('med.prev')} next={t('med.next')} />}
-          {(x.feeTiers.length > 0 || x.fee) && (
-            <div className="mt-3">
-              {x.feeTiers.length > 0
-                ? <><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></>
-                : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>}
-            </div>
-          )}
+  items.forEach((x) => {
+    const pictures = picturesOf(x);
+    const priced = x.feeTiers.length > 0 || !!x.fee;
+    const active = slides.length === cur;
+    const fees = priced && (x.feeTiers.length > 0
+      ? <div><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></div>
+      : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>);
+    slides.push(
+      <div className={`grid flex-1 gap-x-8 gap-y-4 ${pictures.length > 0 || priced ? 'lg:grid-cols-2' : ''}`}>
+        <div className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-2 text-xs font-bold text-accent"><ProIcon name={KIND_ICON[x.kind] ?? 'pin2'} size={18} />{t(`svc.kind.${x.kind}`)}</span>
+          <h3 className="mt-2 text-xl font-extrabold leading-snug md:text-2xl">{x.name}</h3>
+          {x.description && <p className="mt-2 text-sm leading-7 text-white/80">{x.description}</p>}
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {x.documents.length > 0 && <li className={chip}><ProIcon name="file" size={12} />{x.documents.length} {t(x.documents.length === 1 ? 'svc.docOne' : 'svc.docMany')}</li>}
+            {x.duration && <li className={chip}><ProIcon name="clock" size={12} />{x.duration}</li>}
+            {x.notes.length > 0 && <li className={`${chip} !bg-amber-100 !text-amber-900`}><ProIcon name="alert" size={12} />{t('svc.hasNotes')}</li>}
+          </ul>
+          {/* with pictures the prices sit under the text, so the pictures get a column of their own */}
+          {pictures.length > 0 && fees && <div className="mt-4">{fees}</div>}
+          <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
+            <Link href={href(`/services/${x.id}`)} className={btnMain}>{t('ms.viewDetails')}{more}</Link>
+            <Link href={href('/one-stop')} className={btnGhost}>{t('ms.allServices')}</Link>
+          </div>
         </div>
-      )}
-    </div>,
-  ));
+        {pictures.length > 0
+          ? <div className="order-first min-w-0 lg:order-none lg:self-center"><ServiceGallery images={pictures} title={x.name} active={active} playing={playing} stepSeconds={duration / Math.max(1, Math.min(MAX_TIMED, pictures.length))} /></div>
+          : fees && <div className="lg:self-center">{fees}</div>}
+      </div>,
+    );
+  });
 
   custom.forEach((x) => slides.push(
     <div className="flex flex-1 flex-col">

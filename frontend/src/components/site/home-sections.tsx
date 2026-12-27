@@ -11,7 +11,8 @@ import { ContactIcon, SocialIcon } from './icons';
 import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
-import { MedicalHomeCard, useMedicalInfo } from './medical-home-card';
+import { useMedicalInfo } from './medical-home-card';
+import { MedicalSlider } from './medical-slider';
 import { MerchantServicesSlider, useMerchantSlider } from './merchant-services-slider';
 import { MoreLink } from './more-link';
 import { ChairmanCard, useChairmanCard } from './chairman-card';
@@ -19,7 +20,7 @@ import { AboutSlider, useAboutSlides } from './about-slider';
 
 export { BreakingTicker } from './breaking-ticker';
 export { SubscribeSection } from './subscribe-section';
-export { MedicalSlider } from './medical-slider';
+export { MedicalSlider };
 
 /** Background band per section, so the page has rhythm instead of one flat sheet. */
 const BANDS: Record<string, 'tint' | 'dark'> = { team: 'tint', experts: 'tint', testimonials: 'dark' };
@@ -146,8 +147,9 @@ function ExpoColumn() {
  */
 export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
   const { t } = useI18n();
-  const { loc, s } = useSite();
-  const { hasInfo } = useMedicalInfo();
+  const { loc, s, img } = useSite();
+  const info = useMedicalInfo();
+  const hasInfo = info.hasInfo || !!img('medical', 'slider_image');
   const merchant = useMerchantSlider(); // null = switched off in Settings, still loading, or nothing to show
   // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on
   const showExpo = !!loc('promo', 'title') && s('promo', 'visible') !== false;
@@ -160,7 +162,7 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
           {hasInfo && (
             <div key="medical">
               <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-              <MedicalHomeCard />
+              <MedicalSlider />
             </div>
           )}
           {merchant && (

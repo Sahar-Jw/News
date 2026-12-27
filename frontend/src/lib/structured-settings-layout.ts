@@ -20,6 +20,7 @@ export type StructuredTabKey =
   | 'home.chairman'
   | 'home.shortcuts'
   | 'home.merchant'
+  | 'home.medical'
   | 'home.banner'
   | 'home.sections'
   | 'women.chair'
@@ -345,6 +346,26 @@ export function buildSectionLayout(tabKey: StructuredTabKey, allRows: SettingRow
       if (options.length) cards.push({ id: 'merchant-opts', titleAr: 'خيارات العرض والتشغيل', titleEn: 'Slider display options', items: pairRows(options) });
       if (intro.length) cards.push({ id: 'merchant-intro', titleAr: 'الشريحة الافتتاحية (التعريف بالمركز)', titleEn: 'Intro slide (center overview)', items: pairRows(intro) });
       cards.push(...slides);
+      return { cards, orderRows: [] };
+    }
+
+    case 'home.medical': {
+      const tab = nonOrder.filter((r) => homeTabOf(r.category, r.key) === 'medical');
+      const groups = [
+        { id: 'medical-pictures', titleAr: 'صورة السلايدر والشعار', titleEn: 'Slider picture & logo', hintAr: 'تظهر الصورة كاملة دون قص في الشريحة الأولى. يُفضّل صورة أفقية بنسبة 4 : 3.', hintEn: 'The picture is shown whole on the first slide. A 4 : 3 landscape picture fits best.', test: /^(slider_image|logo)$/ },
+        { id: 'medical-heading', titleAr: 'عنوان القسم', titleEn: 'Section heading', test: /^medical_/ },
+        { id: 'medical-text', titleAr: 'اسم المركز ووصفه وخدماته', titleEn: 'Name, description & services', test: /^(name|about|services)_/ },
+        { id: 'medical-hours', titleAr: 'ساعات الدوام (شتوي / صيفي)', titleEn: 'Working hours (winter / summer)', test: /^hours_/ },
+        { id: 'medical-contact', titleAr: 'أرقام التواصل وفيسبوك', titleEn: 'Phones & Facebook', test: /^(phones|facebook_url)$/ },
+        { id: 'medical-slides', titleAr: 'خيارات الشرائح', titleEn: 'Slide options', test: /./ },
+      ];
+      const used = new Set<number>();
+      const cards: SectionCardSpec[] = [];
+      for (const { test, ...card } of groups) {
+        const list = tab.filter((r) => !used.has(r.id) && test.test(r.key));
+        list.forEach((r) => used.add(r.id));
+        if (list.length) cards.push({ ...card, items: pairRows(list) });
+      }
       return { cards, orderRows: [] };
     }
 

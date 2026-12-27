@@ -49,6 +49,7 @@ export const homeTabOf = (category: string, key: string): HomeTabId | null => {
   if (category === 'sections_home') {
     if (key.startsWith('hero_')) return 'hero'; // the title of the hero section belongs with the slider
     if (key.startsWith('shortcuts_')) return 'shortcuts'; // and the texts of the quick-links section with the quick links
+    if (/^medical_(title|subtitle)_/.test(key)) return 'medical';
     return 'sections';
   }
   return null;

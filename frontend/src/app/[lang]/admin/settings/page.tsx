@@ -44,7 +44,6 @@ const G2tSpaces = dynamic(() => import('@/components/admin/get2trade-admin').the
 const IncubatorProjectsAdmin = dynamic(() => import('@/components/admin/incubator-projects-admin').then((m) => m.IncubatorProjectsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const MediaNewsAdmin = dynamic(() => import('@/components/admin/media-news-admin').then((m) => m.MediaNewsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const MedicalDoctorsEditor = dynamic(() => import('@/components/admin/medical-doctors-editor').then((m) => m.MedicalDoctorsEditor), { ssr: false, loading: () => <ScreenLoading /> });
-const SettingsEditor = dynamic(() => import('@/components/admin/settings-editor').then((m) => m.SettingsEditor), { ssr: false, loading: () => <ScreenLoading /> });
 const VideoNewsAdmin = dynamic(() => import('@/components/admin/video-news-admin').then((m) => m.VideoNewsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const MembershipContent = dynamic(() => import('@/components/admin/membership-admin').then((m) => m.MembershipContent), { ssr: false, loading: () => <ScreenLoading /> });
 const NavAdmin = dynamic(() => import('@/components/admin/nav-admin').then((m) => m.NavAdmin), { ssr: false, loading: () => <ScreenLoading /> });
@@ -66,7 +65,7 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   'home.chairman': () => <StructuredSettings tabKey="home.chairman" />,
   'home.shortcuts': () => <StructuredSettings tabKey="home.shortcuts" />,
   'home.merchant': () => <StructuredSettings tabKey="home.merchant" />,
-  'home.medical': () => <SettingsEditor groups={['medical']} homeTab="medical" />,
+  'home.medical': () => <StructuredSettings tabKey="home.medical" />,
   'home.banner': () => <StructuredSettings tabKey="home.banner" />,
   'home.sections': () => <StructuredSettings tabKey="home.sections" />,
   'identity.branding': () => <StructuredSettings tabKey="identity.branding" />,
