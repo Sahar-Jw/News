@@ -30,6 +30,7 @@
     "backup:decrypt": "ts-node src/database/decrypt-backup.ts",
     "backup:decrypt:prod": "node dist/database/decrypt-backup.js",
     "test": "jest",
+    "test:smoke": "node --test test/api.smoke.mjs",
     "test:ci": "jest --ci --coverage",
     "schema:sql": "ts-node src/database/schema-sql.ts",
     "schema:sql:prod": "node dist/database/schema-sql.js"

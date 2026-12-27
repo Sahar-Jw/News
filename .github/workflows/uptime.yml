@@ -1,0 +1,27 @@
+name: Uptime check
+
+# Every 30 minutes: does the site open, and can the API reach its database? A failed run sends GitHub's failure e-mail.
+# Set the addresses in Settings > Secrets and variables > Actions > Variables:
+#   SITE_URL  e.g. https://news.dcc.sy
+#   API_URL   the public API address ending in /api
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: vars.SITE_URL != '' && vars.API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      - name: Site opens
+        run: curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 -o /dev/null "${SITE_URL%/}/ar/"
+      - name: API and database answer
+        if: always()
+        run: curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 "${API_URL%/}/health/ready"
