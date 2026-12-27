@@ -23,6 +23,12 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=15552000' }, // browsers ignore it over plain http
 ];
-nextConfig.headers = async () => [{ source: '/:path*', headers: securityHeaders }];
+// files in public/ are not renamed when they change, so they are cached for a day (Next.js sends max-age=0: asked again on every page)
+const dayCache = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }];
+nextConfig.headers = async () => [
+  { source: '/:path*', headers: securityHeaders },
+  { source: '/icons/:file*', headers: dayCache },
+  { source: '/brand/:file*', headers: dayCache },
+];
 
 export default nextConfig;

@@ -242,6 +242,7 @@ const ar: Record<string, string> = {
   'sub.phone': 'رقم الواتساب (اختياري)', 'sub.phoneHint': 'اكتب رقمك لتصلك الأخبار على واتساب أيضاً. اتركه فارغاً إن لم تُرد ذلك.', 'sub.phoneInvalid': 'رقم الواتساب غير صالح، تأكد من الرمز والرقم', 'sub.country': 'رمز الدولة', 'sub.admPhone': 'واتساب', 'sub.whatsapp': 'الأخبار على واتساب',
   'hero.chairmanMore': 'اقرأ الكلمة', 'cw.title': 'كلمة رئيس الغرفة', 'cw.empty': 'لم تتم كتابة الكلمة بعد', 'cw.hint': '', 'cw.back': 'العودة إلى الصفحة الرئيسية',
   'up.cancel': 'إلغاء الرفع',
+  'a11y.skip': 'انتقل إلى المحتوى',
 };
 
 const en: Record<string, string> = {
@@ -479,6 +480,7 @@ const en: Record<string, string> = {
   'sub.phone': 'WhatsApp number (optional)', 'sub.phoneHint': 'Add your number to get the news on WhatsApp too. Leave it empty if you do not want that.', 'sub.phoneInvalid': 'The WhatsApp number is not valid: check the code and the number', 'sub.country': 'Country code', 'sub.admPhone': 'WhatsApp', 'sub.whatsapp': 'News on WhatsApp',
   'hero.chairmanMore': 'Read the word', 'cw.title': 'Chairman’s word', 'cw.empty': 'The word has not been written yet', 'cw.hint': '', 'cw.back': 'Back to the home page',
   'up.cancel': 'Cancel upload',
+  'a11y.skip': 'Skip to content',
 };
 
 export const DICT: Record<string, Record<string, string>> = { ar, en };

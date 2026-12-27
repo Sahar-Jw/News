@@ -11,6 +11,31 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 const ID_KINDS = new Set(['news', 'documents', 'gallery', 'services', 'training', 'occasions', 'committees', 'board']);
 
+/** Pages a search engine has no business listing. */
+const PRIVATE = new Set(['admin', 'login', 'register', 'profile', 'forgot-password', 'reset-password', 'subscribe', 'search']);
+
+/**
+ * Tells search engines the one address of a page and where its other language is (HTTP "Link" header, so no page has to repeat it),
+ * and keeps private pages out of the index. Needs SITE_URL (or FRONTEND_URL) for the addresses.
+ */
+function withSeoHeaders(req: NextRequest, lang: string, kind: string | undefined) {
+  const res = NextResponse.next();
+  if (kind && PRIVATE.has(kind)) {
+    res.headers.set('X-Robots-Tag', 'noindex');
+    return res;
+  }
+  const base = (process.env.SITE_URL || process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+  // a filtered or paged view (?page=2, ?tab=video) is left alone: it is not a copy of the first page
+  if (!/^https?:\/\//.test(base) || [...req.nextUrl.searchParams.keys()].some((k) => k !== '_rsc')) return res;
+  const rest = req.nextUrl.pathname.replace(/^\/(ar|en)/, '').replace(/\/*$/, '/');
+  const url = (l: string) => encodeURI(decodeURI(`${base}/${l}${rest}`));
+  const links = [`<${url(lang)}>; rel="canonical"`];
+  // one record (/news/12/) may exist in one language only, so only the section pages are declared as translations of each other
+  if (!/\/\d+\/$/.test(rest)) links.push(`<${url('ar')}>; rel="alternate"; hreflang="ar"`, `<${url('en')}>; rel="alternate"; hreflang="en"`);
+  res.headers.append('Link', links.join(', '));
+  return res;
+}
+
 export function middleware(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const [, lang, kind, last] = pathname.split('/');
@@ -32,7 +57,7 @@ export function middleware(req: NextRequest) {
   } else if (kind === 'video-news' && (last === undefined || last === '')) {
     target = `/${lang}/media/?tab=video`;
   }
-  if (!target) return NextResponse.next();
+  if (!target) return withSeoHeaders(req, lang, kind);
 
   // The address the visitor really used: behind Docker / a proxy the host Next.js knows (HOSTNAME=0.0.0.0 -> "localhost") is not it.
   const first = (v: string | null) => (v ?? '').split(',')[0].trim();
