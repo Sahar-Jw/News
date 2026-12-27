@@ -1,4 +1,5 @@
 'use client';
+import { FORM_GROUPS, formGroupKey } from '@/lib/form-groups';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, download, downloadStream } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -299,27 +300,53 @@ export function FormsBuilderAdmin() {
   const [edit, setEdit] = useState<FormDef | null>(null);
   const load = useCallback(() => { api<FormDef[]>('/admin/forms').then(setRows).catch((e) => toast(e.message, 'err')); }, [toast]);
   useEffect(load, [load]);
+  const [page, setPage] = useState('');
+  const [q, setQ] = useState('');
 
   const open = async (r: FormDef) => { try { setEdit(await api<FormDef>(`/admin/forms/${r.id}`)); } catch (e: any) { toast(e.message, 'err'); } };
   if (!rows) return <Center><Spinner /></Center>;
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600">{L('اختر نموذجاً لإضافة حقول جديدة أو حذف حقول أو تعديلها، مع اختيار نوع كل حقل.', 'Pick a form to add, delete or edit its inputs and choose the type of each.')}</p>
-      <div className="overflow-x-auto rounded-2xl ring-1 ring-line">
-        <table className="w-full text-sm">
-          <thead className="bg-canvas text-xs text-gray-600"><tr><th className="p-3 text-start">{L('النموذج', 'Form')}</th><th className="p-3 text-start">{L('الحقول', 'Inputs')}</th><th className="p-3" /></tr></thead>
-          <tbody className="divide-y divide-line bg-white">
-            {rows.length === 0 && <tr><td colSpan={3} className="p-6 text-center text-gray-500">{L('لا توجد نماذج', 'No forms')}</td></tr>}
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="p-3 font-bold">{(lang === 'en' && r.titleEn) || r.titleAr}</td>
-                <td className="p-3">{r.fields.filter((f) => !LAYOUT_TYPES.includes(f.type)).length}</td>
-                <td className="p-3 text-end"><Button size="sm" variant="outline" onClick={() => open(r)}>{can('forms.update') ? L('تعديل', 'Edit') : L('عرض', 'View')}</Button></td>
-              </tr>
+      {(() => {
+        const title = (r: FormDef) => (lang === 'en' && r.titleEn) || r.titleAr;
+        const needle = q.trim().toLowerCase();
+        const groups = FORM_GROUPS.map((g) => ({ ...g, forms: rows.filter((r) => formGroupKey(r.slug) === g.key) })).filter((g) => g.forms.length);
+        const shown = groups
+          .filter((g) => !page || g.key === page)
+          .map((g) => ({ ...g, forms: g.forms.filter((r) => !needle || `${r.titleAr} ${r.titleEn ?? ''}`.toLowerCase().includes(needle)) }))
+          .filter((g) => g.forms.length);
+        const chip = (key: string, label: string, n: number) => (
+          <button key={key} type="button" aria-pressed={page === key} onClick={() => setPage(key)}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${page === key ? 'bg-primary text-white ring-primary' : 'bg-white text-secondary ring-line hover:bg-primary/10'}`}>
+            {label} <span className="opacity-70">({n})</span>
+          </button>
+        );
+        return (
+          <>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('ابحث باسم النموذج', 'Search by form name')} aria-label={L('بحث', 'Search')} className={`${inputCls} max-w-sm`} />
+            <div className="flex flex-wrap gap-2" role="group" aria-label={L('الصفحة', 'Page')}>
+              {chip('', L('كل الصفحات', 'All pages'), rows.length)}
+              {groups.map((g) => chip(g.key, L(g.ar, g.en), g.forms.length))}
+            </div>
+            {shown.length === 0 && <p className="rounded-2xl p-6 text-center text-sm text-gray-500 ring-1 ring-line">{L('لا توجد نماذج', 'No forms')}</p>}
+            {shown.map((g) => (
+              <section key={g.key} className="overflow-hidden rounded-2xl ring-1 ring-line">
+                <h3 className="bg-canvas px-4 py-2.5 text-sm font-extrabold text-secondary">{L(g.ar, g.en)}</h3>
+                <ul className="divide-y divide-line bg-white">
+                  {g.forms.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                      <span className="min-w-0 flex-1 text-sm font-bold">{title(r)}</span>
+                      <span className="text-xs text-gray-500">{r.fields.filter((f) => !LAYOUT_TYPES.includes(f.type)).length} {L('حقول', 'inputs')}</span>
+                      <Button size="sm" variant="outline" onClick={() => open(r)}>{can('forms.update') ? L('تعديل', 'Edit') : L('عرض', 'View')}</Button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </>
+        );
+      })()}
       {edit && <FormDialog initial={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
     </div>
   );
