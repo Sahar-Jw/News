@@ -156,8 +156,10 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
   );
 }
 
-/** Chamber services (feeds the One-Stop page and, later, the Services page). */
-export function ServicesAdmin() {
+const MEMBERSHIP_ONLY = { kind: 'membership' }; // one fixed object: a new one on every render would reload the table endlessly
+
+/** Chamber services (feeds the One-Stop page and, later, the Services page). With `kind` (the Membership page) only the membership services are listed and added. */
+export function ServicesAdmin({ kind }: { kind?: 'membership' }) {
   const { t, href } = useI18n();
   const { can } = useAuth();
   const toast = useToast();
@@ -169,7 +171,7 @@ export function ServicesAdmin() {
   const cols: Col<Row>[] = [
     { key: 'nameAr', label: t('svc.nameAr') },
     { key: 'nameEn', label: t('svc.nameEn') },
-    { key: 'kind', searchable: false, label: t('svc.kind'), render: (r) => t(`svc.kind.${r.kind}`), text: (r) => t(`svc.kind.${r.kind}`) },
+    ...(kind ? [] : [{ key: 'kind', searchable: false, label: t('svc.kind'), render: (r: Row) => t(`svc.kind.${r.kind}`), text: (r: Row) => t(`svc.kind.${r.kind}`) }]),
     { key: 'departmentAr', label: t('svc.department') },
     { key: 'feeAr', label: t('svc.fee') },
     { key: 'isActive', searchable: false, label: t('faq.active'), render: (r) => yn(r.isActive), text: (r) => t(r.isActive ? 'sub.yes' : 'sub.no') },
@@ -190,6 +192,7 @@ export function ServicesAdmin() {
       <h1 className="mb-4 text-2xl font-bold">{t('adm.services')}</h1>
       <DataTable<Row>
         endpoint="/admin/services"
+        baseParams={kind ? MEMBERSHIP_ONLY : undefined}
         columns={cols}
         filters={[
           { key: 'status', label: t('svc.f.status'), options: [{ value: 'active', label: t('svc.f.active') }, { value: 'hidden', label: t('svc.f.hidden') }] },
@@ -206,7 +209,7 @@ export function ServicesAdmin() {
           </div>
         )}
       />
-      {dialog && <ServiceDialog key={dialog.id ?? 'new'} id={dialog.id} onClose={() => setDialog(null)} onSaved={() => setKey((k) => k + 1)} />}
+      {dialog && <ServiceDialog key={dialog.id ?? 'new'} id={dialog.id} defaultKind={kind} hideKind={!!kind} onClose={() => setDialog(null)} onSaved={() => setKey((k) => k + 1)} />}
       <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title={t('app.confirm')}>
         <p className="mb-5">{t('tbl.confirmDelete')}</p>
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>{t('app.cancel')}</Button><Button type="button" variant="danger" onClick={remove}>{t('app.delete')}</Button></div>

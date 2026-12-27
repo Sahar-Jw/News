@@ -81,7 +81,7 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   'services.messages': () => <FormSubmissionsAdmin slugs={['contact-one-stop']} />, 'women.messages': () => <FormSubmissionsAdmin slugs={['contact-women']} />,
   'women.hero': () => <WomenHeroAdmin />, 'women.chair': () => <StructuredSettings tabKey="women.chair" />, 'women.statistics': () => <WomenStatisticsAdmin />, 'women.texts': () => <StructuredSettings tabKey="women.texts" />,
   'women.membership': () => <WomenMembershipAdmin />, 'women.applications': () => <FormSubmissionsAdmin slugs={['women-membership']} />, 'women.settings': () => <StructuredSettings tabKey="women.settings" />, 'women.links': () => <WomenMenuAdmin />,
-  'membership.services': () => <ServicesAdmin />, 'membership.applications': () => <FormSubmissionsAdmin slugs={['membership']} />, 'membership.content': () => <MembershipContent />,
+  'membership.services': () => <ServicesAdmin kind="membership" />, 'membership.applications': () => <FormSubmissionsAdmin slugs={['membership']} />, 'membership.content': () => <MembershipContent />,
   'medical.info': () => <StructuredSettings tabKey="medical.info" />, 'medical.doctors': () => <MedicalDoctorsEditor />,
   'incubator.projects': () => <IncubatorProjectsAdmin />, 'incubator.applications': () => <FormSubmissionsAdmin slugs={['incubator-application']} />, 'incubator.settings': () => <StructuredSettings tabKey="incubator.settings" />,
   'get2trade.bookings': () => <FormSubmissionsAdmin slugs={['get2trade-booking', 'get2trade-inquiry']} />, 'get2trade.spaces': () => <G2tSpaces />, 'get2trade.packages': () => <G2tPackages />, 'get2trade.content': () => <G2tContent />,
@@ -330,8 +330,8 @@ function Hub() {
                   </div>
                 </div>
                 {hub.nav?.[0] && (
-                  <Link href={href(hub.nav[0])} target="_blank" rel="noreferrer" className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-secondary transition hover:border-primary hover:text-primary">
-                    {ar ? 'معاينة الصفحة ↗' : 'View page ↗'}
+                  <Link href={href(hub.nav[0])} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-secondary transition hover:border-primary hover:text-primary">
+                    {ar ? 'معاينة الصفحة' : 'View page'}
                   </Link>
                 )}
               </header>

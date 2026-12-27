@@ -79,7 +79,7 @@ export const HUBS: HubMeta[] = [
     ],
   },
   {
-    key: 'membership', ar: 'الانتساب والخدمات', en: 'Membership & services', hintAr: 'خدمات الغرفة وطلبات الانتساب وإعداداته', hintEn: 'Chamber services, membership requests and its settings', icon: '☑', color: '#0f766e', nav: ['/membership'],
+    key: 'membership', ar: 'الانتساب والخدمات', en: 'Membership & services', hintAr: 'خدمات الانتساب وطلباته وإعداداته', hintEn: 'Membership services, requests and settings', icon: '☑', color: '#0f766e', nav: ['/membership'],
     tabs: [{ key: 'services', ar: 'الخدمات', en: 'Services', perms: ['services.read'] }, { key: 'applications', ar: 'الطلبات', en: 'Requests', perms: ['membership.read', 'forms.submissions.read'] }, { key: 'content', ar: 'إعدادات الانتساب', en: 'Membership settings', perms: ['membership.read'] }],
   },
   {
