@@ -1,6 +1,7 @@
 // End-to-end check of the flows that have broken before, against a RUNNING API with a disposable database (CI does this).
 // Run: SEED_ADMIN_EMAIL=... SEED_ADMIN_PASSWORD=... npm run test:smoke
 // It creates records, so it refuses an address that is not this machine.
+import ExcelJS from 'exceljs';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
@@ -72,6 +73,14 @@ describe('API smoke test', { concurrency: false }, () => {
     const seen = await call(`/public/news/${newsId}`, { auth: false });
     ok(seen, 'read the news as a visitor');
     assert.equal(seen.data.title, 'خبر معدّل');
+  });
+
+  it('exports the news to a readable Excel file', async () => {
+    const res = await fetch(`${API}/admin/news/export?format=xlsx&columns=id,title`, { headers: { Cookie: cookie } });
+    assert.equal(res.status, 200);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(await res.arrayBuffer()));
+    assert.ok(book.worksheets[0].rowCount >= 2, 'a header row and at least one record');
   });
 
   it('creates a form, rejects an incomplete request and stores a complete one', async () => {
