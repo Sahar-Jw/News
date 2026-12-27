@@ -41,6 +41,8 @@ export class CreateServiceDto {
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
   /** "true" removes the current picture */
   @toBool() @IsOptional() @IsBoolean() removeImage?: boolean;
+  /** comma-separated indexes of existing pictures to keep when managing a picture gallery */
+  @IsOptional() @IsString() @Matches(/^(?:\d+(?:,\d+)*)?$/) @MaxLength(500) keepImageIndexes?: string;
 }
 
 export class UpdateServiceDto {
@@ -74,6 +76,7 @@ export class UpdateServiceDto {
   @blankToNull() @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100000) sortOrder?: number;
   @toBool() @IsOptional() @IsBoolean() isActive?: boolean;
   @toBool() @IsOptional() @IsBoolean() removeImage?: boolean;
+  @IsOptional() @IsString() @Matches(/^(?:\d+(?:,\d+)*)?$/) @MaxLength(500) keepImageIndexes?: string;
   /** "true" removes the uploaded form file */
   @toBool() @IsOptional() @IsBoolean() removeForm?: boolean;
 }

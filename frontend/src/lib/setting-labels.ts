@@ -180,7 +180,7 @@ const INCUBATOR_AR: Record<string, string> = {
 
 /** labels of the "medical" settings category (the home slider of the medical center) */
 const MEDICAL_AR: Record<string, string> = {
-  name: 'اسم المركز', about: 'وصف المركز (يظهر في بطاقة الصفحة الرئيسية وصفحة المركز)', services: 'خدمات المركز (خدمة في كل سطر)', logo: 'شعار المركز',
+  name: 'اسم المركز', about: 'وصف المركز (يظهر في بطاقة الصفحة الرئيسية وصفحة المركز)', services: 'خدمات المركز (خدمة في كل سطر)', logo: 'شعار المركز', slider_image: 'صورة سلايدر المركز الطبي',
   hours_winter: 'دوام الشتاء', hours_summer: 'دوام الصيف',
   phones: 'أرقام التواصل (رقم في كل سطر)', facebook_url: 'رابط صفحة فيسبوك (اتركه فارغاً لإخفاء الزر)',
   autoplay: 'تقليب الشرائح تلقائياً', interval_seconds: 'مدة بقاء الشريحة (ثوانٍ، من 3 إلى 60)',
@@ -217,7 +217,7 @@ function oneStopEn(key: string): string | null {
 }
 
 export function keyLabel(category: string, key: string, lang: string): string {
-  if (lang !== 'ar') return (category === 'one_stop' && oneStopEn(key)) || key;
+  if (lang !== 'ar') return (category === 'one_stop' && oneStopEn(key)) || (category === 'medical' && key === 'slider_image' ? 'Slider image' : key);
   if (category === 'appointments') {
     const st = /^status_(.+)_(ar|en|color)$/.exec(key); // date statuses: status_<code>_ar / _en / _color
     if (st) return `حالة الموعد «${STATUS_AR[st[1]] ?? st[1]}» — ${STATUS_PART_AR[st[2]]}`;

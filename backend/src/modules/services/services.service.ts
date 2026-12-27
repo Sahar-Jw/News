@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CC } from '../../common/content-categories';
+import { uploadLimits } from '../../common/upload-limits';
 import { AuthUser } from '../../common/types';
 import { removedChanges } from '../audit/audit-snapshot';
 import { AuditService } from '../audit/audit.service';
@@ -43,7 +44,8 @@ export class ServicesService {
 
   present(r: Rec) {
     const v = this.view(r);
-    const out: Record<string, unknown> = { formFileUrl: this.storage.url(r.x.formFile ?? null), id: v.id, kind: v.kind, nameAr: v.nameAr, sortOrder: sortOf(r), isActive: isActive(r), imageUrl: this.storage.url(r.images[0] ?? null), createdAt: r.createdAt, updatedAt: r.updatedAt };
+    const imageUrls = r.images.map((path) => this.storage.url(path)).filter((url): url is string => !!url);
+    const out: Record<string, unknown> = { formFileUrl: this.storage.url(r.x.formFile ?? null), id: v.id, kind: v.kind, nameAr: v.nameAr, sortOrder: sortOf(r), isActive: isActive(r), imageUrl: imageUrls[0] ?? null, imageUrls, createdAt: r.createdAt, updatedAt: r.updatedAt };
     for (const f of ['nameEn', 'descriptionAr', 'descriptionEn', ...X_TEXT_FIELDS.slice(2)]) out[f] = v[f];
     return out;
   }
@@ -79,18 +81,20 @@ export class ServicesService {
   }
 
   async create(dto: CreateServiceDto, files: ServiceFiles | undefined, actor: AuthUser) {
-    const image = files?.image?.[0];
+    const images = files?.images ?? files?.image ?? [];
     const form = files?.form?.[0];
-    const path = image ? await this.storage.saveImage(image, 'services') : null;
+    if (images.length > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
+    const paths: string[] = [];
     let formPath: string | null = null;
     try {
+      for (const image of images) paths.push(await this.storage.saveImage(image, 'services'));
       formPath = form ? await this.storage.saveDocument(form, 'services') : null;
       const x = this.xOf(dto);
-      const r = await this.store.create(CC.SERVICE, { title: dto.nameAr.trim(), body: this.descriptionOf(dto) ?? null, images: path ? [path] : [], x: { ...x, formFile: formPath, sortOrder: x.sortOrder ?? 0, isActive: x.isActive ?? true } });
+      const r = await this.store.create(CC.SERVICE, { title: dto.nameAr.trim(), body: this.descriptionOf(dto) ?? null, images: paths, x: { ...x, formFile: formPath, sortOrder: x.sortOrder ?? 0, isActive: x.isActive ?? true } });
       await this.audit.log({ category: 'services', action: 'create', description: `إضافة خدمة: ${r.title}`, actorId: actor.id, entityType: 'services', entityId: r.id });
       return this.present(r);
     } catch (e) {
-      await this.storage.remove(path); // nothing saved: do not leave an orphan file
+      await this.storage.removeMany(paths); // nothing saved: do not leave orphan files
       await this.storage.remove(formPath);
       throw e;
     }
@@ -99,25 +103,42 @@ export class ServicesService {
   async update(id: number, dto: UpdateServiceDto, files: ServiceFiles | undefined, actor: AuthUser) {
     const cur = await this.store.get(id, CC.SERVICE);
     if (!cur) throw new NotFoundException('الخدمة غير موجودة');
-    const image = files?.image?.[0];
+    const uploadedImages = files?.images ?? files?.image ?? [];
     const form = files?.form?.[0];
-    const newPath = image ? await this.storage.saveImage(image, 'services') : null;
-    const oldPath = cur.images[0] ?? null;
+    if (uploadedImages.length > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
+    const newPaths: string[] = [];
     const oldForm: string | null = cur.x.formFile ?? null;
     let newForm: string | null = null;
+    let persisted = false;
     try {
+      for (const image of uploadedImages) newPaths.push(await this.storage.saveImage(image, 'services'));
       newForm = form ? await this.storage.saveDocument(form, 'services') : null;
       const x = this.xOf(dto);
       if (newForm) x.formFile = newForm;
       else if (dto.removeForm) x.formFile = null;
-      const r = await this.store.update(id, { title: dto.nameAr?.trim(), body: this.descriptionOf(dto), images: newPath ? [newPath] : dto.removeImage ? [] : undefined, x });
-      await this.audit.log({ category: 'services', action: 'update', description: `تعديل خدمة: ${r!.title}`, actorId: actor.id, entityType: 'services', entityId: id });
-      if (oldPath && oldPath !== (r!.images[0] ?? null)) await this.storage.remove(oldPath);
-      if (oldForm && oldForm !== (r!.x.formFile ?? null)) await this.storage.remove(oldForm);
-      return this.present(r!);
+      let images: string[] | undefined;
+      if (dto.keepImageIndexes !== undefined) {
+        const indexes = dto.keepImageIndexes ? dto.keepImageIndexes.split(',').map(Number) : [];
+        if (indexes.some((i) => !Number.isInteger(i) || i < 0 || i >= cur.images.length) || new Set(indexes).size !== indexes.length) {
+          throw new BadRequestException('قائمة الصور غير صالحة');
+        }
+        images = [...indexes.map((i) => cur.images[i]), ...newPaths];
+        if (images.length > uploadLimits.imagesPerRecord) throw new BadRequestException('عدد الصور كبير جداً');
+      } else if (newPaths.length || dto.removeImage) {
+        images = newPaths.length ? newPaths : [];
+      }
+      const r = await this.store.update(id, { title: dto.nameAr?.trim(), body: this.descriptionOf(dto), images, x });
+      if (!r) throw new NotFoundException('الخدمة غير موجودة');
+      persisted = true;
+      await this.audit.log({ category: 'services', action: 'update', description: `تعديل خدمة: ${r.title}`, actorId: actor.id, entityType: 'services', entityId: id });
+      await this.storage.removeMany(cur.images.filter((path) => !r.images.includes(path)));
+      if (oldForm && oldForm !== (r.x.formFile ?? null)) await this.storage.remove(oldForm);
+      return this.present(r);
     } catch (e) {
-      await this.storage.remove(newPath);
-      await this.storage.remove(newForm);
+      if (!persisted) {
+        await this.storage.removeMany(newPaths);
+        await this.storage.remove(newForm);
+      }
       throw e;
     }
   }
@@ -132,7 +153,7 @@ export class ServicesService {
     const rows = unique.map((id) => all.find((r) => r.id === id)).filter((r): r is Rec => !!r);
     if (rows.length !== unique.length) throw new NotFoundException('بعض الخدمات غير موجودة'); // nothing is deleted
     await this.store.remove(unique);
-    await this.storage.removeMany(rows.flatMap((r) => [r.images[0] ?? null, r.x.formFile ?? null]));
+    await this.storage.removeMany(rows.flatMap((r) => [...r.images, r.x.formFile ?? null]));
     await this.audit.log({ category: 'services', action: 'delete', description: `حذف ${rows.length} خدمة`, actorId: actor.id, entityType: 'services', details: { ids: unique }, changes: removedChanges('services', rows.map((r) => this.view(r))) });
     return { deleted: rows.length };
   }
@@ -145,6 +166,7 @@ export class ServicesService {
       audience: pick(x.audienceAr, x.audienceEn, en), department: pick(x.departmentAr, x.departmentEn, en), departmentUrl: s(x.departmentUrl), duration: pick(x.durationAr, x.durationEn, en),
       fee: pick(x.feeAr, x.feeEn, en), location: pick(x.locationAr, x.locationEn, en), formUrl: this.storage.url(x.formFile ?? null) ?? s(x.formUrl), formIsFile: !!x.formFile,
       imageUrl: this.storage.url(r.images[0] ?? null),
+      imageUrls: r.images.map((path) => this.storage.url(path)).filter((url): url is string => !!url),
       documents: lines(en && x.documentsEn ? x.documentsEn : x.documentsAr), steps: lines(en && x.stepsEn ? x.stepsEn : x.stepsAr),
       feeTiers: tiers(en && x.feeTiersEn ? x.feeTiersEn : x.feeTiersAr), notes: lines(en && x.notesEn ? x.notesEn : x.notesAr),
     };

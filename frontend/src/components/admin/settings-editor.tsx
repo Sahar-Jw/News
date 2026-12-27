@@ -42,7 +42,7 @@ const HOME_PARTS = [
   { group: 'home', tab: 'sections', id: 'part:order', ar: 'ترتيب وظهور أقسام الصفحة الرئيسية', en: 'Order & visibility of home sections', hintAr: 'ما يظهر في الصفحة الرئيسية وبأي ترتيب', hintEn: 'What shows on the home page and in which order' },
   { group: 'home', tab: 'hero', id: 'part:hero_buttons', ar: 'أزرار الشريط الرئيسي', en: 'Hero slider buttons', hintAr: 'زر كل شريحة', hintEn: 'The button of each slide' },
   { group: 'home', tab: 'shortcuts', id: 'part:shortcuts', ar: 'الاختصارات السريعة', en: 'Quick links', hintAr: 'روابط تحت الشريط الرئيسي', hintEn: 'Links under the hero slider' },
-  { group: 'medical', tab: undefined, id: 'part:medical', ar: 'الأطباء والأقسام ودوامهم', en: 'Doctors, departments & hours', hintAr: 'يظهرون في صفحة المركز الطبي', hintEn: 'Shown on the medical center page' },
+  { group: 'medical', tab: 'medical', id: 'part:medical', ar: 'الأطباء والأقسام ودوامهم', en: 'Doctors, departments & hours', hintAr: 'يظهرون في سلايدر المركز الطبي في الصفحة الرئيسية', hintEn: 'Shown in the medical center slider on the home page' },
 ] as const satisfies readonly { group: GroupId; tab: HomeTabId | undefined; id: string; ar: string; en: string; hintAr: string; hintEn: string }[];
 
 /** One collapsible block: click the header to hide or open it. The state is remembered per browser (the page works without it). */
@@ -322,6 +322,9 @@ export function SettingsEditor({ groups: only, homeTab, mediaPart, womenPart, se
     } else if (homeTab === 'shortcuts') {
       out.push(...panelBlock('part:shortcuts'));
       out.push(...rowsBlock('home:shortcuts:texts', ar ? 'عنوان القسم ونصوصه' : 'Section title & texts', bySection.get('shortcuts') ?? []));
+    } else if (homeTab === 'medical') {
+      out.push(...rowsBlock('home:medical:slider', ar ? 'معلومات سلايدر المركز الطبي' : 'Medical center slider details', rest, true, ar ? 'الاسم والوصف والصورة والدوام وأرقام التواصل وخيارات الشرائح' : 'Name, description, picture, hours, contact details and slider options'));
+      out.push(...panelBlock('part:medical'));
     } else if (homeTab === 'banner') {
       out.push(...rowsBlock('home:banner', ar ? 'بانر DCC EXPO' : 'DCC EXPO banner ', rest, true, ar ? 'يظهر بجانب أجندة الغرفة؛ العنوان الفارغ = بلا بانر' : 'Shown next to the agenda; an empty title = no banner'));
     } else {

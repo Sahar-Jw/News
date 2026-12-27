@@ -14,29 +14,34 @@ import { SERVICE_KINDS } from '@/components/site/services-shared';
 
 type Text = 'nameEn' | 'descriptionAr' | 'descriptionEn' | 'audienceAr' | 'audienceEn' | 'documentsAr' | 'documentsEn' | 'stepsAr' | 'stepsEn' | 'locationAr' | 'locationEn' | 'departmentAr' | 'departmentEn' | 'departmentUrl' | 'formUrl' | 'durationAr' | 'durationEn' | 'feeAr' | 'feeEn' | 'feeTiersAr' | 'feeTiersEn' | 'notesAr' | 'notesEn';
 type Fields = Record<Text, string>;
-interface Row extends Fields { id: number; kind: string; nameAr: string; sortOrder: number; isActive: boolean; imageUrl: string | null; formFileUrl: string | null }
-interface Draft extends Fields { id?: number; kind: string; nameAr: string; sortOrder: string; isActive: boolean; imageUrl: string | null; removeImage: boolean; formFileUrl: string | null; removeForm: boolean }
+interface Row extends Fields { id: number; kind: string; nameAr: string; sortOrder: number; isActive: boolean; imageUrl: string | null; imageUrls?: string[]; formFileUrl: string | null }
+interface Draft extends Fields { id?: number; kind: string; nameAr: string; sortOrder: string; isActive: boolean; imageUrl: string | null; imageUrls: string[]; removeImage: boolean; formFileUrl: string | null; removeForm: boolean }
 
 const TEXT: Text[] = ['nameEn', 'descriptionAr', 'descriptionEn', 'audienceAr', 'audienceEn', 'documentsAr', 'documentsEn', 'stepsAr', 'stepsEn', 'locationAr', 'locationEn', 'departmentAr', 'departmentEn', 'departmentUrl', 'formUrl', 'durationAr', 'durationEn', 'feeAr', 'feeEn', 'feeTiersAr', 'feeTiersEn', 'notesAr', 'notesEn'];
 const blank = (): Fields => Object.fromEntries(TEXT.map((k) => [k, ''])) as Fields;
-const EMPTY: Draft = { ...blank(), kind: 'other', nameAr: '', sortOrder: '0', isActive: true, imageUrl: null, removeImage: false, formFileUrl: null, removeForm: false };
+const EMPTY: Draft = { ...blank(), kind: 'other', nameAr: '', sortOrder: '0', isActive: true, imageUrl: null, imageUrls: [], removeImage: false, formFileUrl: null, removeForm: false };
 
 /** The values of a saved service, as the form shows them. */
-export type ServiceValues = Partial<Fields> & { kind?: string; nameAr?: string; sortOrder?: string; isActive?: boolean; imageUrl?: string | null; formFileUrl?: string | null };
+export type ServiceValues = Partial<Fields> & { kind?: string; nameAr?: string; sortOrder?: string; isActive?: boolean; imageUrl?: string | null; imageUrls?: string[]; formFileUrl?: string | null };
 /** Lets another page use this very form with its own storage (the Women Business Committee). `initial` = editing an existing service. */
 export interface ServiceStore { title: string; initial?: ServiceValues; save: (form: FormData) => Promise<void> }
-const draftOf = (v: ServiceValues): Draft => ({ ...EMPTY, ...(Object.fromEntries(TEXT.map((k) => [k, v[k] ?? ''])) as Fields), kind: v.kind || EMPTY.kind, nameAr: v.nameAr ?? '', sortOrder: v.sortOrder || '0', isActive: v.isActive ?? true, imageUrl: v.imageUrl ?? null, formFileUrl: v.formFileUrl ?? null });
+const draftOf = (v: ServiceValues): Draft => {
+  const imageUrls = v.imageUrls ?? (v.imageUrl ? [v.imageUrl] : []);
+  return { ...EMPTY, ...(Object.fromEntries(TEXT.map((k) => [k, v[k] ?? ''])) as Fields), kind: v.kind || EMPTY.kind, nameAr: v.nameAr ?? '', sortOrder: v.sortOrder || '0', isActive: v.isActive ?? true, imageUrl: v.imageUrl ?? imageUrls[0] ?? null, imageUrls, formFileUrl: v.formFileUrl ?? null };
+};
 
 /**
  * The add / edit window of one service. Used by the Settings table and by the public One-Stop page (so a manager does not have
  * to leave the page). Give `id` to edit (loaded here); without it a new service is added. Errors show under each field.
  */
 export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSaved }: { store?: ServiceStore; id?: number; /** the type a NEW service starts with (e.g. "membership" when added from the Membership page) */ defaultKind?: string; /** omit the kind selector when only one kind applies (e.g. Women Membership) */ hideKind?: boolean; onClose: () => void; onSaved: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const toast = useToast();
-  const [draft, setDraft] = useState<Draft | null>(id ? null : store?.initial ? draftOf({ ...store.initial, kind: hideKind ? (defaultKind ?? 'membership') : store.initial.kind }) : { ...EMPTY, kind: defaultKind ?? EMPTY.kind });
+  const initialDraft = id ? null : store?.initial ? draftOf({ ...store.initial, kind: hideKind ? (defaultKind ?? 'membership') : store.initial.kind }) : { ...EMPTY, kind: defaultKind ?? EMPTY.kind };
+  const [draft, setDraft] = useState<Draft | null>(initialDraft);
   const editing = !!id || !!store?.initial;
-  const [image, setImage] = useState<File | null>(null);
+  const [savedImages, setSavedImages] = useState<string[]>(initialDraft?.imageUrls ?? []);
+  const [images, setImages] = useState<File[]>([]);
   const [formFile, setFormFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<'nameAr' | 'sortOrder' | 'image' | 'feeTiersAr' | 'feeTiersEn', string>>>({});
   const [busy, setBusy] = useState(false);
@@ -44,19 +49,28 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
   useEffect(() => {
     if (!id) return;
     api<Row>(`/admin/services/${id}`)
-      .then((r) => setDraft({ ...(Object.fromEntries(TEXT.map((k) => [k, r[k] ?? ''])) as Fields), id: r.id, kind: r.kind, nameAr: r.nameAr, sortOrder: String(r.sortOrder), isActive: r.isActive, imageUrl: r.imageUrl, removeImage: false, formFileUrl: r.formFileUrl ?? null, removeForm: false }))
+      .then((r) => {
+        const imageUrls = r.imageUrls ?? (r.imageUrl ? [r.imageUrl] : []);
+        setSavedImages(imageUrls);
+        setDraft({ ...(Object.fromEntries(TEXT.map((k) => [k, r[k] ?? ''])) as Fields), id: r.id, kind: r.kind, nameAr: r.nameAr, sortOrder: String(r.sortOrder), isActive: r.isActive, imageUrl: r.imageUrl, imageUrls, removeImage: false, formFileUrl: r.formFileUrl ?? null, removeForm: false });
+      })
       .catch((e) => { toast(e.message, 'err'); onClose(); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasFile = !!draft && (!!formFile || (!!draft.formFileUrl && !draft.removeForm));
   const up = (patch: Partial<Draft>) => draft && setDraft({ ...draft, ...patch });
 
-  const pickImage = (f: File | undefined) => {
-    if (!f) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErrors((e) => ({ ...e, image: t('svc.imageType') }));
-    if (f.size > UL.imageBytes) return setErrors((e) => ({ ...e, image: t('ul.imageBig') }));
+  const pickImages = (files: FileList | null) => {
+    if (!files || !draft) return;
+    const picked = Array.from(files);
+    if (picked.some((f) => !/^image\/(jpeg|png|webp)$/.test(f.type))) return setErrors((e) => ({ ...e, image: t('svc.imageType') }));
+    if (picked.some((f) => f.size > UL.imageBytes)) return setErrors((e) => ({ ...e, image: t('ul.imageBig') }));
+    if (!store && draft.imageUrls.length + images.length + picked.length > UL.maxImages) {
+      const message = lang === 'ar' ? `الحد الأقصى ${UL.maxImages} صورة لكل خدمة.` : `Maximum ${UL.maxImages} images per service.`;
+      return setErrors((e) => ({ ...e, image: message }));
+    }
     setErrors((e) => ({ ...e, image: undefined }));
-    setImage(f);
+    setImages((current) => store ? [picked[0]] : [...current, ...picked]);
   };
 
   const save = async (e: React.FormEvent) => {
@@ -75,8 +89,16 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
     const fd = new FormData();
     fd.set('kind', hideKind ? (defaultKind ?? 'membership') : draft.kind); fd.set('nameAr', draft.nameAr.trim()); fd.set('sortOrder', String(order)); fd.set('isActive', String(draft.isActive));
     for (const k of TEXT) fd.set(k, draft[k].trim());
-    if (editing) fd.set('removeImage', String(draft.removeImage));
-    if (image) fd.set('image', image);
+    if (editing && store) fd.set('removeImage', String(draft.removeImage || (savedImages.length > 0 && draft.imageUrls.length === 0)));
+    if (store) {
+      if (images[0]) fd.set('image', images[0]);
+    } else {
+      images.forEach((image) => fd.append('images', image));
+      if (editing) {
+        const indexes = draft.imageUrls.map((url) => savedImages.indexOf(url)).filter((index) => index >= 0);
+        fd.set('keepImageIndexes', indexes.join(','));
+      }
+    }
     if (formFile) fd.set('form', formFile);
     if (editing) fd.set('removeForm', String(draft.removeForm));
     setBusy(true);
@@ -142,12 +164,19 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
               <Field label={t('svc.order')} error={errors.sortOrder}><input inputMode="numeric" dir="ltr" aria-invalid={!!errors.sortOrder} className={`${inputCls} ${errors.sortOrder ? 'border-red-500' : ''}`} value={draft.sortOrder} onChange={(e) => up({ sortOrder: e.target.value })} /></Field>
             </div>
             <Field label={t('svc.image')} error={errors.image}>
-              <input type="file" accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ''; }} />
+              <input type="file" multiple={!store} accept="image/jpeg,image/png,image/webp" className={inputCls} onChange={(e) => { pickImages(e.target.files); e.target.value = ''; }} />
             </Field>
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              {image && <span className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{image.name}</span>}
-              {!image && draft.imageUrl && !draft.removeImage && <img src={fileUrl(draft.imageUrl)} alt="" className="h-16 w-24 rounded object-contain bg-gray-100" />}
-              {!image && draft.imageUrl && <label className="flex items-center gap-2"><input type="checkbox" checked={draft.removeImage} onChange={(e) => up({ removeImage: e.target.checked })} />{t('svc.removeImage')}</label>}
+              {images.map((image, index) => <span key={`${image.name}-${index}`} className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">{image.name}</span>)}
+              {savedImages.map((url, index) => (
+                <label key={`${url}-${index}`} className="flex items-center gap-2 rounded-lg border border-line p-2">
+                  <img src={fileUrl(url)} alt="" className="h-16 w-24 rounded object-contain bg-gray-100" />
+                  <input type="checkbox" checked={draft.imageUrls.includes(url)} onChange={(e) => {
+                    const next = e.target.checked ? [...draft.imageUrls, url] : draft.imageUrls.filter((x) => x !== url);
+                    up({ imageUrls: next, imageUrl: next[0] ?? null, removeImage: next.length === 0 });
+                  }} />
+                </label>
+              ))}
             </div>
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
           </form>

@@ -63,7 +63,7 @@ export const MEDICAL_SERVICES_EN = uniq(MEDICAL_ENTRIES.map((e) => e.specialtyEn
 export const MEDICAL_ABOUT_AR = 'مركز طبي متكامل يقدّم خدمات الرعاية الصحية عبر نخبة من الأطباء والعيادات التخصصية والمخبر والأشعة.';
 export const MEDICAL_ABOUT_EN = 'An integrated medical center offering healthcare through a team of doctors, specialist clinics, a laboratory and radiology.';
 
-/** [key, type, value] rows of the `medical` settings category. `doctors` holds MEDICAL_ENTRIES as JSON; the logo is uploaded from Settings. */
+/** [key, type, value] rows of the `medical` settings category. `doctors` holds MEDICAL_ENTRIES as JSON; the images are uploaded from Settings. */
 export const MEDICAL_SETTINGS: [string, 'text' | 'number' | 'boolean' | 'url' | 'file' | 'json', string | null][] = [
   ['name_ar', 'text', 'المركز الطبي'],
   ['name_en', 'text', 'Medical Center'],
@@ -72,6 +72,7 @@ export const MEDICAL_SETTINGS: [string, 'text' | 'number' | 'boolean' | 'url' | 
   ['services_en', 'text', MEDICAL_SERVICES_EN],
   ['about_en', 'text', MEDICAL_ABOUT_EN],
   ['logo', 'file', null],
+  ['slider_image', 'file', null],
   ['hours_winter_ar', 'text', 'من الساعة 8 صباحاً إلى 6 مساءً'],
   ['hours_winter_en', 'text', 'From 8 AM to 6 PM'],
   ['hours_summer_ar', 'text', 'من الساعة 8 صباحاً إلى 7 مساءً'],

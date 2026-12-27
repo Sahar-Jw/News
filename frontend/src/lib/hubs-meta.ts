@@ -38,7 +38,7 @@ const homeTab = (id: HomeTabId, ar: string, en: string): HubTabMeta => ({ key: i
 
 export const HUBS: HubMeta[] = [
   { key: 'home', ar: 'الصفحة الرئيسية', en: 'Home page', hintAr: 'الشريط الرئيسي، بطاقة الرئيس، السلايدرات، الاختصارات وبانر المعرض وترتيب الأقسام', hintEn: 'Hero slider, chairman card, sliders, quick links, Expo banner and section order', icon: '⌂', color: '#0f6b4a', nav: ['/'],
-    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الغرفة', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), { ...homeTab('merchant', 'سلايدر مركز خدمة التجار', 'Merchant center slider'), settingsGroups: ['services'] }, homeTab('banner', 'بانر المعرض', 'Expo banner'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
+    tabs: [homeTab('hero', 'الشريط الرئيسي', 'Hero slider'), homeTab('about', 'عن الغرفة', 'About'), homeTab('chairman', 'كلمة رئيس الغرفة', 'Chairman’s word'), homeTab('shortcuts', 'الاختصارات السريعة', 'Quick links'), { ...homeTab('merchant', 'سلايدر مركز خدمة التجار', 'Merchant center slider'), settingsGroups: ['services'] }, { ...homeTab('medical', 'سلايدر المركز الطبي', 'Medical center slider'), settingsGroups: ['medical'] }, homeTab('banner', 'بانر المعرض', 'Expo banner'), homeTab('sections', 'الأقسام وترتيبها', 'Sections & order')] },
   {
     key: 'identity', ar: 'الهوية والتواصل', en: 'Identity & contact', hintAr: 'الشعار والألوان وبيانات التواصل والتذييل والقائمة الرئيسية والبريد وحدود الرفع', hintEn: 'Logo, colours, contact details, footer, main menu, e-mail and upload limits', icon: '✦', color: '#b8892b',
     tabs: [

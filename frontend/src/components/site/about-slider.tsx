@@ -32,7 +32,7 @@ export function useAboutSlides(): AboutData | null {
 /**
  * Slider card: every slide is a split layout. The optional picture sits in its own frame on the start side, always shown whole (never cropped, never
  * a background) over a soft tint with a gold offset frame behind it; the text sits on the other side under a big faint slide number. A slide without
- * a picture uses the full width. The slides share one grid cell (the card is as tall as the tallest slide, nothing is clipped); below, a segmented
+ * a picture uses the full width. Only the current slide is rendered, so the card height follows its content; below, a segmented
  * progress bar (it fills while the slide is on screen), the counter and the arrows. It turns by itself (unless switched off in Settings) and pauses
  * while the mouse is over it.
  */
@@ -54,15 +54,15 @@ export function AboutSlider({ slides, autoplay, seconds }: AboutData) {
   return (
     <div
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      className="relative flex h-full min-h-[260px] flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line"
+      className="relative flex min-h-[260px] flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line"
       aria-roledescription="carousel"
     >
       <div className="absolute inset-y-0 start-0 w-1.5 bg-gradient-to-b from-accent via-primary to-secondary" aria-hidden="true" />
       <div className="pointer-events-none absolute -top-24 end-[-4rem] h-64 w-64 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -bottom-24 start-[-3rem] h-56 w-56 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-      <div className="relative grid flex-1 px-6 py-6 md:px-10 md:py-8">
-        {slides.map((sl, k) => (
-          <div key={k} aria-hidden={k !== cur} className={`col-start-1 row-start-1 flex flex-col items-center gap-6 transition-opacity duration-500 md:flex-row md:gap-9 ${k === cur ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      <div className="relative px-6 py-6 md:px-10 md:py-8">
+        {slides.map((sl, k) => k === cur && (
+          <div key={k} className="flex flex-col items-center gap-6 md:flex-row md:gap-9">
             {sl.image && (
               <div className="relative w-full max-w-sm shrink-0 md:w-[38%] md:max-w-none" style={k === cur ? { animation: 'about-in .6s ease both' } : undefined}>
                 <span className="absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-2xl border-2 border-accent/60 rtl:-translate-x-2.5" aria-hidden="true" />

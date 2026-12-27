@@ -27,6 +27,7 @@ export function MedicalSlider() {
   const name = loc('medical', 'name') || String(s('medical', 'name_ar') ?? '');
   const about = loc('medical', 'about');
   const logo = img('medical', 'logo');
+  const sliderImage = img('medical', 'slider_image');
   const winter = loc('medical', 'hours_winter');
   const summer = loc('medical', 'hours_summer');
   const phones = lines(s('medical', 'phones'));
@@ -38,7 +39,7 @@ export function MedicalSlider() {
   const raw = s('medical', 'doctors');
   const entries: MedicalEntry[] = useMemo(() => (Array.isArray(raw) ? raw.filter((d: MedicalEntry) => d && d.active !== false) : []), [raw]);
 
-  const hasInfo = !!(name || logo || winter || summer || phones.length || fb);
+  const hasInfo = !!(name || logo || sliderImage || winter || summer || phones.length || fb);
   const pages = useMemo(() => {
     if (!showDoctors) return [] as MedicalEntry[][];
     const out: MedicalEntry[][] = [];
@@ -69,7 +70,12 @@ export function MedicalSlider() {
   if (hasInfo) slides.push(
     <div className="grid items-center gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
       <div className="flex flex-col items-center gap-3 text-center">
-        {logo && <img src={logo} alt={name} className="max-h-36 w-auto max-w-full object-contain" />}
+        {sliderImage
+          ? <div className="w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-white to-accent/10 p-2 ring-1 ring-line shadow-card">
+              <img src={sliderImage} alt={name} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-xl bg-white object-contain" />
+            </div>
+          : logo && <img src={logo} alt={name} className="max-h-36 w-auto max-w-full object-contain" />}
+        {sliderImage && logo && <img src={logo} alt="" className="h-12 w-12 rounded-xl bg-white object-contain p-1 ring-1 ring-line" />}
         {name && <h3 className="text-xl font-extrabold text-secondary md:text-2xl">{name}</h3>}
         {about && <p className="text-sm leading-7 text-[color:var(--muted)]">{about}</p>}
       </div>
@@ -132,11 +138,7 @@ export function MedicalSlider() {
     <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)} aria-roledescription="carousel" aria-label={name || t('sec.medical')}>
       <div className="relative overflow-hidden rounded-3xl bg-white/70 p-4 shadow-card ring-1 ring-line md:px-14 md:py-6">
         {/* every slide sits in the same grid cell, so the box keeps the height of the tallest one and nothing jumps */}
-        <div className="grid">
-          {slides.map((sl, k) => (
-            <div key={k} aria-hidden={k !== cur} {...(k !== cur ? { inert: true } : {})} className={`col-start-1 row-start-1 transition-opacity duration-500 ${k === cur ? 'opacity-100' : 'invisible opacity-0'}`}>{sl}</div>
-          ))}
-        </div>
+        {slides[cur]}
         {count > 1 && <>{arrow('prev')}{arrow('next')}</>}
       </div>
       {count > 1 && (

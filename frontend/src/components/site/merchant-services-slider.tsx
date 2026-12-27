@@ -98,6 +98,36 @@ function SlideLink({ to, className, children }: { to: string; className: string;
     : <Link href={href(to.startsWith('/') ? to : `/${to}`)} className={className}>{children}</Link>;
 }
 
+function ServicePictureSlider({ images, title, previous, next }: { images: string[]; title: string; previous: string; next: string }) {
+  const [index, setIndex] = useState(0);
+  if (!images.length) return null;
+  const current = Math.min(index, images.length - 1);
+  const move = (delta: number) => setIndex((value) => (value + delta + images.length) % images.length);
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white/10 p-2 ring-1 ring-white/15">
+      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-white via-white/90 to-accent/20">
+        <img src={fileUrl(images[current], 800)} alt={title} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain p-2" />
+        {images.length > 1 && <>
+          <button type="button" onClick={() => move(-1)} aria-label={previous} className="absolute start-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/80 text-white shadow transition hover:bg-secondary">
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button type="button" onClick={() => move(1)} aria-label={next} className="absolute end-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/80 text-white shadow transition hover:bg-secondary">
+            <span aria-hidden="true">›</span>
+          </button>
+        </>}
+      </div>
+      {images.length > 1 && (
+        <div className="mt-2 flex items-center justify-between gap-2 px-1">
+          <span className="text-xs font-semibold tabular-nums text-white/70" dir="ltr">{current + 1}/{images.length}</span>
+          <div className="flex flex-wrap justify-end gap-1.5" role="tablist" aria-label={title}>
+            {images.map((_, n) => <button key={n} type="button" role="tab" aria-selected={n === current} aria-label={`${n + 1} / ${images.length}`} onClick={() => setIndex(n)} className={`h-2.5 w-2.5 rounded-full transition ${n === current ? 'bg-accent' : 'bg-white/40 hover:bg-white/75'}`} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Home slider of the Merchant Service Center: a full-width dark panel with a progress bar at the bottom. All slides share one grid cell,
  * so the panel is as tall as its longest slide: nothing is cut or scrolls, and the page does not jump when the slide changes. Settings: Settings -> Home page -> Merchant center slider; show / hide in Sections & order.
@@ -144,7 +174,7 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
   );
 
   items.forEach((x) => slides.push(
-    <div className={`grid flex-1 gap-x-8 ${x.feeTiers.length > 0 || x.fee ? 'lg:grid-cols-2' : ''}`}>
+    <div className={`grid flex-1 gap-x-8 ${x.feeTiers.length > 0 || x.fee || x.imageUrl || x.imageUrls?.length ? 'lg:grid-cols-2' : ''}`}>
       <div className="flex flex-col">
       <span className="flex items-center gap-2 text-xs font-bold text-accent"><ProIcon name={KIND_ICON[x.kind] ?? 'pin2'} size={18} />{t(`svc.kind.${x.kind}`)}</span>
       <h3 className="mt-2 text-xl font-extrabold leading-snug md:text-2xl">{x.name}</h3>
@@ -159,11 +189,16 @@ export function MerchantServicesSlider({ services: items, intro, custom, autopla
         <Link href={href('/one-stop')} className={btnGhost}>{t('ms.allServices')}</Link>
       </div>
       </div>
-      {(x.feeTiers.length > 0 || x.fee) && (
+      {(x.feeTiers.length > 0 || x.fee || x.imageUrl || x.imageUrls?.length) && (
         <div className="mt-3 lg:mt-0 lg:self-center">
-          {x.feeTiers.length > 0
-            ? <><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></>
-            : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>}
+          {(x.imageUrls?.length || x.imageUrl) && <ServicePictureSlider images={x.imageUrls?.length ? x.imageUrls : x.imageUrl ? [x.imageUrl] : []} title={x.name} previous={t('med.prev')} next={t('med.next')} />}
+          {(x.feeTiers.length > 0 || x.fee) && (
+            <div className="mt-3">
+              {x.feeTiers.length > 0
+                ? <><div className="mb-1.5 text-xs font-bold text-white/70">{t('svc.tiers')}</div><TierLedger tiers={x.feeTiers} /></>
+                : <div className="rounded-xl bg-white px-3.5 py-3"><PriceTag s={x} /></div>}
+            </div>
+          )}
         </div>
       )}
     </div>,

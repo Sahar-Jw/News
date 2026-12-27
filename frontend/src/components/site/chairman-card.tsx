@@ -56,7 +56,7 @@ export function ChairmanCard({ data, layout = 'auto', to = '/chairman-word' }: {
     <Link
       prefetch={false}
       href={href(to)}
-      className={`group flex h-full flex-row overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lift ${column ? 'lg:flex-col' : 'min-h-[200px]'}`}
+      className={`group flex flex-row overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lift ${column ? 'lg:flex-col' : 'min-h-[200px]'}`}
     >
       <div className={`w-2/5 shrink-0 self-start sm:w-1/3 ${column ? 'lg:w-full' : ''}`}>{img}</div>
       <div className={`flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-4 ${column ? (data.description ? 'lg:justify-start' : 'lg:justify-center') : ''}`}>

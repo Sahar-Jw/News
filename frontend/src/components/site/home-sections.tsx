@@ -349,9 +349,9 @@ export function AboutRow({ code, title }: { code: string; title: string }) {
   if (!about && !chairman) return null;
   const both = !!about && !!chairman;
   const cards = (
-    <Reveal className={`grid items-stretch gap-5 ${both ? 'lg:grid-cols-4' : ''}`}>
-      {about && <div className={`h-full ${both ? 'lg:col-span-3' : ''}`}><AboutSlider {...about} /></div>}
-      {chairman && <div className={`h-full ${both ? 'lg:col-span-1' : 'mx-auto w-full max-w-3xl'}`}><ChairmanCard data={chairman} layout={both ? 'auto' : 'row'} /></div>}
+    <Reveal className={`grid items-start gap-5 ${both ? 'lg:grid-cols-4' : ''}`}>
+      {about && <div className={both ? 'lg:col-span-3' : ''}><AboutSlider {...about} /></div>}
+      {chairman && <div className={both ? 'lg:col-span-1' : 'mx-auto w-full max-w-3xl'}><ChairmanCard data={chairman} layout={both ? 'auto' : 'row'} /></div>}
     </Reveal>
   );
   // without a written slide there is no "About" to title: the chairman's card stands alone, without the section heading

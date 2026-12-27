@@ -9,9 +9,13 @@ import { BulkDeleteDto } from '../news/news.dto';
 import { CreateServiceDto, PublicServicesQueryDto, ServicesAdminQueryDto, UpdateServiceDto } from './services.dto';
 import { ServicesService } from './services.service';
 
-/** a picture in the multipart field "image" and a downloadable form in "form" */
-const upload = () => FileFieldsInterceptor([{ name: 'image', maxCount: 1 }, { name: 'form', maxCount: 1 }], { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.maxBytes, files: 2, fieldSize: 2 * 1024 * 1024 })) });
-export type ServiceFiles = { image?: Express.Multer.File[]; form?: Express.Multer.File[] };
+/** pictures in "images" (legacy single "image" also accepted) and a downloadable form in "form" */
+const upload = () => FileFieldsInterceptor([
+  { name: 'images', maxCount: uploadLimits.imagesPerRecord },
+  { name: 'image', maxCount: 1 },
+  { name: 'form', maxCount: 1 },
+], { storage: memoryStorage(), defParamCharset: 'utf8', limits: perRequest(() => ({ fileSize: uploadLimits.maxBytes, files: uploadLimits.imagesPerRecord + 2, fieldSize: 2 * 1024 * 1024 })) });
+export type ServiceFiles = { images?: Express.Multer.File[]; image?: Express.Multer.File[]; form?: Express.Multer.File[] };
 
 @Controller('admin/services')
 export class ServicesAdminController {
