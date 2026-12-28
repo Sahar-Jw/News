@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useRecordId } from '@/lib/use-record-id';
 import Link from 'next/link';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -114,6 +115,7 @@ function View() {
                 </div>
               )}
               {d.description && <p className="whitespace-pre-line text-[15px] leading-8 text-gray-800">{d.description}</p>}
+              <ExtraValues form="occasion" id={d.id} />
             </div>
           )}
           {section === 'news' && <NewsList items={groups.news} />}

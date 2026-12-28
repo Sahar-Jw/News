@@ -50,7 +50,7 @@ export function DocumentsAdmin({ kind }: { kind?: 'library' | 'press' } = {}) {
     <RequirePerm any={['documents.read']}>
       <h1 className="mb-4 text-2xl font-bold">{t(kind === 'press' ? 'doc.kind.press' : kind ? 'adm.library' : 'adm.documents')}</h1>
       <DataTable<Row>
-        endpoint="/admin/documents"
+        endpoint="/admin/documents" extras={['document', 'decision']}
         filters={[visibleFilter(t)]}
         dateFilter
         baseParams={kind ? { kind } : undefined}

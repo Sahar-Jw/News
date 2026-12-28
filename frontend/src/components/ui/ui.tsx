@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { cancelUploads, uploadMark } from '@/lib/upload-progress';
@@ -43,7 +43,13 @@ export function Button({ variant = 'primary', size = 'md', className, onClick, d
 export const inputCls = 'w-full resize-none rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-gray-400 hover:border-primary/40 focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:bg-gray-100';
 
 /** `plain`: a <div> instead of a <label>. Needed around a rich-text editor: a label forwards every click inside it to its first button (Undo). */
+/** built-in inputs hidden or renamed in Settings -> Forms, by their original label */
+export const FieldRules = createContext<Record<string, { hidden?: boolean; label?: string }>>({});
+
 export function Field({ label, children, hint, error, plain }: { label?: string; children: React.ReactNode; hint?: string; error?: string; plain?: boolean }) {
+  const rule = useContext(FieldRules)[label ?? ''];
+  if (rule?.hidden) return null;
+  if (rule?.label) label = rule.label;
   const Wrap = plain ? 'div' : 'label';
   return (
     <Wrap className="block space-y-1.5">

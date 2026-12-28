@@ -1,4 +1,5 @@
 'use client';
+import { BuiltinFieldsDialog } from './builtin-fields-dialog';
 import { FORM_GROUPS, formGroupKey } from '@/lib/form-groups';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, download, downloadStream } from '@/lib/api';
@@ -301,6 +302,7 @@ export function FormsBuilderAdmin() {
   const load = useCallback(() => { api<FormDef[]>('/admin/forms').then(setRows).catch((e) => toast(e.message, 'err')); }, [toast]);
   useEffect(load, [load]);
   const [page, setPage] = useState('');
+  const [builtin, setBuiltin] = useState<FormDef | null>(null);
   const [q, setQ] = useState('');
 
   const open = async (r: FormDef) => { try { setEdit(await api<FormDef>(`/admin/forms/${r.id}`)); } catch (e: any) { toast(e.message, 'err'); } };
@@ -337,7 +339,8 @@ export function FormsBuilderAdmin() {
                   {g.forms.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                       <span className="min-w-0 flex-1 text-sm font-bold">{title(r)}</span>
-                      <span className="text-xs text-gray-500">{r.fields.filter((f) => !LAYOUT_TYPES.includes(f.type)).length} {L('حقول', 'inputs')}</span>
+                      <span className="text-xs text-gray-500">{r.fields.filter((f) => !LAYOUT_TYPES.includes(f.type)).length} {r.slug.startsWith('admin-') ? L('حقول مضافة', 'added inputs') : L('حقول', 'inputs')}</span>
+                      {r.slug.startsWith('admin-') && can('forms.update') && <Button size="sm" variant="outline" onClick={() => setBuiltin(r)}>{L('الحقول الأساسية', 'Built-in inputs')}</Button>}
                       <Button size="sm" variant="outline" onClick={() => open(r)}>{can('forms.update') ? L('تعديل', 'Edit') : L('عرض', 'View')}</Button>
                     </li>
                   ))}
@@ -347,6 +350,7 @@ export function FormsBuilderAdmin() {
           </>
         );
       })()}
+      {builtin && <BuiltinFieldsDialog form={builtin.slug.slice(6)} title={(lang === 'en' && builtin.titleEn) || builtin.titleAr} onClose={() => setBuiltin(null)} />}
       {edit && <FormDialog initial={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
     </div>
   );

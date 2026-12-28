@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useRecordId } from '@/lib/use-record-id';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import Link from 'next/link';
@@ -41,6 +42,7 @@ function View() {
         </div>
         <h1 className="mt-4 text-2xl font-extrabold leading-snug text-secondary md:text-3xl">{d.title}</h1>
         {d.summary && <p className="mt-3 leading-8 text-gray-700">{d.summary}</p>}
+        <ExtraValues form={['decision', 'circular', 'law'].includes(d.kind) ? 'decision' : 'document'} id={d.id} />
         {d.fileUrl && <a href={downloadUrl(d.fileUrl, d.title)} download className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110">{t('doc.download')}</a>}
         {/* same gallery as the news page: slider + thumbnails; clicking opens the full picture (zoom, next / previous) */}
         {(d.imageUrls?.length ?? 0) > 0 && <ImageSlider images={d.imageUrls!} title={d.title} />}

@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { useState } from 'react';
 import { UL } from '@/lib/upload-limits';
@@ -68,7 +69,7 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
   return (
     <Modal open onClose={onClose} title={d.id ? t('doc.edit') : t('doc.add')} wide>
         {(
-          <form onSubmit={save} className="space-y-3">
+          <WindowRules form={['decision', 'circular', 'law'].includes(d.kind) ? 'decision' : 'document'}><form onSubmit={save} className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               {!lockKind && <Field label={t('doc.kind')}>
                 <select className={inputCls} value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value, subtype: '' })}>{KINDS.map((k) => <option key={k} value={k}>{t(`doc.kind.${k}`)}</option>)}</select>
@@ -104,7 +105,7 @@ export function DocumentDialog({ draft, lockKind, onClose, onSaved }: { draft: D
             </Field>
             <ExtraFields form={['decision', 'circular', 'law', 'regulation'].includes(String(d.kind).toLowerCase()) ? 'decision' : 'document'} id={d.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => onClose()}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
     </Modal>
   );

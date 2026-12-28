@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -175,6 +176,7 @@ export default function IncubatorPage() {
                   {p.founder && <p className="mt-2 text-xs text-gray-500"><InlineIcon name="user" />{p.founder}</p>}
                   {p.summary && <p className="mt-2 whitespace-pre-line text-sm leading-7 text-gray-600">{p.summary}</p>}
                   {isStory && p.story && <blockquote className="mt-3 whitespace-pre-line rounded-xl border-s-4 border-accent bg-accent/10 p-3 text-sm leading-7 text-gray-700"><b className="block text-secondary">{t('inc.story')}</b>{p.story}</blockquote>}
+                  <ExtraValues form="incubator-project" id={p.id} />
                   {p.website && <a href={p.website} target="_blank" rel="noopener noreferrer" className="mt-auto pt-3 text-sm font-bold text-primary hover:underline">{t('ex.visit')} ↗</a>}
                 </div>
               </article>

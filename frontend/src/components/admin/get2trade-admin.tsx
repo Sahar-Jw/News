@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
@@ -158,7 +159,7 @@ function Spaces() {
   return (
     <>
       <DataTable<SpaceRow>
-        endpoint="/admin/get2trade/spaces"
+        endpoint="/admin/get2trade/spaces" extras={['g2t-space']}
         filters={[visibleFilter(t)]} columns={cols} refreshKey={key} exportable={false}
         bulkDelete={{ path: '/admin/get2trade/spaces/bulk-delete', can: can('get2trade.delete') }}
         toolbar={can('get2trade.create') && <Button onClick={() => open()}>＋ {t('gt.a.addSpace')}</Button>}
@@ -171,7 +172,7 @@ function Spaces() {
       />
       <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? t('gt.a.editSpace') : t('gt.a.addSpace')} wide>
         {draft && (
-          <form onSubmit={save} noValidate className="space-y-3">
+          <WindowRules form="g2t-space"><form onSubmit={save} noValidate className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t('gt.a.type')}><select className={inputCls} value={draft.kind} onChange={(e) => up({ kind: e.target.value })}>{SPACE_KINDS.map((k) => <option key={k} value={k}>{t(`gt.kind.${k}`)}</option>)}</select></Field>
               <div className="flex flex-wrap items-end gap-5 pb-2 text-sm">
@@ -196,7 +197,7 @@ function Spaces() {
             </div>
             <ExtraFields form="g2t-space" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
       </Modal>
       <Modal open={!!del} onClose={() => setDel(null)} title={t('app.confirm')}>
@@ -256,7 +257,7 @@ function Packages() {
   return (
     <>
       <DataTable<PackRow>
-        endpoint="/admin/get2trade/packages"
+        endpoint="/admin/get2trade/packages" extras={['g2t-package']}
         filters={[visibleFilter(t)]} columns={cols} refreshKey={key} exportable={false}
         bulkDelete={{ path: '/admin/get2trade/packages/bulk-delete', can: can('get2trade.delete') }}
         toolbar={can('get2trade.create') && <Button onClick={() => open()}>＋ {t('gt.a.addPackage')}</Button>}
@@ -269,7 +270,7 @@ function Packages() {
       />
       <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? t('gt.a.editPackage') : t('gt.a.addPackage')} wide>
         {draft && (
-          <form onSubmit={save} noValidate className="space-y-3">
+          <WindowRules form="g2t-package"><form onSubmit={save} noValidate className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t('gt.a.nameAr')} error={errors.nameAr}><input maxLength={150} dir="rtl" aria-invalid={!!errors.nameAr} className={cls(errors.nameAr)} value={draft.nameAr} onChange={(e) => up({ nameAr: e.target.value })} /></Field>
               <Field label={t('gt.a.nameEn')} hint={t('faq.hint')}><input maxLength={150} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => up({ nameEn: e.target.value })} /></Field>
@@ -282,7 +283,7 @@ function Packages() {
             </div>
             <ExtraFields form="g2t-package" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
       </Modal>
       <Modal open={!!del} onClose={() => setDel(null)} title={t('app.confirm')}>

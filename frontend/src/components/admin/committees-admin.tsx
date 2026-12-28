@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { tr } from '@/lib/lang';
 import Link from 'next/link';
@@ -174,7 +175,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
         {!hasId && <p className="text-xs text-gray-500">{t('cm.saveFirst')}</p>}
 
         {tab === 'details' && (
-          <form onSubmit={saveDetails} className="space-y-3">
+          <WindowRules form="committee"><form onSubmit={saveDetails} className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               {draft.kind !== 'women' && (
                 <Field label={t('cm.group')}>
@@ -212,14 +213,14 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
             <Field plain label={t('cm.dutiesEn')} hint={t('faq.hint')}><PlainEditor key={`de-${draft.id ?? 'new'}`} value={draft.dutiesEn} onChange={(h) => setDraft((d) => (d ? { ...d, dutiesEn: h } : d))} dir="ltr" /></Field>
             <ExtraFields form="committee" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
 
         {tab === 'members' && hasId && (
           <div className="space-y-3">
             {!mDraft && canUpdate && <Button size="sm" onClick={() => { setMDraft({ ...EMPTY_MEMBER }); setMPhoto(null); setMDrop(false); }}>＋ {t('cm.addMember')}</Button>}
             {mDraft && (
-              <form onSubmit={saveMember} className="space-y-3 rounded-xl border border-line p-3">
+              <WindowRules form="committee-member"><form onSubmit={saveMember} className="space-y-3 rounded-xl border border-line p-3">
                 <div className="grid gap-3 md:grid-cols-2">
                   <Field label={t('board.position')}><select className={inputCls} value={mDraft.role} onChange={(e) => setMDraft({ ...mDraft, role: e.target.value })}>{roles[roleScope].map((o) => <option key={o.key} value={o.key} disabled={o.key === 'chair' && !!full?.members.some((m) => m.role === 'chair' && m.id !== mDraft.id)}>{roleOf(roleScope, o.key)}{o.key === 'chair' && full?.members.some((m) => m.role === 'chair' && m.id !== mDraft.id) ? ` — ${t('cm.chairTaken')}` : ''}</option>)}</select></Field>
                   <Field label={t('faq.order')}><input type="number" min={0} className={inputCls} value={mDraft.sortOrder} onChange={(e) => setMDraft({ ...mDraft, sortOrder: e.target.value })} /></Field>
@@ -235,7 +236,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
                 </div>
                 <ExtraFields form="committee-member" id={mDraft.id} />
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setMDraft(null)}>{t('app.cancel')}</Button><Button>{t('app.save')}</Button></div>
-              </form>
+              </form></WindowRules>
             )}
             <ul className="divide-y divide-line rounded-xl border border-line">
               {(full?.members ?? []).length === 0 && <li className="p-3 text-sm text-gray-500">{t('cm.noMembers')}</li>}
@@ -254,7 +255,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
           <div className="space-y-3">
             {!aDraft && canUpdate && <Button size="sm" onClick={() => setADraft({ ...EMPTY_ACT })}>＋ {t('cm.addActivity')}</Button>}
             {aDraft && (
-              <form onSubmit={saveActivity} className="space-y-3 rounded-xl border border-line p-3">
+              <WindowRules form="committee-activity"><form onSubmit={saveActivity} className="space-y-3 rounded-xl border border-line p-3">
                 <div className="grid gap-3 md:grid-cols-2">
                   <Field label={t('cm.actKind')}><select className={inputCls} value={aDraft.kind} onChange={(e) => setADraft({ ...aDraft, kind: e.target.value })}>{ACTS.map((k) => <option key={k} value={k}>{t(`cm.act.${k}`)}</option>)}</select></Field>
                   <Field label={t('cm.date')}><input type="date" className={inputCls} value={aDraft.eventDate ?? ''} onChange={(e) => setADraft({ ...aDraft, eventDate: e.target.value })} /></Field>
@@ -265,7 +266,7 @@ export function CommitteeDialog({ row, id, kind = 'sector', group = 'sectoral', 
                 <Field plain label={t('cm.bodyEn')} hint={t('faq.hint')}><PlainEditor key={`ae-${aDraft.id ?? 'new'}`} value={aDraft.bodyEn} onChange={(h) => setADraft((d) => (d ? { ...d, bodyEn: h } : d))} dir="ltr" /></Field>
                 <ExtraFields form="committee-activity" id={aDraft.id} />
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setADraft(null)}>{t('app.cancel')}</Button><Button>{t('app.save')}</Button></div>
-              </form>
+              </form></WindowRules>
             )}
             <ul className="divide-y divide-line rounded-xl border border-line">
               {(full?.activities ?? []).length === 0 && <li className="p-3 text-sm text-gray-500">{t('cm.noActivities')}</li>}
@@ -396,7 +397,7 @@ export function CommitteesAdmin({ kind = 'sector' }: { kind?: 'sector' | 'women'
       <h1 className="mb-4 text-2xl font-bold">{t('adm.committees')}</h1>
       {kind === 'women' ? womenCard() : (
       <DataTable<Row>
-        endpoint="/admin/committees"
+        endpoint="/admin/committees" extras={['committee']}
         baseParams={{ kind }}
         columns={cols}
         filters={[visibleFilter(t)]}

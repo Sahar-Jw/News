@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
@@ -86,6 +87,7 @@ export function PackagesTab() {
                 <h3 className="text-lg font-extrabold text-secondary">{p.name}</h3>
                 <p className={`mt-1 text-sm font-bold ${p.price ? 'text-primary' : 'text-gray-400'}`}>{p.price || t('gt.priceSoon')}</p>
                 {p.features.length > 0 && <ul className="mt-3 flex-1 list-disc space-y-1 ps-5 text-sm leading-7 text-gray-700">{p.features.map((f, i) => <li key={i}>{f}</li>)}</ul>}
+                <ExtraValues form="g2t-package" id={p.id} />
                 <Button type="button" variant="outline" className="mt-4" onClick={() => openForm(page.isOpen ? 'booking' : 'inquiry', { packageId: p.id })}>{t(page.isOpen ? 'gt.book' : 'gt.inquire')}</Button>
               </article>
             ))}
@@ -120,6 +122,7 @@ export function SpacesTab() {
                   {s.description && <p className="mt-1 whitespace-pre-line text-sm leading-7 text-gray-600">{s.description}</p>}
                   <p className="mt-2 text-xs text-gray-500">{[s.capacity ? `${t('gt.capacity')}: ${s.capacity} ${t('gt.people')}` : '', s.areaSqm ? `${t('gt.area')}: ${s.areaSqm} ${t('gt.sqm')}` : ''].filter(Boolean).join(' · ')}</p>
                   <p className={`mt-1 text-sm font-bold ${s.price ? 'text-primary' : 'text-gray-400'}`}>{s.price || t('gt.priceSoon')}</p>
+                  <ExtraValues form="g2t-space" id={s.id} />
                   <div className="mt-auto pt-4">
                     {s.isAvailable && page.isOpen ? <Button type="button" onClick={() => openForm('booking', { spaceId: s.id })}>{t('gt.book')}</Button> : <Button type="button" variant="outline" onClick={() => openForm('inquiry', { spaceId: s.id })}>{t('gt.inquire')}</Button>}
                   </div>

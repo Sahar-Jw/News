@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { useSite } from './site-context';
 import { ProIcon } from './pro-icon';
+import { fileUrl } from '@/lib/api';
+import { FramedPhoto } from './framed-photo';
 
 const lines = (v: unknown) => String(v ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -26,33 +28,34 @@ export function useMedicalInfo() {
   return { name, about, logo, services, hasInfo: !!(name || logo || about || services.length) };
 }
 
-/** The card of the home page: logo, name, description and services of the center; the whole card opens the medical center page. */
+/** The card of the home page: picture, logo, name, description, services and the link to the center's page. */
 export function MedicalHomeCard() {
   const { t, href } = useI18n();
+  const { img } = useSite();
   const { name, about, logo, services } = useMedicalInfo();
+  const picture = img('medical', 'slider_image') ? fileUrl(img('medical', 'slider_image'), 960) : '';
   return (
-    <Link href={href('/medical')} className="group relative flex flex-col overflow-hidden rounded-2xl bg-white p-6 shadow-card ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift hover:ring-accent/70">
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-accent to-primary" aria-hidden="true" />
-      <span className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full bg-primary/[0.07] transition duration-500 group-hover:scale-125" aria-hidden="true" />
-      <div className="relative flex items-center gap-4">
-        {logo
-          ? <img src={logo} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-line md:h-20 md:w-20" />
-          : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary md:h-20 md:w-20" aria-hidden="true"><ProIcon name="cross" size={34} /></span>}
-        <h3 className="min-w-0 text-xl font-extrabold leading-snug text-secondary transition group-hover:text-primary md:text-2xl">{name || t('sec.medical')}</h3>
-      </div>
-      {about && <p className="relative mt-4 whitespace-pre-line text-sm leading-7 text-gray-600">{about}</p>}
-      {services.length > 0 && (
-        <div className="relative mt-4">
-          <div className="mb-2 text-xs font-bold text-primary">{t('med.services')}</div>
-          <ul className="flex flex-wrap gap-1.5">
-            {services.map((x) => <li key={x} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-secondary">{x}</li>)}
-          </ul>
+    <div className={`grid items-center gap-6 rounded-3xl bg-white/70 p-5 shadow-card ring-1 ring-line md:p-8 ${picture ? 'md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}`}>
+      {picture && (
+        <div className="rounded-2xl bg-white p-1.5 ring-1 ring-line">
+          <FramedPhoto src={picture} alt={name} className="aspect-[4/3] rounded-xl" />
         </div>
       )}
-      <span className="relative inline-flex items-center gap-2 pt-5 text-sm font-bold text-primary">
-        {t('med.open')}
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"><path d="M3 8h10" /><path d="m9 4 4 4-4 4" /></svg>
-      </span>
-    </Link>
+      <div className="min-w-0 space-y-4">
+        <div className="flex items-center gap-4">
+          {logo
+            ? <img src={logo} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-1 ring-1 ring-line md:h-20 md:w-20" />
+            : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary md:h-20 md:w-20" aria-hidden="true"><ProIcon name="cross" size={34} /></span>}
+          <h3 className="min-w-0 text-xl font-extrabold leading-snug text-secondary md:text-2xl">{name || t('sec.medical')}</h3>
+        </div>
+        {about && <p className="whitespace-pre-line text-sm leading-7 text-[color:var(--muted)]">{about}</p>}
+        {services.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label={t('med.services')}>
+            {services.map((x) => <li key={x} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-secondary">{x}</li>)}
+          </ul>
+        )}
+        <Link href={href('/medical')} className="inline-block rounded-full bg-secondary px-5 py-2 text-sm font-bold text-white transition hover:bg-primary">{t('med.open')}</Link>
+      </div>
+    </div>
   );
 }

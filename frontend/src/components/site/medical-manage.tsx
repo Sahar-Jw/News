@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { DAY_TIME } from '@/lib/list-fields';
 import { ListField } from '@/components/ui/list-field';
@@ -79,7 +80,7 @@ export function DoctorDialog({ doctor, onClose, onSave }: { doctor: Doctor | nul
   );
   return (
     <Modal open onClose={onClose} wide closeOnBackdrop={false} title={doctor ? (ar ? 'تعديل طبيب / قسم' : 'Edit doctor / department') : (ar ? 'إضافة طبيب / قسم' : 'Add doctor / department')}>
-      <div className="grid gap-4 md:grid-cols-2">
+      <WindowRules form="doctor"><div className="grid gap-4 md:grid-cols-2">
         {inp('nameAr', ar ? 'الاسم (عربي)' : 'Name (Arabic)', undefined, err.nameAr)}
         {inp('nameEn', ar ? 'الاسم (إنجليزي) — اتركه فارغاً لاستعمال العربي' : 'Name (English) — empty uses Arabic', 'ltr')}
         {inp('specialtyAr', ar ? 'الاختصاص (عربي)' : 'Specialty (Arabic)')}
@@ -88,7 +89,7 @@ export function DoctorDialog({ doctor, onClose, onSave }: { doctor: Doctor | nul
         {times('scheduleEn', ar ? 'الأيام والأوقات (إنجليزي)' : 'Days & times (English)', ar ? 'اتركه فارغاً لاستعمال العربي' : 'Empty uses Arabic', 'ltr')}
         {area('notesAr', ar ? 'ملاحظات (عربي)' : 'Notes (Arabic)', 2)}
         {area('notesEn', ar ? 'ملاحظات (إنجليزي)' : 'Notes (English)', 2, undefined, 'ltr')}
-      </div>
+      </div></WindowRules>
       <label className="mt-4 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4" checked={d.active} onChange={(e) => set({ active: e.target.checked })} />{ar ? 'ظاهر للزوار' : 'Visible to visitors'}</label>
       <div className="mt-4"><ExtraFields form="doctor" id={d.id} /></div>
       <div className="mt-5 flex justify-end gap-2">

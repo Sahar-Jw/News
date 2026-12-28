@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useEffect, useState } from 'react';
 import { api, onSiteChange } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
@@ -128,7 +129,8 @@ export function SponsorTiers({ sponsors }: { sponsors: ExpoSponsor[] }) {
             <div className="flex flex-wrap items-center justify-center gap-3">
               {list.map((s) => {
                 const inner = s.logoUrl ? <img loading="lazy" decoding="async" src={s.logoUrl} alt={s.name} className="h-12 max-w-[9rem] object-contain" /> : <span className="font-bold text-secondary">{s.name}</span>;
-                return s.website ? <a key={s.id} href={s.website} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white px-5 py-3 shadow-card ring-1 ring-line transition hover:ring-accent">{inner}</a> : <span key={s.id} className="rounded-xl bg-white px-5 py-3 shadow-card ring-1 ring-line">{inner}</span>;
+                const card = s.website ? <a key={s.id} href={s.website} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white px-5 py-3 shadow-card ring-1 ring-line transition hover:ring-accent">{inner}</a> : <span key={s.id} className="rounded-xl bg-white px-5 py-3 shadow-card ring-1 ring-line">{inner}</span>;
+                return <div key={s.id} className="text-center">{card}<ExtraValues form="expo-sponsor" id={s.id} /></div>;
               })}
             </div>
           </div>

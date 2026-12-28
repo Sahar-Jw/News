@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { CoverCard, CoverGrid } from './cover-grid';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import Link from 'next/link';
@@ -54,6 +55,7 @@ function MemberGrid({ members, kind }: { members: Member[]; kind: string }) {
           <div className="mt-2 text-sm font-bold text-secondary">{m.name}</div>
           <div className="text-xs text-primary">{m.role !== 'member' ? roleOf(kind === 'women' ? 'women' : 'committee', m.role) : ''}</div>
           {m.title && <div className="text-xs text-gray-600">{m.title}</div>}
+          <ExtraValues form="committee-member" id={m.id} />
         </div>
       ))}
     </div>
@@ -111,6 +113,7 @@ function ActivityList({ items, empty }: { items: Activity[]; empty: string }) {
           </div>
           <h3 className="mt-2 font-bold text-secondary">{a.title}</h3>
           {a.body && <div className="prose-news mt-2" dangerouslySetInnerHTML={{ __html: a.body }} />}
+          <ExtraValues form="committee-activity" id={a.id} />
         </li>
       ))}
     </ul>
@@ -267,6 +270,7 @@ export function CommitteeView({ path, womenPage = 'home' }: { path: string; wome
             </p>
           )}
           {c.summary && <p className="mt-3 leading-7 text-ink/90">{c.summary}</p>}
+          <ExtraValues form="committee" id={c.id} />
         </div>
         {c.logoUrl
           ? <img loading="lazy" decoding="async" src={fileUrl(c.logoUrl)} alt="" className="h-36 w-full shrink-0 rounded-2xl bg-canvas object-contain p-2 md:w-52" />

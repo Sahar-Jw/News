@@ -157,7 +157,6 @@ export class FormsService implements OnModuleInit, OnModuleDestroy {
     }
     if (dto.fields !== undefined) {
       const next = cleanFields(dto.fields);
-      if (f.slug.startsWith('admin-') && next.some((x) => x.type === 'file')) throw new BadRequestException('حقول الملفات غير مدعومة في نماذج لوحة التحكم');
       if (JSON.stringify(next) !== JSON.stringify(f.fields)) {
         f.fields = next;
         f.version += 1; // old submissions keep their own snapshot, so this never touches them

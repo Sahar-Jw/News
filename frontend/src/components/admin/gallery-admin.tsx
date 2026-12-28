@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { useEffect, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
@@ -80,7 +81,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
   return (
     <Modal open onClose={close} title={draft?.id || id ? t('gl.edit') : t('gl.add')} wide>
       {!draft ? <div className="flex justify-center py-10"><Spinner /></div> : (
-          <form onSubmit={save} className="space-y-3">
+          <WindowRules form="gallery"><form onSubmit={save} className="space-y-3">
             {draft.newsId && <p className="rounded-xl bg-primary/5 px-3 py-2 text-xs leading-6 text-primary ring-1 ring-primary/20">{t('gl.newsAlbumHint')}</p>}
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t('oc.titleAr')}><input required readOnly={!!draft.newsId} maxLength={255} dir="rtl" className={`${inputCls} ${draft.newsId ? 'bg-gray-50 text-gray-500' : ''}`} value={draft.titleAr} onChange={(e) => setDraft({ ...draft, titleAr: e.target.value })} /></Field>
@@ -118,7 +119,7 @@ export function GalleryDialog({ id, onClose, onSaved }: { id?: number; onClose: 
             {!draft.newsId && <p className="text-xs text-gray-500">{t('gl.needOneHint')}</p>}
             <ExtraFields form="gallery" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
       )}
     </Modal>
   );
@@ -171,7 +172,7 @@ export function GalleryAdmin() {
     <RequirePerm any={['gallery.read']}>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.gallery')}</h1>
       <DataTable<Row>
-        endpoint="/admin/gallery"
+        endpoint="/admin/gallery" extras={['gallery']}
         columns={cols}
         filters={filters}
         dateFilter

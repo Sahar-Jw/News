@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { Clip } from '@/components/ui/clip';
 
 import { tr } from '@/lib/lang';
+import { useExtraColumns } from './extra-columns';
 export interface Col<T> {
   /** also the export key understood by the API */
   key: string;
@@ -46,9 +47,11 @@ interface Props<T> {
   exportName?: string;
   /** called with every page of rows once it is loaded (a table that adds columns for what the rows hold) */
   onRows?: (rows: T[]) => void;
+  /** windows (Settings -> Forms) whose added inputs get their own columns */
+  extras?: string[];
 }
 
-export function DataTable<T extends { id: number }>({ endpoint, columns, baseParams, filters = [], dateFilter, rowActions, bulkDelete, exportable = true, toolbar, refreshKey = 0, exportName = 'export', onRows }: Props<T>) {
+export function DataTable<T extends { id: number }>({ extras, endpoint, columns: own, baseParams, filters = [], dateFilter, rowActions, bulkDelete, exportable = true, toolbar, refreshKey = 0, exportName = 'export', onRows }: Props<T>) {
   const { t, lang, dir } = useI18n();
   const toast = useToast();
   const [rows, setRows] = useState<T[]>([]);
@@ -70,6 +73,9 @@ export function DataTable<T extends { id: number }>({ endpoint, columns, basePar
   const menuRef = useRef<HTMLDivElement>(null);
   const [confirmDel, setConfirmDel] = useState(false);
   const timer = useRef<any>(null);
+  const added = useExtraColumns<T>(extras, rows);
+  const at = own.findIndex((c) => c.key === '_actions');
+  const columns = at < 0 ? [...own, ...added] : [...own.slice(0, at), ...added, ...own.slice(at)];
 
   useEffect(() => {
     clearTimeout(timer.current);

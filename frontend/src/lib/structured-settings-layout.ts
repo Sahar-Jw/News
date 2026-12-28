@@ -350,14 +350,12 @@ export function buildSectionLayout(tabKey: StructuredTabKey, allRows: SettingRow
     }
 
     case 'home.medical': {
-      const tab = nonOrder.filter((r) => homeTabOf(r.category, r.key) === 'medical');
+      // the home card has no hours, phones, Facebook button, doctors or slides: those are edited under the medical center's own settings
+      const tab = nonOrder.filter((r) => homeTabOf(r.category, r.key) === 'medical' && !/^(hours_|facebook_url$|phones$|doctors|show_doctors$|autoplay$|interval_seconds$)/.test(r.key));
       const groups = [
-        { id: 'medical-pictures', titleAr: 'صورة السلايدر والشعار', titleEn: 'Slider picture & logo', hintAr: 'تظهر الصورة كاملة دون قص في الشريحة الأولى. يُفضّل صورة أفقية بنسبة 4 : 3.', hintEn: 'The picture is shown whole on the first slide. A 4 : 3 landscape picture fits best.', test: /^(slider_image|logo)$/ },
+        { id: 'medical-pictures', titleAr: 'صورة البطاقة والشعار', titleEn: 'Card picture & logo', hintAr: 'تظهر الصورة كاملة دون قص. يُفضّل صورة أفقية بنسبة 4 : 3.', hintEn: 'The picture is shown whole. A 4 : 3 landscape picture fits best.', test: /^(slider_image|logo)$/ },
         { id: 'medical-heading', titleAr: 'عنوان القسم', titleEn: 'Section heading', test: /^medical_/ },
         { id: 'medical-text', titleAr: 'اسم المركز ووصفه وخدماته', titleEn: 'Name, description & services', test: /^(name|about|services)_/ },
-        { id: 'medical-hours', titleAr: 'ساعات الدوام (شتوي / صيفي)', titleEn: 'Working hours (winter / summer)', test: /^hours_/ },
-        { id: 'medical-contact', titleAr: 'أرقام التواصل وفيسبوك', titleEn: 'Phones & Facebook', test: /^(phones|facebook_url)$/ },
-        { id: 'medical-slides', titleAr: 'خيارات الشرائح', titleEn: 'Slide options', test: /./ },
       ];
       const used = new Set<number>();
       const cards: SectionCardSpec[] = [];
@@ -426,13 +424,14 @@ export function buildSectionLayout(tabKey: StructuredTabKey, allRows: SettingRow
     }
 
     case 'medical.info': {
-      const med = nonOrder.filter((r) => r.category === 'medical');
+      // the slide options have no use since the home page shows a single card
+      const med = nonOrder.filter((r) => r.category === 'medical' && !/^(autoplay|interval_seconds|doctors_per_slide|show_doctors)$/.test(r.key));
       const hours = med.filter((r) => /(hour|winter|summer|holiday|days)/.test(r.key));
       const contact = med.filter((r) => /(phone|fax|email|address|facebook|whatsapp|map)/.test(r.key));
       const usedIds = new Set([...hours, ...contact].map((r) => r.id));
       const info = med.filter((r) => !usedIds.has(r.id));
       const cards: SectionCardSpec[] = [];
-      if (info.length) cards.push({ id: 'medical-identity', titleAr: 'معلومات المركز والشعار وخيارات السلايدر', titleEn: 'Center info, logo & slider options', items: pairRows(info) });
+      if (info.length) cards.push({ id: 'medical-identity', titleAr: 'معلومات المركز والشعار', titleEn: 'Center info & logo', items: pairRows(info) });
       if (hours.length) cards.push({ id: 'medical-hours', titleAr: 'ساعات الدوام (شتوي / صيفي)', titleEn: 'Working hours (winter / summer)', items: pairRows(hours) });
       if (contact.length) cards.push({ id: 'medical-contact', titleAr: 'أرقام التواصل ومنصات الاتصال', titleEn: 'Phones & contact links', items: pairRows(contact) });
       return { cards, orderRows: [] };

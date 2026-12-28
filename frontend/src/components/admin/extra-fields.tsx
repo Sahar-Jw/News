@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { api, saveHooks, type SaveHook } from '@/lib/api';
+import { api, fileUrl, saveHooks, type SaveHook } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Field, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
@@ -36,6 +36,9 @@ export function ExtraFields({ form, id }: { form: keyof typeof ROUTES; id?: numb
   const now = useRef({ fields, values });
   now.current = { fields, values };
 
+  // another record (or a new one) starts empty
+  useEffect(() => { setValues({}); }, [form, id]);
+
   useEffect(() => {
     let live = true;
     api<{ fields: Def[]; values: Record<string, any> }>(`/admin/form-extras/${form}`, { params: id ? { record: String(id) } : {}, cache: 'no-store' })
@@ -64,6 +67,20 @@ export function ExtraFields({ form, id }: { form: keyof typeof ROUTES; id?: numb
     const v = values[f.key];
     const text = String(v ?? '');
     const label = (o: { ar: string; en?: string }) => (ar ? o.ar : o.en || o.ar);
+    if (f.type === 'file') {
+      return (
+        <div className="space-y-1.5">
+          <input type="file" className={inputCls} onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const body = new FormData();
+            body.set('file', file);
+            try { set(f.key, (await api<{ url: string }>(`/admin/form-extras/${form}/file`, { method: 'POST', form: body })).url); } catch (err: any) { toast(err.message, 'err'); e.target.value = ''; }
+          }} />
+          {text && <div className="flex gap-3 text-xs"><a href={fileUrl(text)} target="_blank" rel="noreferrer" className="font-bold text-primary underline">{ar ? 'عرض الملف' : 'View file'}</a><button type="button" className="text-red-600" onClick={() => set(f.key, '')}>{ar ? 'حذف' : 'Remove'}</button></div>}
+        </div>
+      );
+    }
     if (f.type === 'textarea') return <textarea rows={3} className={inputCls} value={text} onChange={(e) => set(f.key, e.target.value)} />;
     if (f.type === 'select' || f.type === 'radio') return <select className={inputCls} value={text} onChange={(e) => set(f.key, e.target.value)}><option value="">—</option>{f.options?.map((o) => <option key={o.value} value={o.value}>{label(o)}</option>)}</select>;
     if (f.type === 'checkbox') return <input type="checkbox" className="h-4 w-4" checked={v === true || v === 'true'} onChange={(e) => set(f.key, e.target.checked)} />;
@@ -80,7 +97,7 @@ export function ExtraFields({ form, id }: { form: keyof typeof ROUTES; id?: numb
     <div className="space-y-3">
       {shown.map((f) => (f.type === 'heading' || f.type === 'note'
         ? <p key={f.key} className={f.type === 'heading' ? 'text-sm font-extrabold text-secondary' : 'text-xs text-gray-500'}>{ar ? f.labelAr : f.labelEn || f.labelAr}</p>
-        : <Field key={f.key} plain={f.type === 'multiselect'} label={`${ar ? f.labelAr : f.labelEn || f.labelAr}${f.required ? ' *' : ''}`} hint={ar ? f.helpAr : f.helpEn || f.helpAr}>{input(f)}</Field>))}
+        : <Field key={f.key} plain={f.type === 'multiselect' || f.type === 'file'} label={`${ar ? f.labelAr : f.labelEn || f.labelAr}${f.required ? ' *' : ''}`} hint={ar ? f.helpAr : f.helpEn || f.helpAr}>{input(f)}</Field>))}
     </div>
   );
 }

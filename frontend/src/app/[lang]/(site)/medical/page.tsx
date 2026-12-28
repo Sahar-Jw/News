@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useI18n } from '@/lib/i18n';
@@ -243,6 +244,7 @@ function MedicalView() {
                             <button type="button" className={`${small} text-red-600 hover:border-red-400 hover:text-red-600`} onClick={() => setAsk(d)}><ProIcon name="trash" size={13} />{t('mg.deleteItem')}</button>
                           </div>
                         )}
+              <div className="px-4 pb-3 empty:hidden"><ExtraValues form="doctor" id={d.id} /></div>
                       </article>
                     );
                   })}

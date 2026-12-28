@@ -11,8 +11,7 @@ import { ContactIcon, SocialIcon } from './icons';
 import { CountUp, Reveal, Stagger } from './motion';
 import { ContactForm } from './contact-form';
 import { useSite } from './site-context';
-import { useMedicalInfo } from './medical-home-card';
-import { MedicalSlider } from './medical-slider';
+import { useMedicalInfo, MedicalHomeCard } from './medical-home-card';
 import { MerchantServicesSlider, useMerchantSlider } from './merchant-services-slider';
 import { MoreLink } from './more-link';
 import { ChairmanCard, useChairmanCard } from './chairman-card';
@@ -20,7 +19,6 @@ import { AboutSlider, useAboutSlides } from './about-slider';
 
 export { BreakingTicker } from './breaking-ticker';
 export { SubscribeSection } from './subscribe-section';
-export { MedicalSlider };
 
 /** Background band per section, so the page has rhythm instead of one flat sheet. */
 const BANDS: Record<string, 'tint' | 'dark'> = { team: 'tint', experts: 'tint', testimonials: 'dark' };
@@ -162,7 +160,7 @@ export function MedicalExpoRow({ code, title }: { code: string; title: string })
           {hasInfo && (
             <div key="medical">
               <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-              <MedicalSlider />
+              <MedicalHomeCard />
             </div>
           )}
           {merchant && (

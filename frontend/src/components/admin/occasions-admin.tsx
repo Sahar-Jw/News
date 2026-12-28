@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useEffect, useState } from 'react';
@@ -80,7 +81,7 @@ export function OccasionsAdmin({ view }: { view?: 'agenda' | 'events' } = {}) {
     <RequirePerm any={['occasions.read']}>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.occasions')}</h1>
       <DataTable<Row>
-        endpoint="/admin/occasions"
+        endpoint="/admin/occasions" extras={['occasion']}
         columns={cols}
         dateFilter
         baseParams={view === 'agenda' ? { status: 'agenda' } : undefined}
@@ -179,7 +180,7 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
   return (
       <Modal open onClose={close} title={draft.id ? t('oc.editOccasion') : t('oc.addOccasion')} wide>
         {(
-          <form onSubmit={save} className="space-y-3">
+          <WindowRules form="occasion"><form onSubmit={save} className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t('oc.titleAr')}><input required maxLength={255} dir="rtl" className={inputCls} value={draft.titleAr} onChange={(e) => setDraft({ ...draft, titleAr: e.target.value })} /></Field>
               <Field label={t('oc.titleEn')}><input maxLength={255} dir="ltr" className={inputCls} value={draft.titleEn} onChange={(e) => setDraft({ ...draft, titleEn: e.target.value })} /></Field>
@@ -239,7 +240,7 @@ function OccasionForm({ row, onClose, onSaved }: { row?: Row; onClose: () => voi
             <CoverStylePanel items={coverItems(draft.imgs)} coverKey={cc.coverKey} onCover={(cover) => setDraft({ ...draft, cover })} style={draft.style} onStyle={(style) => setDraft({ ...draft, style })} detected={cc.detected} layout={cc.layout} sizes={cc.sizes} />
             <ExtraFields form="occasion" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
         {draft?.id && can('occasions.update') && <LinkedNewsPanel base={`/admin/occasions/${draft.id}`} kinds={ar ? NEWS_KINDS_AR : NEWS_KINDS_EN} />}
       </Modal>

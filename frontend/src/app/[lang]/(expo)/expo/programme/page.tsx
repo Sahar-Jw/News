@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useMemo, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { Center, Spinner } from '@/components/ui/ui';
@@ -36,6 +37,7 @@ export default function ProgrammePage() {
                   {s.description && <p className="mt-1 whitespace-pre-line text-sm leading-7 text-gray-600">{s.description}</p>}
                   <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-gray-500">{s.speaker && <span><InlineIcon name="mic" />{s.speaker}</span>}{s.hall && <span><InlineIcon name="pin" />{s.hall}</span>}</div>
                 </div>
+                  <ExtraValues form="expo-session" id={s.id} />
               </li>
             ))}
           </ol>

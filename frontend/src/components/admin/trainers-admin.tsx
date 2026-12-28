@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -74,7 +75,7 @@ export function TrainersAdmin({ quick }: { quick?: QuickAdd } = {}) {
       {!quick && (<>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.trainers')}</h1>
       <DataTable<Row>
-        endpoint="/admin/trainers"
+        endpoint="/admin/trainers" extras={['trainer']}
         filters={[visibleFilter(t)]}
         columns={cols}
         refreshKey={key}
@@ -91,7 +92,7 @@ export function TrainersAdmin({ quick }: { quick?: QuickAdd } = {}) {
       </>)}
       <Modal open={!!draft} onClose={closeDraft} title={draft?.id ? t('tr.editTrainer') : t('tr.addTrainer')}>
         {draft && (
-          <form onSubmit={save} noValidate className="space-y-3">
+          <WindowRules form="trainer"><form onSubmit={save} noValidate className="space-y-3">
             <Field label={t('tr.trainerNameAr')} error={errors.nameAr}><input maxLength={150} dir="rtl" aria-invalid={!!errors.nameAr} className={`${inputCls} ${errors.nameAr ? 'border-red-500' : ''}`} value={draft.nameAr} onChange={(e) => up({ nameAr: e.target.value })} /></Field>
             <Field label={t('tr.trainerNameEn')} hint={t('faq.hint')}><input maxLength={150} dir="ltr" className={inputCls} value={draft.nameEn} onChange={(e) => up({ nameEn: e.target.value })} /></Field>
             <Field label={t('tr.bioAr')}><textarea rows={4} maxLength={3000} dir="rtl" className={inputCls} value={draft.bioAr} onChange={(e) => up({ bioAr: e.target.value })} /></Field>
@@ -99,7 +100,7 @@ export function TrainersAdmin({ quick }: { quick?: QuickAdd } = {}) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
             <ExtraFields form="trainer" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeDraft}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
       </Modal>
       <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title={t('app.confirm')}>

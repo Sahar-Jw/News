@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { useEffect, useState } from 'react';
 import { UL } from '@/lib/upload-limits';
@@ -107,7 +108,7 @@ export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
       {!quick && (<>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.incubatorProjects')}</h1>
       <DataTable<Row>
-        endpoint="/admin/incubator-projects"
+        endpoint="/admin/incubator-projects" extras={['incubator-project']}
         columns={cols}
         refreshKey={key}
         exportable={false}
@@ -124,7 +125,7 @@ export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
       </>)}
       <Modal open={!!draft} onClose={closeDraft} title={t(draft?.id ? 'inc.a.edit' : 'inc.a.add')}>
         {draft && (
-          <form onSubmit={save} noValidate className="space-y-3">
+          <WindowRules form="incubator-project"><form onSubmit={save} noValidate className="space-y-3">
             <Field label={t('tr.status')}><select className={inputCls} value={draft.status} onChange={(e) => up({ status: e.target.value })}>{['incubated', 'graduated'].map((k) => <option key={k} value={k}>{t(`inc.status.${k}`)}</option>)}</select></Field>
             <Field label={t('inc.a.nameAr')} error={errors.nameAr}><input maxLength={190} dir="rtl" aria-invalid={!!errors.nameAr} className={`${inputCls} ${errors.nameAr ? 'border-red-500' : ''}`} value={draft.nameAr} onChange={(e) => up({ nameAr: e.target.value })} /></Field>
             {txt('inc.a.nameEn', 'nameEn', 'ltr', { max: 190 })}
@@ -146,7 +147,7 @@ export function IncubatorProjectsAdmin({ quick }: { quick?: QuickAdd } = {}) {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={(e) => up({ isActive: e.target.checked })} />{t('faq.active')}</label>
             <ExtraFields form="incubator-project" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeDraft}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
       </Modal>
       <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title={t('app.confirm')}>

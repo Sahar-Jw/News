@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useRecordId } from '@/lib/use-record-id';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import Link from 'next/link';
@@ -43,6 +44,7 @@ function View() {
           </div>
         </div>
         {m.bio && <section className="mt-8"><h2 className="mb-2 border-s-4 border-accent ps-3 text-lg font-bold text-secondary">{t('board.bio')}</h2><div className="prose-news" dangerouslySetInnerHTML={{ __html: m.bio }} /></section>}
+        <ExtraValues form="board-member" id={m.id} />
         {m.committees?.length > 0 && (
           <section className="mt-8">
             <h2 className="mb-3 border-s-4 border-accent ps-3 text-lg font-bold text-secondary">{lang === 'ar' ? 'اللجان' : 'Committees'}</h2>

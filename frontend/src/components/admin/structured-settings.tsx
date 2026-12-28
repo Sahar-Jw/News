@@ -7,7 +7,6 @@ import { useI18n } from '@/lib/i18n';
 import { HeroButtonsEditor } from '@/components/admin/hero-buttons-editor';
 import { HomeOrderEditor, type OrderRow } from '@/components/admin/home-order-editor';
 import { MailCheck } from '@/components/admin/mail-check';
-import { MedicalDoctorsEditor } from '@/components/admin/medical-doctors-editor';
 import { ShortcutsEditor } from '@/components/admin/shortcuts-editor';
 import { SettingControl, type AlbumOption, type StagedFiles } from '@/components/admin/setting-field-controls';
 import { buildSectionLayout, type FieldItem, type SectionCardSpec, type SettingRow, type StructuredTabKey } from '@/lib/structured-settings-layout';
@@ -254,7 +253,6 @@ export function StructuredSettings({ tabKey }: { tabKey: StructuredTabKey }) {
       )}
 
       {tabKey === 'home.hero' && <HeroButtonsEditor />}
-      {tabKey === 'home.medical' && <MedicalDoctorsEditor />}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useRecordId } from '@/lib/use-record-id';
 import { useCrumbTitle } from '@/components/site/breadcrumbs';
 import Link from 'next/link';
@@ -80,6 +81,7 @@ function View() {
       )}
 
       <NoteBox notes={d.notes} />
+      <ExtraValues form="service" id={d.id} />
 
       <section className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-line md:p-6">
         <div className="flex flex-wrap items-center gap-3">

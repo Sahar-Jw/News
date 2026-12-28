@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import Link from 'next/link';
 import { UL } from '@/lib/upload-limits';
@@ -92,7 +93,7 @@ export function BoardMemberDialog({ row, id, onClose, onSaved }: { row?: Row | n
   return (
     <Modal open onClose={onClose} title={draft?.id || id ? t('board.edit') : t('board.add')} wide>
       {!draft ? <div className="flex justify-center py-10"><Spinner /></div> : (
-        <form onSubmit={save} className="space-y-3">
+        <WindowRules form="board-member"><form onSubmit={save} className="space-y-3">
           <div className="grid gap-3 md:grid-cols-2">
             <Field label={t('board.position')}>
               <select className={inputCls} value={draft.position} onChange={(e) => setDraft({ ...draft, position: e.target.value })}>{roles.board.map((o) => <option key={o.key} value={o.key}>{lang === 'ar' ? o.ar : o.en || o.ar}</option>)}</select>
@@ -127,7 +128,7 @@ export function BoardMemberDialog({ row, id, onClose, onSaved }: { row?: Row | n
           <Field label={t('board.bioEn')} hint={t('faq.hint')}><textarea dir="ltr" rows={4} className={`${inputCls} h-28 resize-none overflow-y-auto`} value={draft.bioEn} onChange={(e) => setDraft({ ...draft, bioEn: e.target.value })} /></Field>
           <ExtraFields form="board-member" id={draft.id} />
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-        </form>
+        </form></WindowRules>
       )}
       {draft?.id && can('board.update') && <LinkedNewsPanel base={`/admin/board/${draft.id}`} />}
     </Modal>
@@ -168,7 +169,7 @@ export function BoardAdmin() {
     <RequirePerm any={['board.read']}>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.board')}</h1>
       <DataTable<Row>
-        endpoint="/admin/board"
+        endpoint="/admin/board" extras={['board-member']}
         columns={cols}
         refreshKey={key}
         exportable={false}

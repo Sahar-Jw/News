@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { TIER_AMOUNT, type ListPart } from '@/lib/list-fields';
 import { ListField } from '@/components/ui/list-field';
@@ -134,7 +135,7 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
   return (
     <Modal open onClose={onClose} title={store?.title ?? (editing ? t('svc.edit') : t('svc.add'))} wide brand={!!store}>
       {!draft ? <div className="flex justify-center py-10"><Spinner /></div> : (
-          <form onSubmit={save} noValidate className="space-y-3">
+          <WindowRules form="service"><form onSubmit={save} noValidate className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               {!hideKind && (
                 <Field label={t('svc.kind')}>
@@ -194,7 +195,7 @@ export function ServiceDialog({ id, defaultKind, hideKind, store, onClose, onSav
             })()}
             {!store && <ExtraFields form="service" id={draft.id} />}
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
       )}
     </Modal>
   );
@@ -236,7 +237,7 @@ export function ServicesAdmin({ kind }: { kind?: 'membership' }) {
     <RequirePerm any={['services.read']}>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.services')}</h1>
       <DataTable<Row>
-        endpoint="/admin/services"
+        endpoint="/admin/services" extras={['service']}
         baseParams={kind ? MEMBERSHIP_ONLY : undefined}
         columns={cols}
         filters={[

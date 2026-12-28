@@ -1,4 +1,5 @@
 'use client';
+import { WindowRules } from '@/components/admin/window-rules';
 import { ExtraFields } from '@/components/admin/extra-fields';
 import { ListField } from '@/components/ui/list-field';
 import { useSearchParams } from 'next/navigation';
@@ -171,7 +172,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
       {!quick && (<>
       <h1 className="mb-4 text-2xl font-bold">{t('adm.courses')}</h1>
       <DataTable<Row>
-        endpoint="/admin/courses"
+        endpoint="/admin/courses" extras={['course']}
         columns={cols}
         refreshKey={key}
         exportable={false}
@@ -190,7 +191,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
       </>)}
       <Modal open={!!draft} onClose={closeDraft} title={draft?.id ? t('tr.edit') : t('tr.add')} wide>
         {draft && (
-          <form onSubmit={save} noValidate className="space-y-3">
+          <WindowRules form="course"><form onSubmit={save} noValidate className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label={t('tr.kind')}><select className={inputCls} value={draft.kind} onChange={(e) => up({ kind: e.target.value })}>{COURSE_KINDS.map((k) => <option key={k} value={k}>{t(`tr.kind.${k}`)}</option>)}</select></Field>
               <Field label={t('tr.trainer')}><select className={inputCls} value={draft.trainerId} onChange={(e) => up({ trainerId: e.target.value })}><option value="">{t('tr.noTrainer')}</option>{trainers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
@@ -227,7 +228,7 @@ export function CoursesAdmin({ quick }: { quick?: QuickAdd & { editId?: number }
             </div>
             <ExtraFields form="course" id={draft.id} />
             <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeDraft}>{t('app.cancel')}</Button><Button disabled={busy}>{t('app.save')}</Button></div>
-          </form>
+          </form></WindowRules>
         )}
       </Modal>
       <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title={t('app.confirm')}>

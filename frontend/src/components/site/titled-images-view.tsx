@@ -1,4 +1,5 @@
 'use client';
+import { ExtraValues } from '@/components/site/extra-values';
 import { useRecordId } from '@/lib/use-record-id';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
@@ -31,6 +32,7 @@ function View({ endpoint, back, backLabel }: { endpoint: string; back: string; b
       <article className="rounded-3xl bg-white p-6 shadow-card ring-1 ring-line md:p-10">
         {item.date && <p className="text-sm font-semibold text-primary">{fmtDay(lang, item.date)}</p>}
         <h1 className="mt-2 text-2xl font-extrabold leading-snug md:text-3xl">{item.title}</h1>
+        {endpoint === '/public/gallery' && <ExtraValues form="gallery" id={item.id} />}
         {item.youtubeId && <YoutubeEmbed id={item.youtubeId} title={item.title} />}
         {item.images.length > 0 && <ImageSlider images={item.images} title={item.title} />}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
