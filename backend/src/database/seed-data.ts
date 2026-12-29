@@ -391,15 +391,17 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('footer', 'rights_en', 'text', '© All rights reserved to the Damascus Chamber of Commerce'),
   // homepage sections: titles, order, visibility
   ...HOME_SECTIONS.flatMap((sec, i) => [
-    s('sections_home', `${sec.code}_title_ar`, 'text', sec.titleAr),
-    s('sections_home', `${sec.code}_title_en`, 'text', sec.titleEn),
+    // the hero, the breaking ticker and the ads have no heading texts, only a position and a show / hide switch
+    ...(['hero', 'breaking', 'ads'].includes(sec.code)
+      ? []
+      : [s('sections_home', `${sec.code}_title_ar`, 'text', sec.titleAr), s('sections_home', `${sec.code}_title_en`, 'text', sec.titleEn)]),
     s('sections_home', `${sec.code}_order`, 'number', String(i + 1)),
     // the merchant slider and the EXPO banner keep their own switches (one_stop.slider_visible, promo.visible)
     ...(['merchant', 'expo'].includes(sec.code) ? [] : [s('sections_home', `${sec.code}_visible`, 'boolean', 'true')]),
     // optional small label above the title and a line under it, per language (empty = not shown)
-    ...(['breaking', 'ads'].includes(sec.code)
+    ...(['hero', 'breaking', 'ads'].includes(sec.code)
       ? []
-      : (sec.code === 'hero' ? ['eyebrow_ar', 'eyebrow_en'] : ['eyebrow_ar', 'eyebrow_en', 'subtitle_ar', 'subtitle_en']).map((k) => s('sections_home', `${sec.code}_${k}`, 'text'))),
+      : ['eyebrow_ar', 'eyebrow_en', 'subtitle_ar', 'subtitle_en'].map((k) => s('sections_home', `${sec.code}_${k}`, 'text'))),
   ]),
   // dates (appointments): the statuses the Dates form offers, editable from Settings
   ...statusSettingRows(DEFAULT_APPOINTMENT_STATUSES).map(([key, type, value]) => s('appointments', key, type, value)),

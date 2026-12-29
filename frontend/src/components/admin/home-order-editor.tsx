@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { homeSectionLabel } from '@/lib/setting-labels';
 import { SECTION_ORDER_KEYS } from '@/components/site/sections-meta';
 import { useToast } from '@/components/ui/toast';
 
@@ -122,9 +123,9 @@ export function HomeOrderEditor({ rows, onChanged }: { rows: OrderRow[]; onChang
             onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) move(dragFrom, i); setDragFrom(null); setDragOver(null); }}
             className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-white px-3 py-2 text-sm transition ${dragOver === i && dragFrom !== null && dragFrom !== i ? 'border-primary ring-2 ring-primary/20' : 'border-line'} ${it.visible ? '' : 'bg-gray-50'}`}>
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>
-            <span className={`min-w-0 flex-1 basis-32 font-semibold ${it.visible ? 'text-secondary' : 'text-gray-400 line-through'}`}>{t(`sec.${it.code}`)}</span>
+            <span className={`min-w-0 flex-1 basis-32 font-semibold ${it.visible ? 'text-secondary' : 'text-gray-400 line-through'}`}>{homeSectionLabel(it.code, lang)}</span>
             <span className={`hidden rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline ${it.visible ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{it.visible ? T.shown : T.hidden}</span>
-            <button type="button" role="switch" aria-checked={it.visible} aria-label={t(`sec.${it.code}`)} disabled={!canEdit || busy} onClick={() => toggle(it)}
+            <button type="button" role="switch" aria-checked={it.visible} aria-label={homeSectionLabel(it.code, lang)} disabled={!canEdit || busy} onClick={() => toggle(it)}
               className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-60 ${it.visible ? 'bg-primary' : 'bg-gray-300'}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${it.visible ? 'start-[1.375rem]' : 'start-0.5'}`} />
             </button>

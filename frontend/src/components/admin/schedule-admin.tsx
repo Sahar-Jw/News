@@ -65,10 +65,10 @@ export function ScheduleAdmin() {
             <div key={d.day} className="flex flex-wrap items-center gap-3 rounded-xl bg-gray-50 px-3 py-2">
               <label className="flex w-36 items-center gap-2 text-sm font-semibold"><input type="checkbox" disabled={dis} checked={d.open} onChange={(e) => setDay(i, { open: e.target.checked })} />{dayName(d.day, lang)}</label>
               {d.open ? (
-                <div className="flex items-center gap-2 text-sm" dir="ltr">
-                  <input type="time" disabled={dis} className={`${inputCls} !w-32`} value={d.from} onChange={(e) => setDay(i, { from: e.target.value })} />
+                <div className="flex w-full min-w-0 items-center gap-2 text-sm sm:w-auto" dir="ltr">
+                  <input type="time" disabled={dis} className={`${inputCls} min-w-0 !shrink sm:!w-32`} value={d.from} onChange={(e) => setDay(i, { from: e.target.value })} />
                   <span>→</span>
-                  <input type="time" disabled={dis} className={`${inputCls} !w-32`} value={d.to} onChange={(e) => setDay(i, { to: e.target.value })} />
+                  <input type="time" disabled={dis} className={`${inputCls} min-w-0 !shrink sm:!w-32`} value={d.to} onChange={(e) => setDay(i, { to: e.target.value })} />
                 </div>
               ) : <span className="text-sm text-gray-500">{t('sch.closed')}</span>}
             </div>
@@ -109,9 +109,9 @@ export function ScheduleAdmin() {
                   <Field label={t('sch.to')}><input type="date" disabled={dis} dir="ltr" className={`${inputCls} !w-40`} value={c.to} onChange={(e) => up({ to: e.target.value })} /></Field>
                   <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" disabled={dis} checked={c.closed} onChange={(e) => up({ closed: e.target.checked })} />{t('sch.closedAll')}</label>
                   {!c.closed && (
-                    <div className="flex items-center gap-2 pb-1" dir="ltr">
-                      <input type="time" disabled={dis} className={`${inputCls} !w-32`} value={c.hoursFrom} onChange={(e) => up({ hoursFrom: e.target.value })} /><span>→</span>
-                      <input type="time" disabled={dis} className={`${inputCls} !w-32`} value={c.hoursTo} onChange={(e) => up({ hoursTo: e.target.value })} />
+                    <div className="flex w-full min-w-0 items-center gap-2 pb-1 sm:w-auto" dir="ltr">
+                      <input type="time" disabled={dis} className={`${inputCls} min-w-0 !shrink sm:!w-32`} value={c.hoursFrom} onChange={(e) => up({ hoursFrom: e.target.value })} /><span>→</span>
+                      <input type="time" disabled={dis} className={`${inputCls} min-w-0 !shrink sm:!w-32`} value={c.hoursTo} onChange={(e) => up({ hoursTo: e.target.value })} />
                     </div>
                   )}
                   <Button type="button" size="sm" variant="ghost" className="ms-auto text-red-600" disabled={dis} onClick={() => set({ changes: sc.changes.filter((_, j) => j !== i) })}>✕</Button>

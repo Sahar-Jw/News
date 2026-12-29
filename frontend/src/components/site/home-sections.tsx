@@ -231,7 +231,6 @@ export function ShortcutsGrid() {
 export function HeroSlider() {
   const { s, loc, img } = useSite();
   const { t, href, dir } = useI18n();
-  const eyebrow = loc('sections_home', 'hero_eyebrow');
   const slides = [1, 2, 3, 4, 5]
     .map((n) => ({
       image: img('hero', `slide${n}_image`), title: loc('hero', `slide${n}_title`), desc: loc('hero', `slide${n}_description`),
@@ -272,10 +271,9 @@ export function HeroSlider() {
         ))}
         {/* soft shade at the bottom only, so the text and the dots stay readable while the picture stays whole */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent" aria-hidden="true" />
-        {(eyebrow || cur.title || cur.desc || button) && (
+        {(cur.title || cur.desc || button) && (
           <div key={i} className="hero-in absolute inset-x-0 bottom-0">
            <div className="mx-auto max-w-7xl px-5 pb-11 text-white md:px-8 md:pb-12">
-            {eyebrow && <span className="hero-desc mb-2 inline-block rounded-full bg-black/45 px-3 py-1 text-xs font-semibold ring-1 ring-accent/60">{eyebrow}</span>}
             {cur.title && <h2 className="hero-desc max-w-3xl text-lg font-extrabold leading-snug drop-shadow sm:text-xl md:text-3xl">{cur.title}</h2>}
             {cur.desc && <p className="hero-desc mt-1 line-clamp-2 max-w-2xl text-sm leading-7 text-white/90 drop-shadow md:text-base">{cur.desc}</p>}
             {button && <div className="hero-desc mt-3">{button}</div>}

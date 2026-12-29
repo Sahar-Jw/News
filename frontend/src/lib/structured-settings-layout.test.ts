@@ -70,9 +70,12 @@ describe('structured-settings layout & deduplication', () => {
       row(21, 'women', 'rights_en'),
       row(22, 'women', 'primary_color', 'color'),
       row(23, 'hero', 'slide1_image', 'file'),
+      row(24, 'sections_home', 'hero_eyebrow_en'),
+      row(25, 'sections_home', 'breaking_title_en'),
+      row(26, 'sections_home', 'ads_title_en'),
     ];
 
-    const hiddenExpected = [2, 3, 5, 6, 7, 8, 9, 10, 11, 16, 17, 19, 20, 21];
+    const hiddenExpected = [2, 3, 5, 6, 7, 8, 9, 16, 17, 19, 20, 21, 24, 25, 26];
     for (const id of hiddenExpected) {
       const r = sample.find((x) => x.id === id)!;
       expect(isHiddenSetting(r.category, r.key)).toBe(true);
@@ -108,5 +111,7 @@ describe('structured-settings layout & deduplication', () => {
     expect(shownIdsByTab('services.settings')).toEqual([18]);
     expect(shownIdsByTab('women.settings')).toEqual([22]);
     expect(shownIdsByTab('home.hero')).toEqual([23]);
+    // every section with a heading has its texts in "Sections & order"; the hero, ticker and ads do not
+    expect(shownIdsByTab('home.sections')).toEqual([10, 11]);
   });
 });

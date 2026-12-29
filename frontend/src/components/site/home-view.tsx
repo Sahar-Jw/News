@@ -77,6 +77,8 @@ export function HomeView({ initial = null }: { initial?: Home | null }) {
 
   const render = (k: string) => {
     switch (k) {
+      case 'breaking': return <BreakingTicker key={k} items={home.breaking} />;
+      case 'ads': return <AdMiddle key={k} />;
       case 'hero': return <HeroSlider key={k} />;
       case 'about': return <AboutRow key={k} code={k} title={title(k)} />;
       case 'shortcuts': return <SectionWrap key={k} code={k} title={title(k)} compact><ShortcutsGrid /></SectionWrap>;

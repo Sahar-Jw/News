@@ -234,9 +234,9 @@ export function NavAdmin() {
                 return (
                   <section key={g.uid} data-card onDragOver={allow('group', { gid: g.uid })} onDrop={dropGroup(g.uid)}
                     className={`overflow-hidden rounded-2xl bg-white shadow-card ring-1 transition ${groupDrop ? 'ring-2 ring-primary' : 'ring-line'} ${g.isActive && it.isActive ? '' : 'opacity-75'}`}>
-                    <div className="flex items-start gap-2 p-3">
+                    <div className="flex flex-wrap items-start gap-2 p-3 sm:flex-nowrap">
                       {edit && <Grip draggable onDragStart={startDrag({ kind: 'group', gid: g.uid }, null)} onDragEnd={endDrag} title={t('nv.drag')} />}
-                      <div className="min-w-0 flex-1 space-y-2">
+                      <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] space-y-2 sm:basis-0">
                         <span className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">{ar ? 'رابط مستقل' : 'Standalone link'}</span>
                         <div className="grid gap-2 sm:grid-cols-2">
                           <div>
@@ -266,7 +266,7 @@ export function NavAdmin() {
                         <span className="text-[10px] text-gray-500">{t(g.isActive && it.isActive ? 'nv.visible' : 'nv.hidden')}</span>
                       </div>
                       {edit && (
-                        <div className="flex shrink-0 items-center">
+                        <div className="ms-auto flex shrink-0 items-center">
                           <IconBtn label={t('nv.up')} onClick={() => shiftGroup(g.uid, -1)} disabled={gi === 0}>↑</IconBtn>
                           <IconBtn label={t('nv.down')} onClick={() => shiftGroup(g.uid, 1)} disabled={gi === groups.length - 1}>↓</IconBtn>
                           <IconBtn label={it.custom ? (ar ? 'حذف الرابط' : 'Delete link') : (ar ? 'هذا رابط صفحة موجودة: انقله إلى قائمة بدل حذفه' : 'This link belongs to an existing page: move it into a dropdown instead of deleting it')} danger disabled={!it.custom} onClick={() => delGroup(g.uid)}>✕</IconBtn>
@@ -284,9 +284,9 @@ export function NavAdmin() {
                   onDrop={dropGroup(g.uid)}
                   className={`overflow-hidden rounded-2xl bg-white shadow-card ring-1 transition ${groupDrop ? 'ring-2 ring-primary' : 'ring-line'} ${g.isActive ? '' : 'opacity-75'}`}
                 >
-                  <header className="flex items-start gap-2 border-b border-line bg-gradient-to-l from-primary/5 to-transparent p-3">
+                  <header className="flex flex-wrap items-start gap-2 border-b border-line bg-gradient-to-l from-primary/5 to-transparent p-3 sm:flex-nowrap">
                     {edit && <Grip draggable onDragStart={startDrag({ kind: 'group', gid: g.uid }, null)} onDragEnd={endDrag} title={t('nv.drag')} />}
-                    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                    <div className="grid min-w-0 flex-1 basis-[calc(100%-3rem)] gap-2 sm:basis-0 sm:grid-cols-2">
                       <div>
                         <input value={g.titleAr} disabled={!edit} dir="rtl" maxLength={150} placeholder={t('nv.groupAr')} aria-label={t('nv.groupAr')} onChange={(e) => setG(g.uid, { titleAr: e.target.value })} className={`${inputCls} font-bold ${gProblem ? 'border-red-400' : ''}`} />
                         {gProblem && <span className="mt-1 block text-xs text-red-600">{gProblem}</span>}
@@ -298,7 +298,7 @@ export function NavAdmin() {
                       <span className="text-[10px] text-gray-500">{t(g.isActive ? 'nv.visible' : 'nv.hidden')}</span>
                     </div>
                     {edit && (
-                      <div className="flex shrink-0 items-center">
+                      <div className="ms-auto flex shrink-0 items-center">
                         <IconBtn label={t('nv.up')} onClick={() => shiftGroup(g.uid, -1)} disabled={gi === 0}>↑</IconBtn>
                         <IconBtn label={t('nv.down')} onClick={() => shiftGroup(g.uid, 1)} disabled={gi === groups.length - 1}>↓</IconBtn>
                         <IconBtn label={g.items.length ? t('nv.deleteBlocked') : t('nv.deleteGroup')} danger disabled={g.items.length > 0} onClick={() => delGroup(g.uid)}>✕</IconBtn>
@@ -317,10 +317,10 @@ export function NavAdmin() {
                           data-row
                           onDragOver={allow('item', { gid: g.uid, iid: it.uid })}
                           onDrop={dropItem(g.uid, it.uid)}
-                          className={`flex items-start gap-2 rounded-xl border bg-white p-2 transition ${target ? 'border-primary border-t-4' : 'border-line'} ${it.isActive ? '' : 'bg-gray-50 opacity-70'}`}
+                          className={`flex flex-wrap items-start gap-2 rounded-xl border bg-white p-2 transition sm:flex-nowrap ${target ? 'border-primary border-t-4' : 'border-line'} ${it.isActive ? '' : 'bg-gray-50 opacity-70'}`}
                         >
                           {edit && <Grip draggable onDragStart={(e) => startDrag({ kind: 'item', gid: g.uid, iid: it.uid }, (e.currentTarget as HTMLElement).closest('[data-row]'))(e)} onDragEnd={endDrag} title={t('nv.drag')} />}
-                          <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                          <div className="grid min-w-0 flex-1 basis-[calc(100%-3rem)] gap-2 sm:basis-0 sm:grid-cols-2">
                             <div>
                               <input value={it.titleAr} disabled={!edit} dir="rtl" maxLength={150} placeholder={t('nv.linkAr')} aria-label={t('nv.linkAr')} onChange={(e) => setI(g.uid, it.uid, { titleAr: e.target.value })} className={`${inputCls} ${problems.get(it.uid + ':t') ? 'border-red-400' : ''}`} />
                               {problems.get(it.uid + ':t') && <span className="mt-1 block text-xs text-red-600">{problems.get(it.uid + ':t')}</span>}
@@ -336,7 +336,7 @@ export function NavAdmin() {
                             </label>
                           )}
                           {edit && (
-                            <div className="flex shrink-0 items-center">
+                            <div className="ms-auto flex shrink-0 items-center">
                               <label className="me-1 flex flex-col items-center gap-0.5 text-[10px] text-gray-500">
                                 <Switch on={it.isActive} onChange={(v) => setI(g.uid, it.uid, { isActive: v })} label={t('nv.visible')} disabled={!edit} />
                                 <span>{t(it.isActive ? 'nv.visible' : 'nv.hidden')}</span>

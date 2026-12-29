@@ -12,6 +12,8 @@ export class AddHomeSectionRows1768830000000 implements MigrationInterface {
     await r.query(`
 -- 1. Every text and switch row of every home section (existing values are never changed)
 INSERT INTO "site_settings" ("category", "key", "value", "value_type", "updated_at") VALUES
+  ('sections_home', 'hero_visible', 'true', 'boolean', now()),
+  ('sections_home', 'breaking_visible', 'true', 'boolean', now()),
   ('sections_home', 'about_title_ar', 'عن الموقع', 'text', now()),
   ('sections_home', 'about_title_en', 'About us', 'text', now()),
   ('sections_home', 'about_visible', 'true', 'boolean', now()),
@@ -136,6 +138,7 @@ INSERT INTO "site_settings" ("category", "key", "value", "value_type", "updated_
   ('sections_home', 'subscribe_eyebrow_en', NULL, 'text', now()),
   ('sections_home', 'subscribe_subtitle_ar', NULL, 'text', now()),
   ('sections_home', 'subscribe_subtitle_en', NULL, 'text', now()),
+  ('sections_home', 'ads_visible', 'true', 'boolean', now())
 ON CONFLICT ("category", "key") DO NOTHING
     `);
 
