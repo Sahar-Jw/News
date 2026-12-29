@@ -46,12 +46,7 @@ export const homeTabOf = (category: string, key: string): HomeTabId | null => {
   if (category === 'one_stop' && key.startsWith('slider_')) return 'merchant';
   if (category === 'medical') return 'medical';
   if (category === 'shortcuts') return 'shortcuts';
-  if (category === 'sections_home') {
-    if (key.startsWith('hero_')) return 'hero'; // the title of the hero section belongs with the slider
-    if (key.startsWith('shortcuts_')) return 'shortcuts'; // and the texts of the quick-links section with the quick links
-    if (/^medical_(title|subtitle)_/.test(key)) return 'medical';
-    return 'sections';
-  }
+  if (category === 'sections_home') return 'sections'; // every section's heading texts are edited in one place
   return null;
 };
 

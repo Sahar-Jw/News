@@ -77,10 +77,13 @@ export interface SettingSeed {
 const s = (category: string, key: string, type: SettingValueType, value: string | null = null): SettingSeed => ({ category, key, type, value });
 
 export const HOME_SECTIONS: { code: string; titleAr: string; titleEn: string }[] = [
+  { code: 'breaking', titleAr: 'عاجل', titleEn: 'Breaking' },
   { code: 'hero', titleAr: 'الرئيسية', titleEn: 'Home' },
   { code: 'about', titleAr: 'عن الموقع', titleEn: 'About us' },
   { code: 'shortcuts', titleAr: 'اختصارات سريعة', titleEn: 'Quick links' },
   { code: 'medical', titleAr: 'المركز الطبي', titleEn: 'Medical Center' },
+  { code: 'merchant', titleAr: 'مركز خدمة التجار', titleEn: 'Merchant Service Center' },
+  { code: 'expo', titleAr: 'إعلان مميز', titleEn: 'Featured' },
   { code: 'featured', titleAr: 'الأخبار المميزة', titleEn: 'Featured News' },
   { code: 'news', titleAr: 'آخر الأخبار', titleEn: 'Latest News' },
   { code: 'agenda', titleAr: 'أجندة الغرفة', titleEn: 'Chamber agenda' },
@@ -94,6 +97,7 @@ export const HOME_SECTIONS: { code: string; titleAr: string; titleEn: string }[]
   { code: 'statistics', titleAr: 'إحصائياتنا', titleEn: 'Our Statistics' },
   { code: 'company', titleAr: 'الشركات الشريكة', titleEn: 'Partner Companies' },
   { code: 'subscribe', titleAr: 'اشترك في نشرتنا', titleEn: 'Subscribe to our newsletter' },
+  { code: 'ads', titleAr: 'إعلان', titleEn: 'Ad' },
 ];
 
 /** Default quick links of the home page (all point to pages that already exist). */
@@ -347,7 +351,6 @@ export const SETTING_SEEDS: SettingSeed[] = [
   s('promo', 'text_ar', 'text'), s('promo', 'text_en', 'text'),
   s('promo', 'button_ar', 'text'), s('promo', 'button_en', 'text'),
   s('promo', 'link', 'text'), s('promo', 'image', 'file'), s('promo', 'visible', 'boolean', 'true'),
-  s('sections_home', 'breaking_visible', 'boolean', 'true'), // show / hide the breaking-news ticker
   // chairman's word card next to the hero slider (it takes a quarter of the slider's row and opens the page with the written word)
   s('chairman', 'visible', 'boolean', 'true'), s('chairman', 'image', 'file'),
   s('chairman', 'title_ar', 'text', 'كلمة رئيس الغرفة'), s('chairman', 'title_en', 'text', "Chairman's word"),
@@ -391,16 +394,12 @@ export const SETTING_SEEDS: SettingSeed[] = [
     s('sections_home', `${sec.code}_title_ar`, 'text', sec.titleAr),
     s('sections_home', `${sec.code}_title_en`, 'text', sec.titleEn),
     s('sections_home', `${sec.code}_order`, 'number', String(i + 1)),
-    s('sections_home', `${sec.code}_visible`, 'boolean', 'true'),
+    // the merchant slider and the EXPO banner keep their own switches (one_stop.slider_visible, promo.visible)
+    ...(['merchant', 'expo'].includes(sec.code) ? [] : [s('sections_home', `${sec.code}_visible`, 'boolean', 'true')]),
     // optional small label above the title and a line under it, per language (empty = not shown)
-    ...(sec.code === 'hero'
+    ...(['breaking', 'ads'].includes(sec.code)
       ? []
-      : [
-          s('sections_home', `${sec.code}_eyebrow_ar`, 'text'),
-          s('sections_home', `${sec.code}_eyebrow_en`, 'text'),
-          s('sections_home', `${sec.code}_subtitle_ar`, 'text'),
-          s('sections_home', `${sec.code}_subtitle_en`, 'text'),
-        ]),
+      : (sec.code === 'hero' ? ['eyebrow_ar', 'eyebrow_en'] : ['eyebrow_ar', 'eyebrow_en', 'subtitle_ar', 'subtitle_en']).map((k) => s('sections_home', `${sec.code}_${k}`, 'text'))),
   ]),
   // dates (appointments): the statuses the Dates form offers, editable from Settings
   ...statusSettingRows(DEFAULT_APPOINTMENT_STATUSES).map(([key, type, value]) => s('appointments', key, type, value)),

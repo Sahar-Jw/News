@@ -63,10 +63,10 @@ const HIDDEN_CATEGORIES = new Set(['labels', 'footer', 'pages', 'shortcuts', 'me
 const HIDDEN_KEYS_BY_CATEGORY: Record<string, Set<string>> = {
   branding: new Set(['company_name_ar', 'company_name_en', 'founded_date']),
   appearance: new Set(['footer_background', 'default_service_icon', 'default_person_image']),
+  // the hero's title and description belong to each slide; the ticker and the ads have a title only
   sections_home: new Set([
-    'hero_title_ar', 'hero_title_en',
-    'about_eyebrow_ar', 'about_eyebrow_en', 'about_subtitle_ar', 'about_subtitle_en',
-    'medical_eyebrow_ar', 'medical_eyebrow_en',
+    'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en',
+    ...['breaking', 'ads'].flatMap((c) => ['eyebrow_ar', 'eyebrow_en', 'subtitle_ar', 'subtitle_en'].map((k) => `${c}_${k}`)),
   ]),
   one_stop: new Set(['hours_ar', 'hours_en', 'days_ar', 'days_en', 'schedule']),
   medical: new Set(['doctors']),
@@ -354,7 +354,6 @@ export function buildSectionLayout(tabKey: StructuredTabKey, allRows: SettingRow
       const tab = nonOrder.filter((r) => homeTabOf(r.category, r.key) === 'medical' && !/^(hours_|facebook_url$|phones$|doctors|show_doctors$|autoplay$|interval_seconds$)/.test(r.key));
       const groups = [
         { id: 'medical-pictures', titleAr: 'صورة البطاقة والشعار', titleEn: 'Card picture & logo', hintAr: 'تظهر الصورة كاملة دون قص. يُفضّل صورة أفقية بنسبة 4 : 3.', hintEn: 'The picture is shown whole. A 4 : 3 landscape picture fits best.', test: /^(slider_image|logo)$/ },
-        { id: 'medical-heading', titleAr: 'عنوان القسم', titleEn: 'Section heading', test: /^medical_/ },
         { id: 'medical-text', titleAr: 'اسم المركز ووصفه وخدماته', titleEn: 'Name, description & services', test: /^(name|about|services)_/ },
       ];
       const used = new Set<number>();
@@ -384,10 +383,14 @@ export function buildSectionLayout(tabKey: StructuredTabKey, allRows: SettingRow
         list.push(r);
         byCode.set(code, list);
       }
-      const cards: SectionCardSpec[] = [...byCode.entries()].map(([code, list]) => ({
+      // the text cards follow the order of the page
+      const position = (code: string) => Number(allRows.find((r) => r.category === 'sections_home' && r.key === `${code}_order`)?.value ?? 99);
+      const cards: SectionCardSpec[] = [...byCode.entries()].sort((a, b) => position(a[0]) - position(b[0])).map(([code, list]) => ({
         id: `sec-${code}`,
         titleAr: homeSectionLabel(code, 'ar'),
         titleEn: homeSectionLabel(code, 'en'),
+        hintAr: code === 'hero' ? 'عنوان ووصف كل شريحة في تبويب «الشريط الرئيسي».' : undefined,
+        hintEn: code === 'hero' ? 'Each slide’s title and description are under the “Hero slider” tab.' : undefined,
         collapsible: true,
         defaultOpen: false,
         items: pairRows(list),

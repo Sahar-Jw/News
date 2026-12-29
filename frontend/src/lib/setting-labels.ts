@@ -109,6 +109,7 @@ const BASE_AR: Record<string, string> = {
 };
 
 const HOME_SECTION_AR: Record<string, string> = {
+  breaking: 'شريط الأخبار العاجلة', merchant: 'مركز خدمة التجار', expo: 'بانر DCC EXPO', ads: 'الإعلانات (وسط الصفحة)',
   hero: 'الرئيسية',
   about: 'عن الموقع',
   subscribe: 'الاشتراك في النشرة',
@@ -196,6 +197,7 @@ const MEDICAL_EN: Record<string, string> = {
 };
 
 const HOME_SECTION_EN: Record<string, string> = {
+  breaking: 'Breaking news ticker', merchant: 'Merchant Service Center', expo: 'DCC EXPO banner', ads: 'Ads (in the page)',
   hero: 'Hero slider', about: 'About us', subscribe: 'Newsletter subscription', medical: 'Medical center', featured: 'Featured news', news: 'Latest news', team: 'Our team',
   services: 'Our services', testimonials: 'Testimonials', partners: 'Our partners', experts: 'Our experts', statistics: 'Our statistics', company: 'Partner companies',
   contact: 'Contact us', shortcuts: 'Quick links', agenda: 'Chamber agenda', women: 'Women Business Committee', gallery: 'Photo & video gallery',
@@ -203,7 +205,7 @@ const HOME_SECTION_EN: Record<string, string> = {
 /** the name of a home-page section (for the blocks of the Home settings) */
 export const homeSectionLabel = (code: string, lang: string) => (lang === 'ar' ? HOME_SECTION_AR[code] : HOME_SECTION_EN[code]) ?? code;
 
-const SECTION_PART_AR: Record<string, string> = { title: 'العنوان', order: 'الترتيب', visible: 'الظهور', eyebrow: 'النص الصغير أعلى العنوان', subtitle: 'النص تحت العنوان' };
+const SECTION_PART_AR: Record<string, string> = { title: 'العنوان', order: 'الترتيب', visible: 'الظهور', eyebrow: 'النص الصغير أعلى العنوان', subtitle: 'الوصف (تحت العنوان)' };
 const MAIL_PAGE_AR: Record<string, string> = { system: 'رسائل النظام (استعادة كلمة المرور)', newsletter: 'النشرة البريدية', membership: 'الانتساب', get2trade: 'غيت تو تريد', training: 'مركز التدريب', incubator: 'حاضنة الأعمال', expo: 'DCC EXPO' };
 const SLIDE_PART_AR: Record<string, string> = { image: 'صورة', title: 'عنوان', description: 'وصف', link: 'رابط الزر في', button: 'نص الزر في' };
 
@@ -225,6 +227,8 @@ function oneStopEn(key: string): string | null {
 
 export function keyLabel(category: string, key: string, lang: string): string {
   if (lang !== 'ar') {
+    const part = category === 'sections_home' ? /^(.+)_(title|eyebrow|subtitle)(?:_(ar|en))?$/.exec(key) : null;
+    if (part) return `${HOME_SECTION_EN[part[1]] ?? part[1]} — ${{ title: 'Title', eyebrow: 'Small label above the title (span)', subtitle: 'Description' }[part[2] as 'title' | 'eyebrow' | 'subtitle']}${part[3] ? (part[3] === 'ar' ? ' (Arabic)' : ' (English)') : ''}`;
     if (category === 'one_stop') return oneStopEn(key) || key;
     if (category === 'medical' || (category === 'sections_home' && key.startsWith('medical_'))) return MEDICAL_EN[key] ?? MEDICAL_EN[key.replace(/_(ar|en)$/, '')] ?? key;
     return key;

@@ -69,22 +69,7 @@ function SmartLink({ link, className, style, children }: { link: string; classNa
 
 interface AgendaItem { id: number; title: string; date: string; images: string[] }
 
-/** Small heading of one column of the agenda row (same look as the section titles: title, gold ornament, optional subtitle). */
-function ColumnTitle({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div className="mb-5 text-center">
-      <h2 className="text-xl font-extrabold leading-tight text-secondary md:text-2xl">{title}</h2>
-      <div className="mt-3 flex items-center justify-center gap-2.5" aria-hidden="true">
-        <span className="h-px w-14 bg-gradient-to-r from-transparent to-accent" />
-        <span className="relative h-2.5 w-2.5 rotate-45 border border-accent"><span className="absolute inset-[2px] bg-accent" /></span>
-        <span className="h-px w-14 bg-gradient-to-l from-transparent to-accent" />
-      </div>
-      {subtitle && <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[color:var(--muted)]">{subtitle}</p>}
-    </div>
-  );
-}
-
-/** The chamber agenda: what is coming up or happening now, as a grid of events (the DCC EXPO banner lives in the medical row, see MedicalExpoRow). */
+/** The chamber agenda: what is coming up or happening now, as a grid of events (the DCC EXPO banner is its own section, see ExpoSection). */
 export function AgendaSection({ code, title }: { code: string; title: string }) {
   const { lang, t, href } = useI18n();
   const [items, setItems] = useState<AgendaItem[] | null>(null);
@@ -118,16 +103,16 @@ export function AgendaSection({ code, title }: { code: string; title: string }) 
  * The EXPO slide of the home page. Its content is ONLY what Settings -> Home page -> Banner holds (title, text, button, link, image): an empty title = no slide.
  * Its colours are the EXPO theme (Settings -> DCC EXPO -> colours), not the site theme.
  */
-function ExpoColumn() {
-  const { t } = useI18n();
+export function ExpoSection({ code, title: heading }: { code: string; title: string }) {
   const { s, loc, img } = useSite();
   const title = loc('promo', 'title'), text = loc('promo', 'text'), button = loc('promo', 'button');
   const link = String(s('promo', 'link') ?? '').trim(), image = img('promo', 'image');
   const from = String(s('expo', 'primary_color') ?? '') || '#4b1d7a', accent = String(s('expo', 'accent_color') ?? '') || '#c9a227';
+  // no banner title = no slide; the switch is promo.visible (Sections & order)
+  if (!title || s('promo', 'visible') === false) return null;
   return (
-    <div className="flex flex-col">
-      <ColumnTitle title={t('home.promoHeading')} />
-      <div className="relative flex min-h-[200px] flex-1 flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${from}d9)` }}>
+    <SectionWrap code={code} title={heading}>
+      <div className="relative flex min-h-[200px] flex-col justify-center overflow-hidden rounded-2xl p-6 text-white shadow-card" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${from}d9)` }}>
         {image && <img src={fileUrl(image, 480)} srcSet={fileSrcSet(image, [320, 480, 640])} sizes="(max-width: 1024px) 100vw, 50vw" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
         <div className="relative">
           <h3 className="text-2xl font-extrabold leading-tight">{title}</h3>
@@ -135,45 +120,23 @@ function ExpoColumn() {
           {link && button && <SmartLink link={link} className="mt-4 inline-block rounded-full px-5 py-2 text-sm font-bold transition hover:brightness-110" style={{ backgroundColor: accent, color: from }}>{button}</SmartLink>}
         </div>
       </div>
-    </div>
+    </SectionWrap>
   );
 }
 
-/**
- * Home section `medical` (order / visibility / title in Settings -> Home page): the medical center's card, the Merchant Service Center
- * slider and the DCC EXPO banner, each on its own full-width row and each as tall as its content.
- */
-export function MedicalExpoRow({ code, title }: { code: string; title: string }) {
-  const { t } = useI18n();
-  const { loc, s, img } = useSite();
+/** Home section `medical`: the medical center's card. */
+export function MedicalSection({ code, title }: { code: string; title: string }) {
+  const { img } = useSite();
   const info = useMedicalInfo();
-  const hasInfo = info.hasInfo || !!img('medical', 'slider_image');
-  const merchant = useMerchantSlider(); // null = switched off in Settings, still loading, or nothing to show
-  // the EXPO slide shows only while it has a title (Settings -> Home page -> Banner) and its switch in Sections & order is on
-  const showExpo = !!loc('promo', 'title') && s('promo', 'visible') !== false;
-  if (!hasInfo && !showExpo && !merchant) return null;
+  if (!info.hasInfo && !img('medical', 'slider_image')) return null;
+  return <SectionWrap code={code} title={title}><MedicalHomeCard /></SectionWrap>;
+}
 
-  return (
-    <section id={`sec-${code}`} className="relative scroll-mt-20">
-      <div className="relative mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <Reveal className="flex flex-col gap-10">
-          {hasInfo && (
-            <div key="medical">
-              <ColumnTitle title={title} subtitle={loc('sections_home', `${code}_subtitle`)} />
-              <MedicalHomeCard />
-            </div>
-          )}
-          {merchant && (
-            <div key="merchant">
-              <ColumnTitle title={t('os.title')} />
-              <MerchantServicesSlider {...merchant} />
-            </div>
-          )}
-          {showExpo && <ExpoColumn key="expo" />}
-        </Reveal>
-      </div>
-    </section>
-  );
+/** Home section `merchant`: the Merchant Service Center slider. */
+export function MerchantSection({ code, title }: { code: string; title: string }) {
+  const merchant = useMerchantSlider(); // null = switched off in Settings, still loading, or nothing to show
+  if (!merchant) return null;
+  return <SectionWrap code={code} title={title}><MerchantServicesSlider {...merchant} /></SectionWrap>;
 }
 
 interface WomenData { name: string; summary: string }
@@ -268,6 +231,7 @@ export function ShortcutsGrid() {
 export function HeroSlider() {
   const { s, loc, img } = useSite();
   const { t, href, dir } = useI18n();
+  const eyebrow = loc('sections_home', 'hero_eyebrow');
   const slides = [1, 2, 3, 4, 5]
     .map((n) => ({
       image: img('hero', `slide${n}_image`), title: loc('hero', `slide${n}_title`), desc: loc('hero', `slide${n}_description`),
@@ -308,9 +272,10 @@ export function HeroSlider() {
         ))}
         {/* soft shade at the bottom only, so the text and the dots stay readable while the picture stays whole */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/65 via-black/25 to-transparent" aria-hidden="true" />
-        {(cur.title || cur.desc || button) && (
+        {(eyebrow || cur.title || cur.desc || button) && (
           <div key={i} className="hero-in absolute inset-x-0 bottom-0">
            <div className="mx-auto max-w-7xl px-5 pb-11 text-white md:px-8 md:pb-12">
+            {eyebrow && <span className="hero-desc mb-2 inline-block rounded-full bg-black/45 px-3 py-1 text-xs font-semibold ring-1 ring-accent/60">{eyebrow}</span>}
             {cur.title && <h2 className="hero-desc max-w-3xl text-lg font-extrabold leading-snug drop-shadow sm:text-xl md:text-3xl">{cur.title}</h2>}
             {cur.desc && <p className="hero-desc mt-1 line-clamp-2 max-w-2xl text-sm leading-7 text-white/90 drop-shadow md:text-base">{cur.desc}</p>}
             {button && <div className="hero-desc mt-3">{button}</div>}
@@ -380,7 +345,7 @@ function Arrow({ side, onClick, label, below = false, disabled = false }: { side
       title={label}
       className={below
         ? 'flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white shadow-card transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-40'
-        : `absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/60 text-white ring-1 ring-accent/50 transition hover:bg-secondary/85 disabled:cursor-not-allowed disabled:opacity-40 ${side === 'left' ? 'left-3' : 'right-3'}`}
+        : `absolute top-[28%] z-10 md:top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-secondary/60 text-white ring-1 ring-accent/50 transition hover:bg-secondary/85 disabled:cursor-not-allowed disabled:opacity-40 ${side === 'left' ? 'left-3' : 'right-3'}`}
     >
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={side === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />

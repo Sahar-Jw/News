@@ -515,8 +515,8 @@ export function Footer() {
         {/* tagline, rights and legal links on one line, each one kept whole and divided by a thin separator (wraps only on narrow screens) */}
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4">
           {[
-            tagline && <span key="tagline" className="whitespace-nowrap text-sm font-bold text-white">{tagline}</span>,
-            rights && <span key="rights" className="whitespace-nowrap text-stone-300">{rights}</span>,
+            tagline && <span key="tagline" className="max-w-full break-words text-sm font-bold text-white">{tagline}</span>,
+            rights && <span key="rights" className="max-w-full break-words text-stone-300">{rights}</span>,
             ...legal.map((i) => <span key={i.id} className="whitespace-nowrap"><FootLink item={i} href={href} /></span>),
           ].filter(Boolean).flatMap((el, n) => (n === 0 ? [el] : [<span key={`sep${n}`} className="h-3 w-px bg-white/25" aria-hidden="true" />, el]))}
         </div>

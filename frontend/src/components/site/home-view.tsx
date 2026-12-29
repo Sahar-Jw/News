@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { Center } from '@/components/ui/ui';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card } from '@/components/site/cards';
-import { AboutRow, AgendaSection, WomenCommitteeSection, BreakingTicker, Company, Experts, FeaturedCarousel, GallerySection, HeroSlider, MedicalExpoRow, Partners, RegularNews, SectionWrap, ServicesGrid, ShortcutsGrid, StatsRow, SubscribeSection, TeamSlider, Testimonials } from '@/components/site/home-sections';
+import { AboutRow, AgendaSection, WomenCommitteeSection, BreakingTicker, Company, Experts, FeaturedCarousel, GallerySection, HeroSlider, ExpoSection, MedicalSection, MerchantSection, Partners, RegularNews, SectionWrap, ServicesGrid, ShortcutsGrid, StatsRow, SubscribeSection, TeamSlider, Testimonials } from '@/components/site/home-sections';
 import { AdMiddle } from '@/components/site/ad-slot';
 import { SECTION_ORDER_KEYS } from '@/components/site/sections-meta';
 import { useSite } from '@/components/site/site-context';
@@ -70,7 +70,7 @@ export function HomeView({ initial = null }: { initial?: Home | null }) {
   if (!home) return <PageLoader label={t('app.loadingPage')} />;
 
   const sh = settings.sections_home ?? {};
-  const order = [...SECTION_ORDER_KEYS].filter((k) => sh[`${k}_visible`] !== false).sort((a, b) => (sh[`${a}_order`] ?? 99) - (sh[`${b}_order`] ?? 99));
+  const order = [...SECTION_ORDER_KEYS].filter((k) => sh[`${k}_visible`] !== false).sort((a, b) => (sh[`${a}_order`] ?? (a === 'breaking' ? 0 : 99)) - (sh[`${b}_order`] ?? (b === 'breaking' ? 0 : 99)));
   const title = (k: string) => loc('sections_home', `${k}_title`) || t(`sec.${k}`);
 
   const siteName = loc('branding', 'site_name');
@@ -80,7 +80,9 @@ export function HomeView({ initial = null }: { initial?: Home | null }) {
       case 'hero': return <HeroSlider key={k} />;
       case 'about': return <AboutRow key={k} code={k} title={title(k)} />;
       case 'shortcuts': return <SectionWrap key={k} code={k} title={title(k)} compact><ShortcutsGrid /></SectionWrap>;
-      case 'medical': return <MedicalExpoRow key={k} code={k} title={title(k)} />;
+      case 'medical': return <MedicalSection key={k} code={k} title={title(k)} />;
+      case 'merchant': return <MerchantSection key={k} code={k} title={title(k)} />;
+      case 'expo': return <ExpoSection key={k} code={k} title={title(k)} />;
       case 'featured': return home.featured.length ? <SectionWrap key={k} code={k} title={title(k)}><FeaturedCarousel items={home.featured} /></SectionWrap> : null;
       case 'news': return <SectionWrap key={k} code={k} title={title(k)} action={<MoreLink href={href('/media')}>{t('site.allNews')}</MoreLink>}><RegularNews items={home.news} /></SectionWrap>;
       case 'agenda': return <AgendaSection key={k} code={k} title={title(k)} />;
@@ -98,18 +100,15 @@ export function HomeView({ initial = null }: { initial?: Home | null }) {
     }
   };
 
-  // the bronze ads go halfway down the page
-  const sections = order.map(render).filter(Boolean);
-  const middle = Math.ceil(sections.length / 2);
+  // the bronze ads are a section too; until the database has its position they stay halfway down the page
+  const sections = order.filter((k) => k !== 'ads' || sh.ads_order != null).map(render).filter(Boolean);
+  if (sh.ads_order == null) sections.splice(Math.ceil(sections.length / 2), 0, <AdMiddle key="ads" />);
 
   return (
     <>
       {/* the page's one main heading, for screen readers and search engines (the hero titles are h2) */}
       <h1 className="sr-only">{siteName}</h1>
-      {sh.breaking_visible !== false && <BreakingTicker items={home.breaking} />}
-      {sections.slice(0, middle)}
-      <AdMiddle />
-      {sections.slice(middle)}
+      {sections}
     </>
   );
 }

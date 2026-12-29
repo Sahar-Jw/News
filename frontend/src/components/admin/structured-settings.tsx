@@ -55,7 +55,12 @@ function SectionCard({
         </div>
         <span className="shrink-0 text-xs font-semibold text-primary">{open ? (ar ? 'إخفاء' : 'Hide') : (ar ? 'تعديل' : 'Edit')}</span>
       </button>
-      {open && <div className="space-y-3 border-t border-line p-4 md:p-5">{children}</div>}
+      {open && (
+        <div className="space-y-3 border-t border-line p-4 md:p-5">
+          {(ar ? spec.hintAr : spec.hintEn) && <p className="text-xs text-gray-500">{ar ? spec.hintAr : spec.hintEn}</p>}
+          {children}
+        </div>
+      )}
     </section>
   );
 }
