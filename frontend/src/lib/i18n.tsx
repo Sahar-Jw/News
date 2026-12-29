@@ -1,44 +1,16 @@
 'use client';
-import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
-import { DICT } from './dict';
-import { fillLimits, limitsVersion, subscribeLimits } from './upload-limits';
+import { use } from 'react';
+import { I18nBase } from './i18n-base';
 import type { Lang } from './utils';
 
-interface I18n {
-  lang: Lang;
-  dir: 'rtl' | 'ltr';
-  t: (key: string) => string;
-  /** build an internal link for the current language */
-  href: (path: string) => string;
-  /** same page in the other language */
-  otherLangHref: (pathname: string) => string;
-}
+export { useI18n } from './i18n-base';
 
-const Ctx = createContext<I18n>(null as unknown as I18n);
+type Dict = Record<string, string>;
+// each language is its own file, fetched only when it is the one on screen (next/dynamic would preload both)
+const loaders: Record<Lang, () => Promise<{ default: Dict }>> = { ar: () => import('./dict/ar'), en: () => import('./dict/en') };
+const loaded: Partial<Record<Lang, Promise<{ default: Dict }>>> = {};
 
 export function I18nProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  // a new upload limit in Settings gives every text that mentions a limit its new value (new `t` => the readers re-render)
-  const limits = useSyncExternalStore(subscribeLimits, limitsVersion, () => 0);
-  const value = useMemo<I18n>(
-    () => ({
-      lang,
-      dir: lang === 'ar' ? 'rtl' : 'ltr',
-      t: (k) => fillLimits(DICT[lang][k] ?? k),
-      href: (p) => {
-        const [path, q] = p.split('?');
-        const base = `/${lang}${path === '/' ? '' : path}`;
-        const withSlash = base.endsWith('/') ? base : base + '/';
-        return q ? `${withSlash}?${q}` : withSlash;
-      },
-      otherLangHref: (pathname) => {
-        const other = lang === 'ar' ? 'en' : 'ar';
-        const rest = pathname.replace(/^\/(ar|en)/, '');
-        return `/${other}${rest || '/'}`;
-      },
-    }),
-    [lang, limits],
-  );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const dict = use((loaded[lang] ??= loaders[lang]())).default;
+  return <I18nBase lang={lang} dict={dict}>{children}</I18nBase>;
 }
-
-export const useI18n = () => useContext(Ctx);

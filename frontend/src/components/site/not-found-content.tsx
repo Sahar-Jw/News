@@ -1,8 +1,13 @@
 import Link from 'next/link';
-import { DICT } from '@/lib/dict';
+
+// its own few strings: importing the whole dictionary here put BOTH languages into every page that can show this
+const TEXT: Record<string, Record<string, string>> = {
+  ar: { 'nf.title': 'عذراً، الصفحة غير موجودة', 'nf.body': 'قد يكون الرابط قديماً أو أن الصفحة نُقلت. يمكنك العودة إلى الصفحة الرئيسية ومتابعة التصفح.', 'site.home': 'الرئيسية', 'site.allNews': 'كل الأخبار' },
+  en: { 'nf.title': 'Sorry, this page could not be found', 'nf.body': 'The link may be outdated or the page may have moved. Head back to the homepage to continue browsing.', 'site.home': 'Home', 'site.allNews': 'All news' },
+};
 
 export function NotFoundContent({ lang }: { lang: 'ar' | 'en' }) {
-  const t = (k: string) => DICT[lang][k] ?? k; // rendered outside any provider (global 404), so read the dictionary directly
+  const t = (k: string) => TEXT[lang][k] ?? k; // rendered outside any provider (global 404), so read the dictionary directly
 
   return (
     <section className="relative isolate flex min-h-[45vh] items-center justify-center overflow-hidden px-4 py-10">

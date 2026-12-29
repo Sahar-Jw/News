@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fileSrcSet, fileUrl } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { fmtDay, prettyUrl, telHref } from '@/lib/utils';
@@ -70,13 +70,17 @@ function SmartLink({ link, className, style, children }: { link: string; classNa
 interface AgendaItem { id: number; title: string; date: string; images: string[] }
 
 /** The chamber agenda: what is coming up or happening now, as a grid of events (the DCC EXPO banner is its own section, see ExpoSection). */
+export const HomeSeed = createContext<{ agenda?: AgendaItem[]; women?: WomenData; gallery?: AlbumItem[] }>({});
+
 export function AgendaSection({ code, title }: { code: string; title: string }) {
   const { lang, t, href } = useI18n();
-  const [items, setItems] = useState<AgendaItem[] | null>(null);
+  const seed = useContext(HomeSeed).agenda;
+  const [items, setItems] = useState<AgendaItem[] | null>(seed ?? null);
   useEffect(() => {
+    if (seed) return;
     // 'agenda' = upcoming + happening now; with 'upcoming' alone the list emptied as soon as an event had started
     api<{ data: AgendaItem[] }>('/public/occasions', { params: { lang, scope: 'agenda', limit: 4 }, cache: 'no-store' }).then((r) => setItems(r.data)).catch(() => setItems([]));
-  }, [lang]);
+  }, [lang, seed]);
   if (items === null) return null;
   return (
     <SectionWrap code={code} title={title} action={<MoreLink href={href('/agenda')}>{t('home.allEvents')}</MoreLink>}>
@@ -144,10 +148,12 @@ interface WomenData { name: string; summary: string }
 /** Businesswomen committee banner (own rose / charcoal theme from the committee's logo file); opens the committee page. */
 export function WomenCommitteeSection({ code, title }: { code: string; title: string }) {
   const { lang, t, href } = useI18n();
-  const [d, setD] = useState<WomenData | null | undefined>(undefined);
+  const seed = useContext(HomeSeed).women;
+  const [d, setD] = useState<WomenData | null | undefined>(seed);
   useEffect(() => {
+    if (seed) return;
     api<WomenData>('/public/committees/women', { params: { lang } }).then(setD).catch(() => setD(null));
-  }, [lang]);
+  }, [lang, seed]);
   if (!d) return null;
   const to = href('/committees/women');
   const ROSE = '#C7878D', DARK = '#231F20';
@@ -174,10 +180,12 @@ interface AlbumItem { id: number; title: string; kind: 'photos' | 'video'; thumb
 /** Photo and video strip (wireframe W01): the latest 5 items (albums and videos), each opens its page; a video shows a play badge. */
 export function GallerySection({ code, title }: { code: string; title: string }) {
   const { lang, t, href } = useI18n();
-  const [items, setItems] = useState<AlbumItem[] | null>(null);
+  const seed = useContext(HomeSeed).gallery;
+  const [items, setItems] = useState<AlbumItem[] | null>(seed ?? null);
   useEffect(() => {
+    if (seed) return;
     api<{ data: AlbumItem[] }>('/public/gallery', { params: { lang, limit: 5 }, cache: 'no-store' }).then((r) => setItems(r.data)).catch(() => setItems([]));
-  }, [lang]);
+  }, [lang, seed]);
   if (!items || items.length === 0) return null;
   return (
     <SectionWrap code={code} title={title} action={<MoreLink href={href('/gallery')}>{t('home.allPhotos')}</MoreLink>}>
@@ -217,7 +225,7 @@ export function ShortcutsGrid() {
       {items.map((x) => {
         if (/^https?:\/\//i.test(x.link)) return <a key={x.n} href={x.link} target="_blank" rel="noopener noreferrer" className={cls}>{body(x.title)}</a>;
         const [path, hash] = x.link.split('#');
-        return <Link key={x.n} href={`${href(path || '/')}${hash ? `#${hash}` : ''}`} className={cls}>{body(x.title)}</Link>;
+        return <Link key={x.n} prefetch={false} href={`${href(path || '/')}${hash ? `#${hash}` : ''}`} className={cls}>{body(x.title)}</Link>;
       })}
     </div>
   );

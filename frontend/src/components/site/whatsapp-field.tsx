@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { checkWhatsappNumber, phoneProblemText } from '@/lib/whatsapp-number';
 
@@ -45,14 +45,18 @@ export function PhoneField({ code, local, onChange, invalid = false, disabled = 
 }) {
   const { t, lang } = useI18n();
   const [touched, setTouched] = useState(false);
+  // country names come from the runtime, and the server and the browser word some differently ("Palestine" / "Palestinian Territories"):
+  // the first render therefore shows codes on both sides, the localized names follow once the page is in the browser
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const options = useMemo(() => {
     let name = (c: string) => c;
-    try { const dn = new Intl.DisplayNames([lang === 'ar' ? 'ar' : 'en'], { type: 'region' }); name = (c) => dn.of(c) ?? c; } catch { /* old browser: the code is shown */ }
+    if (mounted) try { const dn = new Intl.DisplayNames([lang === 'ar' ? 'ar' : 'en'], { type: 'region' }); name = (c) => dn.of(c) ?? c; } catch { /* old browser: the code is shown */ }
     const all = Object.keys(DIAL).map((c) => ({ c, label: `${name(c)} (+${DIAL[c]})` }));
     const head = FIRST.map((c) => all.find((o) => o.c === c)).filter((o): o is { c: string; label: string } => !!o);
     const rest = all.filter((o) => !FIRST.includes(o.c)).sort((a, b) => a.label.localeCompare(b.label, lang === 'ar' ? 'ar' : 'en'));
     return { head, rest };
-  }, [lang]);
+  }, [lang, mounted]);
   // live check of what is typed: green when it is a real mobile number of that country, red with the reason when it is not (shown once the person left the box, or at once when the number is already long enough to be complete)
   const full = buildPhone(code, local);
   const check = full ? checkWhatsappNumber(full) : null;

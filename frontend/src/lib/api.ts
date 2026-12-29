@@ -35,7 +35,6 @@ export function fileSrcSet(p?: string | null, widths: number[] = [480, 960, 1280
   return plain && first !== plain ? widths.map((w) => `${fileUrl(p, w)} ${w}w`).join(', ') : undefined;
 }
 
-import { DICT } from './dict';
 import { fillLimits } from './upload-limits';
 import { UploadCancelled, endUpload, startUpload, updateUpload, wasCancelled } from './upload-progress';
 import { hasEditorImages, resolveEditorImages } from './editor-images';
@@ -59,6 +58,7 @@ function announceSiteChange() {
 // instead of behind a loader. Only anonymous visitors (a signed-in person may see members-only records), only GET /public/*.
 // Everything is forgotten when anything is changed (this tab, another tab, or any write) so edits show up immediately.
 // ---------------------------------------------------------------------------------------------------------------------------
+const SERVER_413 = { ar: 'حجم الملف يتجاوز الحد المسموح (الصور حتى {imageMb} ميغابايت، وملفات PDF حتى {pdfMb} ميغابايت)', en: 'The file exceeds the allowed size (pictures up to {imageMb} MB, PDF up to {pdfMb} MB)' };
 const READ_TTL_MS = 60_000;
 const readCache = new Map<string, { at: number; data: unknown }>();
 const readInflight = new Map<string, Promise<unknown>>();
@@ -207,7 +207,7 @@ async function parse(res: Response) {
   if (res.ok && typeof data === 'string' && HTML_PAGE.test(data)) throw new ApiError(502, statusMessage(502));
   if (!res.ok) {
     const m = data?.message;
-    if (typeof m === 'string' && /^File too large$/i.test(m)) throw new ApiError(res.status, fillLimits(DICT[currentLang()]['ul.server413']));
+    if (typeof m === 'string' && /^File too large$/i.test(m)) throw new ApiError(res.status, fillLimits(SERVER_413[currentLang()]));
     // not a JSON answer from the API (HTML page / empty body): the web server or proxy in front of it refused or failed
     const fromProxy = typeof data === 'string' || data === null;
     const readable = Array.isArray(m) ? m.filter((x) => typeof x === 'string').join(' • ') : typeof m === 'string' ? m : '';
