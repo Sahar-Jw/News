@@ -84,6 +84,11 @@ jobs:
           curl -fsS http://127.0.0.1:3001/api/public/settings | grep -q '{'
           # sign-in, news with a PDF and a form request, end to end
           npm run test:smoke
+      - name: A backup restores into a spare database with every row
+        run: |
+          psql -h 127.0.0.1 -U news -d postgres -c "CREATE DATABASE news_restore"
+          psql -h 127.0.0.1 -U news -d news_restore -v ON_ERROR_STOP=1 -q -f sql/schema.postgres.sql
+          RESTORE_DB_NAME=news_restore node test/restore-drill.mjs
       - name: API log on failure
         if: failure()
         run: cat /tmp/api.log || true

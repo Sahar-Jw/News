@@ -24,6 +24,7 @@ const TIMEOUT_MS = 5000;
 
 const read = cache(async (path: string, lang: string): Promise<ServerResult<unknown>> => {
   const sent: Record<string, string> = { Accept: 'application/json', 'X-Lang': lang };
+  if (process.env.SSR_KEY) sent['X-SSR-Key'] = process.env.SSR_KEY; // server only, never sent to the browser
   try {
     const h = await headers();
     const ip = h.get('x-forwarded-for') ?? h.get('x-real-ip');

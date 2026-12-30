@@ -1,0 +1,69 @@
+name: Browser tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: news
+          POSTGRES_PASSWORD: news
+          POSTGRES_DB: news_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U news" --health-interval 5s --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USER: news
+      DB_PASS: news
+      DB_NAME: news_ci
+      PGPASSWORD: news
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      CORS_ORIGINS: http://localhost:3000
+      COOKIE_SECURE: 'false'
+      STORAGE_DIR: /tmp/storage
+      SEED_ADMIN_EMAIL: admin@example.test
+      SEED_ADMIN_PASSWORD: CI-only-Passw0rd!
+      SEED_DEMO_DATA: 'true'
+      DEMO_USERS_PASSWORD: CI-only-Passw0rd!
+      API_URL: http://localhost:3001/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: API
+        working-directory: backend
+        run: |
+          npm ci && npm run build
+          psql -h 127.0.0.1 -U news -d news_ci -v ON_ERROR_STOP=1 -q -f sql/schema.postgres.sql
+          mkdir -p /tmp/storage && npm run seed:prod
+          PORT=3001 node dist/main.js > /tmp/api.log 2>&1 &
+          curl --retry 30 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3001/api/health
+      - name: Site
+        working-directory: frontend
+        run: |
+          npm ci && npm run build
+          cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/
+          PORT=3000 HOSTNAME=0.0.0.0 node .next/standalone/server.js > /tmp/site.log 2>&1 &
+          curl --retry 30 --retry-delay 2 --retry-connrefused -fsS -o /dev/null http://127.0.0.1:3000/ar/
+      - name: Browser tests
+        working-directory: e2e
+        run: |
+          npm install && npx playwright install --with-deps chromium
+          npm test
+      - name: Logs on failure
+        if: failure()
+        run: cat /tmp/api.log /tmp/site.log || true

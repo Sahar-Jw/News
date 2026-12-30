@@ -93,7 +93,14 @@ import { BackupModule } from './modules/backup/backup.module';
       },
     }),
     TypeOrmModule.forFeature([User]), // the global guard needs the User repository
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
+    // the frontend's server-side reads all come from one address: with the shared SSR_KEY they do not use up that address's limit
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+      skipIf: (ctx) => {
+        const req = ctx.switchToHttp().getRequest();
+        return !!process.env.SSR_KEY && req.method === 'GET' && req.headers['x-ssr-key'] === process.env.SSR_KEY;
+      },
+    }),
     AuditModule,
     AccessModule,
     FilesModule,
