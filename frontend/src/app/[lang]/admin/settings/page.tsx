@@ -52,9 +52,9 @@ const PagesAdmin = dynamic(() => import('@/components/admin/pages-admin').then((
 const ScheduleAdmin = dynamic(() => import('@/components/admin/schedule-admin').then((m) => m.ScheduleAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const ServicesAdmin = dynamic(() => import('@/components/admin/services-admin').then((m) => m.ServicesAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const SubscribersAdmin = dynamic(() => import('@/components/admin/subscribers-admin').then((m) => m.SubscribersAdmin), { ssr: false, loading: () => <ScreenLoading /> });
-const BackupsAdmin = dynamic(() => import('@/components/admin/forms-admin').then((m) => m.BackupsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
-const FormSubmissionsAdmin = dynamic(() => import('@/components/admin/forms-admin').then((m) => m.FormSubmissionsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
-const FormsBuilderAdmin = dynamic(() => import('@/components/admin/forms-admin').then((m) => m.FormsBuilderAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const BackupsAdmin = dynamic(() => import('@/components/admin/backups-admin').then((m) => m.BackupsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const FormSubmissionsAdmin = dynamic(() => import('@/components/admin/forms/submissions').then((m) => m.FormSubmissionsAdmin), { ssr: false, loading: () => <ScreenLoading /> });
+const FormsBuilderAdmin = dynamic(() => import('@/components/admin/forms/forms-builder').then((m) => m.FormsBuilderAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const TrainersAdmin = dynamic(() => import('@/components/admin/trainers-admin').then((m) => m.TrainersAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 const WomenMenuAdmin = dynamic(() => import('@/components/admin/women-menu-admin').then((m) => m.WomenMenuAdmin), { ssr: false, loading: () => <ScreenLoading /> });
 

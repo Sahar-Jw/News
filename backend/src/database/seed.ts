@@ -13,6 +13,7 @@ import { SiteSetting } from '../modules/settings/site-setting.entity';
 import { User } from '../modules/users/user.entity';
 import { CITY_SEEDS, CONTACT_MESSAGE_SEEDS, NAV_DEFAULTS, NEWS_SEEDS, ROLE_SEEDS, SETTING_SEEDS } from './seed-data';
 import { NavGroup, NavItem } from '../modules/nav/nav.entity';
+import { seedBuiltInForms } from './built-in-forms';
 
 /**
  * Idempotent: safe to run on every deploy.
@@ -115,6 +116,9 @@ async function main() {
       console.log(`+ admin user ${email}`);
     }
   }
+
+  const addedForms = await seedBuiltInForms(dataSource);
+  if (addedForms) console.log(`+ ${addedForms} built-in forms`);
 
   const seedDemoData = process.env.SEED_DEMO_DATA === 'true';
   if (seedDemoData) {

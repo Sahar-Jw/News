@@ -1,6 +1,6 @@
 'use client';
 import { useI18n } from '@/lib/i18n';
-import { FormSubmissionsAdmin } from '@/components/admin/forms-admin';
+import { FormSubmissionsAdmin } from '@/components/admin/forms/submissions';
 import { RequirePerm } from '@/components/admin/guard';
 
 /** Contact messages are the requests of the dashboard form "contact" (same screen as every other form: read, status, reply by e-mail, export). */
