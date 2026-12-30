@@ -1,5 +1,6 @@
 'use client';
-import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { errorForLabel, fieldErrorStore } from '@/lib/field-errors';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { cancelUploads, uploadMark } from '@/lib/upload-progress';
@@ -48,15 +49,20 @@ export const FieldRules = createContext<Record<string, { hidden?: boolean; label
 
 export function Field({ label, children, hint, error, plain }: { label?: string; children: React.ReactNode; hint?: string; error?: string; plain?: boolean }) {
   const rule = useContext(FieldRules)[label ?? ''];
+  const refused = useSyncExternalStore(fieldErrorStore.subscribe, fieldErrorStore.get, fieldErrorStore.empty);
+  const ownLabel = label;
+  const [edited, setEdited] = useState<object | null>(null); // the person is correcting it: the old refusal goes away
   if (rule?.hidden) return null;
   if (rule?.label) label = rule.label;
+  const server = edited === refused ? undefined : errorForLabel(refused, label) ?? errorForLabel(refused, ownLabel);
+  const shown = error || server;
   const Wrap = plain ? 'div' : 'label';
   return (
-    <Wrap className="block space-y-1.5">
+    <Wrap className="block space-y-1.5" onChange={() => { if (server) setEdited(refused); }}>
       {label && <span className="text-sm font-semibold text-ink/85">{label}</span>}
       {children}
       {hint && <span className="block text-xs text-gray-500">{hint}</span>}
-      {error && <span className="block text-xs text-red-600">{error}</span>}
+      {shown && <span role="alert" className="block text-xs text-red-600">{shown}</span>}
     </Wrap>
   );
 }

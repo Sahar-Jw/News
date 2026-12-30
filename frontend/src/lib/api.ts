@@ -36,6 +36,7 @@ export function fileSrcSet(p?: string | null, widths: number[] = [480, 960, 1280
 }
 
 import { fillLimits } from './upload-limits';
+import { fieldErrorStore } from './field-errors';
 import { UploadCancelled, endUpload, startUpload, updateUpload, wasCancelled } from './upload-progress';
 import { hasEditorImages, resolveEditorImages } from './editor-images';
 import { shrinkFormImages } from './image-prepare';
@@ -116,6 +117,9 @@ export function onSiteChange(cb: () => void) {
 
 export { currentLang } from './lang';
 import { currentLang } from './lang';
+
+/** Fired when content of a public page could not be loaded (no connection or a server failure), so the page can say so instead of looking empty. */
+export const LOAD_FAILED_EVENT = 'public-load-failed';
 
 /** Fired when a call that needs the signed-in account is refused with 401 (the session cookie ran out): the auth context re-checks the session. */
 export const SESSION_EXPIRED_EVENT = 'auth:expired';
@@ -410,6 +414,7 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
     body = JSON.stringify(opts.body);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
+  if (method !== 'GET') fieldErrorStore.set(); // a new attempt: the last refusals no longer apply
   try {
     const url = API_URL + path + qs(params);
     const bytes = opts.form ? filesSize(opts.form) : 0;
@@ -446,6 +451,9 @@ async function request<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
       if (!path.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
     if (e instanceof UploadCancelled) throw new ApiError(499, pick('تم إلغاء رفع الملف', 'The file upload was cancelled')); // 499: not a lost connection, so the next try is a new one
+    if (method !== 'GET' && e instanceof ApiError) fieldErrorStore.set(e.fields);
+    const lost = e instanceof NetFail || (e instanceof ApiError && e.status >= 500);
+    if (lost && method === 'GET' && path.startsWith('/public/') && typeof window !== 'undefined') window.dispatchEvent(new Event(LOAD_FAILED_EVENT));
     if (e instanceof NetFail) throw new ApiError(0, netMessage(e.kind, (opts.method ?? 'GET').toUpperCase() !== 'GET', !!opts.form && filesSize(opts.form) > 0));
     throw e;
   } finally {

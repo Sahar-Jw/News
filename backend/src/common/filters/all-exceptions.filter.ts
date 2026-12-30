@@ -4,6 +4,7 @@ import { QueryFailedError } from 'typeorm';
 import { localize, localizeAny } from '../i18n/messages';
 import { fieldLabel, type ValidationFail } from '../i18n/validation';
 import { requestLang } from '../i18n/request-lang';
+import { reportError } from '../utils/error-report';
 import { uploadLimits } from '../upload-limits';
 
 const DB_DOWN_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENOTFOUND', 'EPIPE', '57P01', '57P02', '57P03', '57014', '53300', '08000', '08001', '08003', '08004', '08006']);
@@ -161,6 +162,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     } else {
       this.logger.error(`${req.method} ${req.originalUrl}`, exception?.stack ?? String(exception));
+      reportError(`${req.method} ${req.originalUrl}`, exception);
     }
 
     const fails = exception instanceof HttpException ? ((exception as any).validationFails as ValidationFail[] | undefined) : undefined;

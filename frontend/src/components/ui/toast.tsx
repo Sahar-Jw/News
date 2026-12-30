@@ -1,6 +1,7 @@
 'use client';
 import { currentLang } from '@/lib/lang';
 import { friendlyError } from '@/lib/error-text';
+import { LoadFailedBar } from './load-failed';
 import { createContext, useCallback, useContext, useState } from 'react';
 
 type Kind = 'ok' | 'err';
@@ -21,6 +22,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
+      <LoadFailedBar />
       <div className="fixed bottom-4 start-4 z-[300] flex max-w-sm flex-col gap-2 pointer-events-none" role="status" aria-live="polite">
         {items.map((i) => (
           <div key={i.id} role={i.kind === 'err' ? 'alert' : undefined} className={`pointer-events-auto flex items-start gap-3 rounded-lg px-4 py-3 text-sm leading-6 text-white shadow-lg ${i.kind === 'ok' ? 'bg-emerald-600' : 'bg-red-600'}`}>
