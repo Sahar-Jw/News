@@ -25,7 +25,9 @@ function blobUrl(path: string): Promise<string> {
   const hit = cache.get(path);
   if (hit) return hit;
   const p = fetch(`${API_URL}/files/${path}`, { credentials: 'include', headers: { 'X-Lang': currentLang() } }).then(async (res) => {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(currentLang() === 'ar'
+      ? (res.status === 404 ? 'الملف غير موجود، ربما حُذف' : res.status === 401 || res.status === 403 ? 'لا يمكنك فتح هذا الملف: سجّل الدخول بحساب يملك الصلاحية' : `تعذّر فتح الملف (رمز ${res.status})، أعد المحاولة`)
+      : (res.status === 404 ? 'The file does not exist, it may have been deleted' : res.status === 401 || res.status === 403 ? 'You cannot open this file: sign in with an account that has permission' : `The file could not be opened (code ${res.status}), please try again`));
     return URL.createObjectURL(await res.blob());
   });
   p.catch(() => cache.delete(path)); // a failure is not remembered: the next try asks again

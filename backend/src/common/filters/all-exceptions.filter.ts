@@ -124,7 +124,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else if (exception?.name === 'MulterError') {
       const tooBig = exception.code === 'LIMIT_FILE_SIZE';
       status = tooBig ? HttpStatus.PAYLOAD_TOO_LARGE : HttpStatus.BAD_REQUEST;
-      message = tooBig ? 'حجم الملف يتجاوز الحد المسموح' : 'ملف مرفوع غير صالح أو عدد الملفات يتجاوز الحد';
+      message = uploadMessage(tooBig ? 'size' : /COUNT/.test(String(exception.code)) ? 'count' : /UNEXPECTED/.test(String(exception.code)) ? 'field' : 'other', lang);
+      own = true;
       error = tooBig ? 'Payload Too Large' : 'Bad Request';
     } else if (exception instanceof QueryFailedError && (exception as any).code === '23505') {
       status = HttpStatus.CONFLICT;
@@ -143,11 +144,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.warn(`${req.method} ${req.originalUrl} -> ${st} (database ${(exception as any).code ?? (exception as any).driverError?.code}): ${String((exception as any).driverError?.detail ?? exception.message).slice(0, 160)}`);
     } else if (exception?.type === 'entity.too.large') {
       status = HttpStatus.PAYLOAD_TOO_LARGE;
-      message = 'حجم الطلب كبير جداً';
+      message = lang === 'en' ? 'The data sent is too large. Shorten the texts or remove large pasted pictures, then try again' : 'حجم البيانات المرسلة كبير جداً. اختصر النصوص أو احذف الصور الكبيرة الملصقة ثم أعد المحاولة';
+      own = true;
       error = 'Payload Too Large';
     } else if (isDatabaseDown(exception)) {
       status = HttpStatus.SERVICE_UNAVAILABLE;
-      message = 'الخدمة غير متاحة مؤقتاً (تعذّر الاتصال بقاعدة البيانات). يرجى المحاولة بعد قليل.';
+      message = lang === 'en' ? 'The service is temporarily unavailable (the database cannot be reached). Please try again in a moment.' : 'الخدمة غير متاحة مؤقتاً (تعذّر الاتصال بقاعدة البيانات). يرجى المحاولة بعد قليل.';
+      own = true;
       error = 'Service Unavailable';
       res.setHeader('Retry-After', '15');
       this.dbDownCount++;
@@ -163,7 +166,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const fails = exception instanceof HttpException ? ((exception as any).validationFails as ValidationFail[] | undefined) : undefined;
     const mc = status === 413 || status === 400 ? multerCode(message) : null;
     if (mc) message = uploadMessage(mc, lang);
-    else if (exception?.name === 'MulterError' && status === 413) message = uploadMessage('size', lang);
 
     if (status === 429) message = statusText(429, 'ar');
     // framework / library messages are English only ("Forbidden resource", "Cannot GET /x", "Unexpected token } in JSON"): replace them with a sentence that says what happened and what to do
@@ -176,7 +178,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (fieldErrors) {
       fieldErrors = Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, localize(v, lang)]));
       message = Object.values(fieldErrors);
-    } else if (fails?.length) message = lang === 'en' ? fails.map((f) => f.en ?? localize(f.ar, 'en')) : fails.map((f) => f.ar);
+    } else if (fails?.length) {
+      const texts = fails.map((f) => (lang === 'en' ? f.en ?? localize(f.ar, 'en') : f.ar));
+      message = texts;
+      // the same sentences by input name (first problem of each), so a form can show each one under its own input
+      const byProp: Record<string, string> = {};
+      fails.forEach((f, i) => { if (f.prop && !byProp[f.prop]) byProp[f.prop] = texts[i]; });
+      if (Object.keys(byProp).length) fieldErrors = byProp;
+    }
     else if (lang === 'en' && message === statusText(status, 'ar')) message = statusText(status, 'en');
     else if (!own) message = localizeAny(message, lang);
 

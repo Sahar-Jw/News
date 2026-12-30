@@ -122,7 +122,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
     const pdfs = [...all].filter(isPdf);
     const list = [...all].filter((x) => !isPdf(x));
     if (pdfs.length) {
-      if (special) toast('JPG/PNG/WEBP/GIF', 'err');
+      if (special) toast(t('ul.pdfNotHere'), 'err');
       else addPdfs(pdfs);
     }
     if (!list.length) return;
@@ -145,7 +145,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
     // the same file chosen twice is added once
     const fresh = ok.filter((x) => !pdfFiles.some((y) => y.name === x.name && y.size === x.size));
     const room = UL.maxPdfs - (pdfOld.length - pdfGone.size) - pdfFiles.length;
-    if (fresh.length > room) toast(`PDF ≤ ${UL.maxPdfs}`, 'err');
+    if (fresh.length > room) toast(t('ul.tooManyPdfs'), 'err');
     if (room > 0 && fresh.length) setPdfFiles((s) => [...s, ...fresh.slice(0, room)]);
   };
 
@@ -155,7 +155,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!special && ytBad) return toast(t('f.youtubeInvalid'), 'err');
-    if (f.status === 'scheduled' && !f.publishAt) return toast(t('f.publishAt'), 'err');
+    if (f.status === 'scheduled' && !f.publishAt) return toast(t('f.publishAtRequired'), 'err');
     const main = f.mainCategory === NEW ? f.newMain.trim() : f.mainCategory;
     const sub = f.subcategory === NEW ? f.newSub.trim() : f.subcategory;
     const fd = new FormData();
@@ -339,7 +339,7 @@ function Form({ dialog }: { dialog?: NewsDialogProps }) {
             })}
             {pdfFiles.map((p, k) => (
               <div key={`${p.name}-${p.size}`} className="flex items-center justify-between gap-2 rounded-lg border-2 border-emerald-500 px-3 py-2">
-                <span className="min-w-0 truncate" dir="ltr">📄 {p.name} <span className="text-xs text-gray-500">({(p.size / 1048576).toFixed(1)} MB)</span></span>
+                <span className="min-w-0 truncate" dir="ltr">📄 {p.name} <span className="text-xs text-gray-500">({(p.size / 1048576).toFixed(1)} {lang === 'ar' ? 'ميغابايت' : 'MB'})</span></span>
                 <button type="button" onClick={() => setPdfFiles(pdfFiles.filter((_, j) => j !== k))} className="shrink-0 rounded-full bg-red-600 px-1.5 text-xs text-white">✕</button>
               </div>
             ))}

@@ -209,7 +209,15 @@ const SECTION_PART_AR: Record<string, string> = { title: 'العنوان', order
 const MAIL_PAGE_AR: Record<string, string> = { system: 'رسائل النظام (استعادة كلمة المرور)', newsletter: 'النشرة البريدية', membership: 'الانتساب', get2trade: 'غيت تو تريد', training: 'مركز التدريب', incubator: 'حاضنة الأعمال', expo: 'DCC EXPO' };
 const SLIDE_PART_AR: Record<string, string> = { image: 'صورة', title: 'عنوان', description: 'وصف', link: 'رابط الزر في', button: 'نص الزر في' };
 
-export const categoryLabel = (category: string, lang: string) => (lang === 'ar' ? CATEGORY_AR[category] ?? category : category);
+/** English name of a setting that has no hand-written one: "booth_map_ar" -> "Booth map (Arabic)" instead of the raw database key */
+const ACRONYMS: Record<string, string> = { url: 'URL', pdf: 'PDF', expo: 'EXPO', dcc: 'DCC', faq: 'FAQ', mb: 'MB', seo: 'SEO' };
+export function readableKey(key: string): string {
+  const m = /^(.*)_(ar|en)$/.exec(key);
+  const words = (m ? m[1] : key).split(/[_-]+/).filter(Boolean).map((w) => ACRONYMS[w] ?? w).join(' ');
+  return words.replace(/^./, (c) => c.toUpperCase()) + (m ? (m[2] === 'ar' ? ' (Arabic)' : ' (English)') : '');
+}
+
+export const categoryLabel = (category: string, lang: string) => (lang === 'ar' ? CATEGORY_AR[category] ?? category : readableKey(category));
 
 const STATUS_AR: Record<string, string> = { scheduled: 'مجدول', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
 const STATUS_PART_AR: Record<string, string> = { ar: 'الاسم بالعربية', en: 'الاسم بالإنجليزية', color: 'اللون' };
@@ -229,9 +237,9 @@ export function keyLabel(category: string, key: string, lang: string): string {
   if (lang !== 'ar') {
     const part = category === 'sections_home' ? /^(.+)_(title|eyebrow|subtitle)(?:_(ar|en))?$/.exec(key) : null;
     if (part) return `${HOME_SECTION_EN[part[1]] ?? part[1]} — ${{ title: 'Title', eyebrow: 'Small label above the title (span)', subtitle: 'Description' }[part[2] as 'title' | 'eyebrow' | 'subtitle']}${part[3] ? (part[3] === 'ar' ? ' (Arabic)' : ' (English)') : ''}`;
-    if (category === 'one_stop') return oneStopEn(key) || key;
-    if (category === 'medical' || (category === 'sections_home' && key.startsWith('medical_'))) return MEDICAL_EN[key] ?? MEDICAL_EN[key.replace(/_(ar|en)$/, '')] ?? key;
-    return key;
+    if (category === 'one_stop') return oneStopEn(key) || readableKey(key);
+    if (category === 'medical' || (category === 'sections_home' && key.startsWith('medical_'))) return MEDICAL_EN[key] ?? MEDICAL_EN[key.replace(/_(ar|en)$/, '')] ?? readableKey(key);
+    return readableKey(key);
   }
   if (category === 'appointments') {
     const st = /^status_(.+)_(ar|en|color)$/.exec(key); // date statuses: status_<code>_ar / _en / _color

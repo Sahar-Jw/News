@@ -149,7 +149,7 @@ function FieldEditor({ fields, onChange, errors = {}, serverErrors = {}, showErr
               <input className={`${inputCls}${emptyLabel ? ' !border-red-500' : ''}`} placeholder={L('العنوان بالعربية', 'Label (Arabic)')} aria-invalid={emptyLabel} value={f.labelAr} maxLength={300} onChange={(e) => upd(i, { labelAr: e.target.value })} />
               <input dir="ltr" className={inputCls} placeholder={L('العنوان بالإنكليزية', 'Label (English)')} value={f.labelEn ?? ''} maxLength={300} onChange={(e) => upd(i, { labelEn: e.target.value })} />
               <span className="flex items-center gap-1">
-                <Button size="sm" variant="ghost" type="button" aria-label="up" onClick={() => set(move(fields, i, -1))}>↑</Button>
+                <Button size="sm" variant="ghost" type="button" aria-label={L('نقل للأعلى', 'Move up')} onClick={() => set(move(fields, i, -1))}>↑</Button>
                 <Button size="sm" variant="ghost" type="button" aria-label={tr('نقل للأسفل', 'Move down')} onClick={() => set(move(fields, i, 1))}>↓</Button>
                 <Button size="sm" variant="danger" type="button" onClick={() => remove(i)}>{L('حذف', 'Delete')}</Button>
               </span>

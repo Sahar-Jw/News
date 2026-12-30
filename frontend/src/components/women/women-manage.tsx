@@ -359,7 +359,7 @@ export function NewsDialog({ onClose }: { onClose: () => void }) {
           <ul className="space-y-1.5 text-sm">
             {pdfs.map((p, k) => (
               <li key={`${p.name}-${p.size}`} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5">
-                <span className="min-w-0 truncate" dir="ltr">📄 {p.name} <span className="text-xs text-gray-500">({(p.size / 1048576).toFixed(1)} MB)</span></span>
+                <span className="min-w-0 truncate" dir="ltr">📄 {p.name} <span className="text-xs text-gray-500">({(p.size / 1048576).toFixed(1)} {tr('ar', 'en') === 'ar' ? 'ميغابايت' : 'MB'})</span></span>
                 <button type="button" aria-label={tr('إزالة', 'Remove')} onClick={() => setPdfs(pdfs.filter((_, j) => j !== k))} className="shrink-0 rounded-full bg-red-600 px-1.5 text-xs text-white">✕</button>
               </li>
             ))}

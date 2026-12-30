@@ -102,9 +102,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const crossSite = !!apiHost && base(apiHost) !== base(site);
       // eslint-disable-next-line no-console
       console.warn('[login] password accepted but /auth/me answered 401 without a cookie', { site, api: apiHost || '(same origin)', crossSite, https: window.location.protocol === 'https:' });
-      throw new ApiError(401, crossSite
-        ? (ar ? `الموقع (${site}) والخادم (${apiHost}) على نطاقين مختلفين، فيرفض المتصفح الكوكيز. استخدم نطاقاً فرعياً من نفس النطاق للطرفين، أو اضبط COOKIE_SAMESITE=none مع COOKIE_SECURE=true.` : `The site (${site}) and the API (${apiHost}) are on different domains, so the browser refuses the cookie. Put both on subdomains of the same domain, or set COOKIE_SAMESITE=none with COOKIE_SECURE=true.`)
-        : (ar ? 'تم التحقق من كلمة المرور لكن المتصفح لم يحتفظ بجلسة الدخول. أعد المحاولة؛ وإن تكرر فاسمح بملفات تعريف الارتباط (cookies) لهذا الموقع وافتح الموقع من المتصفح مباشرة وليس من داخل تطبيق (واتساب/فيسبوك).' : 'Your password was accepted but the browser did not keep the sign-in session. Try again; if it repeats, allow cookies for this site and open it in the browser itself, not inside an app (WhatsApp / Facebook).'));
+      // the technical cause (two different domains, cookie settings) is in the console warning above, for whoever maintains the site
+      throw new ApiError(401, ar
+        ? 'كلمة المرور صحيحة لكن المتصفح لم يحتفظ بجلسة الدخول. اسمح بملفات تعريف الارتباط (cookies) لهذا الموقع وافتحه من المتصفح مباشرة (وليس من داخل واتساب أو فيسبوك) ثم أعد المحاولة. إن استمرت المشكلة فأبلغ مدير النظام.'
+        : 'Your password is correct, but the browser did not keep you signed in. Allow cookies for this site, open it directly in your browser (not inside WhatsApp or Facebook) and try again. If it still happens, tell the administrator.');
     }
     setMe(r.user);
     return r.user;

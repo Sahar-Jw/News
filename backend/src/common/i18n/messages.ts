@@ -467,6 +467,9 @@ Object.assign(EXACT, {
   'اكتب كل درجة في سطر بالشكل: اسم الدرجة | المبلغ': 'Write each grade on its own line as: grade name | amount',
   'الشريحة غير موجودة': 'The slide does not exist',
   'العنوان بالعربية مطلوب': 'The Arabic title is required',
+  'ليست لديك صلاحية على هذا النموذج': 'You do not have permission on this form',
+  'معرّف غير صالح': 'The identifier is not valid',
+  'قائمة الصور غير صالحة': 'The list of pictures is not valid',
   'صورة الشريحة مطلوبة': 'The slide picture is required',
 });
 

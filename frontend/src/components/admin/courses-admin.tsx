@@ -29,6 +29,7 @@ const wholeIn = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) 
 
 /** a 12-hour time box: hour, minute and AM / PM lists. Value and result are 24-hour "HH:MM" ('' = no time). */
 function TimeField({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  const { lang } = useI18n();
   const { t } = useI18n();
   const m = /^(\d{2}):(\d{2})$/.exec(value);
   const h24 = m ? Number(m[1]) : null;
@@ -50,7 +51,7 @@ function TimeField({ value, onChange, disabled }: { value: string; onChange: (v:
       <select disabled={disabled || !hour12} aria-label={t('tr.minutesPart')} className={sel} value={minute} onChange={(e) => emit(hour12, e.target.value, pm)}>
         <option value="">--</option>{Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')).map((n) => <option key={n} value={n}>{n}</option>)}
       </select>
-      <select disabled={disabled || !hour12} aria-label="AM / PM" className={sel} value={pm ? 'pm' : 'am'} onChange={(e) => emit(hour12, minute, e.target.value === 'pm')}>
+      <select disabled={disabled || !hour12} aria-label={lang === 'ar' ? 'صباحاً أو مساءً' : 'AM or PM'} className={sel} value={pm ? 'pm' : 'am'} onChange={(e) => emit(hour12, minute, e.target.value === 'pm')}>
         <option value="am">{t('tr.am')} (AM)</option><option value="pm">{t('tr.pm')} (PM)</option>
       </select>
       {value && !disabled && <button type="button" onClick={() => onChange('')} aria-label="×" className="rounded-full px-2 text-gray-500 hover:text-red-600">✕</button>}

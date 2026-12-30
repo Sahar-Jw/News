@@ -62,7 +62,7 @@ export function AdsAdmin() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft) return;
-    if (!draft.placement) return toast(t('ad.placement'), 'err');
+    if (!draft.placement) return toast(t('ad.placementRequired'), 'err');
     if (draft.endDate < draft.startDate) return toast(t('ad.badDates'), 'err');
     if (imageTotal(draft.imgs) < 1) return toast(t('oc.imagesRequired'), 'err');
     const fd = new FormData();

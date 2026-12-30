@@ -44,6 +44,8 @@ const L: Record<string, [string, string]> = {
   metric: ['المؤشر', 'Metric'], outcome: ['النتيجة', 'Outcome'], action: ['الإجراء', 'Action'], activity: ['النشاط', 'Activity'], entity: ['العنصر', 'Item'], suffix: ['اللاحقة', 'Suffix'], termLabel: ['عنوان المدة', 'Term label'], sideText: ['النص الجانبي', 'Side text'], registrationNote: ['ملاحظة التسجيل', 'Registration note'], activityTags: ['وسوم النشاط', 'Activity tags'],
   newsTopic: ['وسم الأخبار', 'News topic'], needs: ['الاحتياجات', 'Needs'], feasibility: ['الجدوى', 'Feasibility'], products: ['المنتجات', 'Products'], programs: ['البرامج', 'Programs'], trainingFields: ['مجالات التدريب', 'Training fields'], specializations: ['الاختصاصات', 'Specializations'], team: ['فريق العمل', 'Team'], stage: ['المرحلة', 'Stage'], projectName: ['اسم المشروع', 'Project name'],
   contactPerson: ['الشخص المسؤول', 'Contact person'], managerName: ['اسم المدير', 'Manager name'], founderName: ['اسم صاحب المشروع', 'Founder name'], interest: ['الاهتمام', 'Interest'], coverage: ['التغطية', 'Coverage'], extraServices: ['الخدمات الإضافية', 'Extra services'], integrations: ['التكاملات', 'Integrations'], people: ['عدد الأشخاص', 'Number of people'], cf: ['الحقول المخصصة', 'Custom fields'],
+  subtype: ['النوع الفرعي', 'Subtype'], rules: ['القواعد', 'Rules'], values: ['القيم', 'Values'], options: ['الخيارات', 'Options'], recordId: ['السجل', 'Record'], seconds: ['عدد الثواني', 'Seconds'],
+  successAr: ['رسالة النجاح (بالعربية)', 'Success message (Arabic)'], successEn: ['رسالة النجاح (بالإنجليزية)', 'Success message (English)'], feeTiers: ['درجات الرسوم', 'Fee levels'], keepImageIndexes: ['الصور المحتفظ بها', 'Pictures to keep'],
   isRequired: ['الإلزام', 'Required'], participants: ['المشاركون', 'Participants'],
 };
 
@@ -159,14 +161,14 @@ function collect(errors: ValidationError[], parent = ''): Failure[] {
 }
 
 /** What the filter reads from the exception: one entry per failed rule, the sentence in Arabic and (when generated here) in English. */
-export interface ValidationFail { ar: string; en: string | null }
+export interface ValidationFail { ar: string; en: string | null; /** the DTO property, so a form can show the sentence under that input */ prop?: string }
 
 /** exceptionFactory of the global ValidationPipe */
 export function validationException(errors: ValidationError[]): BadRequestException {
   const fails = collect(errors);
   const list: ValidationFail[] = fails.map((f) => {
     const custom = /[\u0600-\u06FF]/.test(f.raw); // the DTO wrote its own Arabic message: keep it (the catalog translates it for English clients)
-    return { ar: custom ? f.raw : describe(f, 'ar'), en: custom ? null : describe(f, 'en') };
+    return { prop: f.prop, ar: custom ? f.raw : describe(f, 'ar'), en: custom ? null : describe(f, 'en') };
   });
   const res = new BadRequestException(list.length ? list.map((x) => x.ar) : ['البيانات المرسلة غير صالحة']);
   (res as any).validationFails = list;
