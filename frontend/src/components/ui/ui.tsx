@@ -44,8 +44,8 @@ export function Button({ variant = 'primary', size = 'md', className, onClick, d
 export const inputCls = 'w-full resize-none rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-gray-400 hover:border-primary/40 focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:bg-gray-100';
 
 /** `plain`: a <div> instead of a <label>. Needed around a rich-text editor: a label forwards every click inside it to its first button (Undo). */
-/** built-in inputs hidden or renamed in Settings -> Forms, by their original label */
-export const FieldRules = createContext<Record<string, { hidden?: boolean; label?: string }>>({});
+/** inputs hidden, renamed, made required or reordered in Settings -> Forms, by their original label */
+export const FieldRules = createContext<Record<string, { hidden?: boolean; required?: boolean; order?: number; label?: string }>>({});
 
 export function Field({ label, children, hint, error, plain }: { label?: string; children: React.ReactNode; hint?: string; error?: string; plain?: boolean }) {
   const rule = useContext(FieldRules)[label ?? ''];
@@ -58,8 +58,8 @@ export function Field({ label, children, hint, error, plain }: { label?: string;
   const shown = error || server;
   const Wrap = plain ? 'div' : 'label';
   return (
-    <Wrap className="block space-y-1.5" onChange={() => { if (server) setEdited(refused); }}>
-      {label && <span className="text-sm font-semibold text-ink/85">{label}</span>}
+    <Wrap className="block space-y-1.5" data-order={rule?.order} style={rule?.order ? { order: rule.order } : undefined} data-required={rule?.required ? label : undefined} onChange={() => { if (server) setEdited(refused); }}>
+      {label && <span className="text-sm font-semibold text-ink/85">{label}{rule?.required ? ' *' : ''}</span>}
       {children}
       {hint && <span className="block text-xs text-gray-500">{hint}</span>}
       {shown && <span role="alert" className="block text-xs text-red-600">{shown}</span>}

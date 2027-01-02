@@ -5,3 +5,16 @@ export const BUILTIN_FIELDS: Record<string, Builtin[]> = {"service": ["svc.kind"
 export const builtinId = (b: Builtin) => (typeof b === 'string' ? b : b[0]);
 /** the record cannot be saved without these, so they can be renamed but not hidden */
 export const isLocked = (b: Builtin) => /((name|title)Ar|kind|type|group|position|\.date|status)$|^(الاسم|العنوان) \(عربي\)/i.test(builtinId(b));
+
+/** what kind of input a built-in one is; it is fixed, because the record stores it in its own column */
+export function builtinType(b: Builtin): 'file' | 'date' | 'select' | 'number' | 'textarea' | 'text' {
+  const id = builtinId(b);
+  if (/image|photo|logo|pictures|\.file|formFile/i.test(id)) return 'file';
+  if (/date|startsAt|endsAt/i.test(id)) return 'date';
+  if (/kind$|type$|trainer$|category|committee$|status|position|group|deptUrl|\.link$|نوع المشاركة|معرض مرتبط/.test(id)) return 'select';
+  if (/order$|capacity|\.area$|\.year$|\.duration$/.test(id)) return 'number';
+  if (/desc|summary|story|body|bio|duties|notes|topics|documents|steps|feeTiers|features|الوصف|فيديو|روابط/i.test(id)) return 'textarea';
+  return 'text';
+}
+/** "required" can be switched on for inputs whose value can be read in the window (not pickers of files or pages) */
+export const canRequire = (b: Builtin) => builtinType(b) !== 'file' && !/deptUrl|\.link$/.test(builtinId(b));

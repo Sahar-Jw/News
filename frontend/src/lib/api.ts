@@ -320,9 +320,9 @@ export const saveHooks = new Set<SaveHook>();
 
 export function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
   const method = (opts.method ?? 'GET').toUpperCase();
-  const hook = method === 'GET' ? undefined : [...saveHooks].find((h) => h.matches(method, path));
-  if (!hook) return send<T>(path, opts);
-  return hook.check().then(() => send<T>(path, opts)).then(async (result) => { await hook.done(result); return result; });
+  const hooks = method === 'GET' ? [] : [...saveHooks].filter((h) => h.matches(method, path));
+  if (!hooks.length) return send<T>(path, opts);
+  return Promise.all(hooks.map((h) => h.check())).then(() => send<T>(path, opts)).then(async (result) => { for (const h of hooks) await h.done(result); return result; });
 }
 
 function send<T>(path: string, opts: ApiOpts): Promise<T> {

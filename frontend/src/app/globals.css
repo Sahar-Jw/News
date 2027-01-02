@@ -296,3 +296,11 @@ input[type="checkbox"]:not([data-plain]):disabled { cursor: not-allowed; opacity
 input[type="checkbox"]:not([data-plain]).h-4, input[type="checkbox"]:not([data-plain]).w-4 { width: 2.5rem; height: 1.4rem; }
 /* a switch inside a long label: keep it from shrinking, and a little air before the text */
 label:has(> input[type="checkbox"]:not([data-plain])) { gap: 0.6rem; }
+
+/* a dashboard window whose inputs were reordered in Settings -> Forms: one grid, so any input can move anywhere */
+.rules-ordered { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 768px) { .rules-ordered { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rules-ordered form, .rules-ordered div:not([data-order]):has([data-order]) { display: contents; }
+.rules-ordered > *, .rules-ordered :has([data-order]) > * { margin: 0 !important; }
+/* what is not in the list (switches, previews, the buttons) follows the inputs, on its own line */
+.rules-ordered > :not([data-order], :has([data-order])), .rules-ordered :not([data-order]):has([data-order]) > :not([data-order], :has([data-order])) { order: 1000; grid-column: 1 / -1; }

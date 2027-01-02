@@ -205,3 +205,5 @@ ALTER TABLE "form_submissions" ADD CONSTRAINT "FK_56176b21d723c3b3344305c48e1" F
 ALTER TABLE "form_submission_files" ADD CONSTRAINT "FK_6672f790f0f550d8cb01dc6ef9c" FOREIGN KEY ("submission_id") REFERENCES "form_submissions"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "form_submission_messages" ADD CONSTRAINT "FK_a15280d8d87370c901a5275c228" FOREIGN KEY ("submission_id") REFERENCES "form_submissions"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "uq_news_trainer_name" ON "news" ((lower(regexp_replace(btrim("title"), '\s+', ' ', 'g')))) WHERE "main_category" = 'TRAINER';

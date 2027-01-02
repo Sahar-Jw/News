@@ -34,7 +34,7 @@ const EXTRA_FORMS: Record<string, string[]> = {
   'committee-activity': [PERM.COMMITTEES_CREATE, PERM.COMMITTEES_UPDATE],
 };
 const ALL = [...new Set(Object.values(EXTRA_FORMS).flat())];
-/** row of admin_form_values that keeps the hidden / renamed built-in inputs of a window */
+/** row of admin_form_values that keeps how a window's inputs are shown: hidden, renamed, required (built-in ones) and their order */
 const RULES = '_rules';
 const idList = (ids?: string) => String(ids ?? '').split(',').filter((x) => x && !x.startsWith('_')).slice(0, 200);
 
@@ -104,7 +104,7 @@ export class FormExtrasController {
   async rules(@Param('key') key: string, @Body() dto: SaveRulesDto) {
     if (!Object.prototype.hasOwnProperty.call(EXTRA_FORMS, key)) throw new NotFoundException('النموذج غير موجود');
     const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : undefined);
-    const data = Object.fromEntries(Object.entries(dto.rules).slice(0, 100).map(([id, r]: [string, any]) => [id.slice(0, 120), { hidden: r?.hidden === true, ar: text(r?.ar), en: text(r?.en) }]));
+    const data = Object.fromEntries(Object.entries(dto.rules).slice(0, 200).map(([id, r]: [string, any]) => [id.slice(0, 120), { hidden: r?.hidden === true, required: r?.required === true, order: Number.isInteger(r?.order) && r.order > 0 && r.order < 1000 ? r.order : undefined, ar: text(r?.ar), en: text(r?.en) }]));
     await this.values.save({ slug: `admin-${key}`, recordId: RULES, data });
     return { saved: true };
   }

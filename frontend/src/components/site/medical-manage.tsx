@@ -89,9 +89,10 @@ export function DoctorDialog({ doctor, onClose, onSave }: { doctor: Doctor | nul
         {times('scheduleEn', ar ? 'الأيام والأوقات (إنجليزي)' : 'Days & times (English)', ar ? 'اتركه فارغاً لاستعمال العربي' : 'Empty uses Arabic', 'ltr')}
         {area('notesAr', ar ? 'ملاحظات (عربي)' : 'Notes (Arabic)', 2)}
         {area('notesEn', ar ? 'ملاحظات (إنجليزي)' : 'Notes (English)', 2, undefined, 'ltr')}
-      </div></WindowRules>
+      </div>
       <label className="mt-4 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4" checked={d.active} onChange={(e) => set({ active: e.target.checked })} />{ar ? 'ظاهر للزوار' : 'Visible to visitors'}</label>
       <div className="mt-4"><ExtraFields form="doctor" id={d.id} /></div>
+      </WindowRules>
       <div className="mt-5 flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>{ar ? 'إلغاء' : 'Cancel'}</Button>
         <Button type="button" onClick={submit}>{ar ? 'حفظ' : 'Save'}</Button>

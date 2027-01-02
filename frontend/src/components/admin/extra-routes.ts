@@ -1,0 +1,20 @@
+/** the request that saves each window */
+export const ROUTES = {
+  'service': /^\/admin\/services(\/\d+)?$/,
+  'course': /^\/admin\/courses(\/\d+)?$/,
+  'trainer': /^\/admin\/trainers(\/\d+)?$/,
+  'incubator-project': /^\/admin\/incubator-projects(\/\d+)?$/,
+  'g2t-space': /^\/admin\/get2trade\/spaces(\/\d+)?$/,
+  'g2t-package': /^\/admin\/get2trade\/packages(\/\d+)?$/,
+  'doctor': /^\/admin\/settings\/\d+$/,
+  'expo-sponsor': /^\/admin\/expo-items(\/\d+)?$/,
+  'expo-session': /^\/admin\/expo-items(\/\d+)?$/,
+  'document': /^\/admin\/documents(\/\d+)?$/,
+  'decision': /^\/admin\/documents(\/\d+)?$/,
+  'gallery': /^\/admin\/gallery(\/\d+)?$/,
+  'occasion': /^\/admin\/occasions(\/\d+)?$/,
+  'board-member': /^\/admin\/board(\/\d+)?$/,
+  'committee': /^\/admin\/committees(\/\d+)?$/,
+  'committee-member': /^\/admin\/committees\/(\d+\/members|members\/\d+)$/,
+  'committee-activity': /^\/admin\/committees\/(\d+\/activities|activities\/\d+)$/,
+};

@@ -1,36 +1,19 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { api, fileUrl, saveHooks, type SaveHook } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { Field, inputCls } from '@/components/ui/ui';
+import { Field, FieldRules, inputCls } from '@/components/ui/ui';
 import { useToast } from '@/components/ui/toast';
+import { ROUTES } from '@/components/admin/extra-routes';
+import { WindowRulesContext } from '@/components/admin/window-rules';
 
-/** the request that saves each window */
-const ROUTES = {
-  'service': /^\/admin\/services(\/\d+)?$/,
-  'course': /^\/admin\/courses(\/\d+)?$/,
-  'trainer': /^\/admin\/trainers(\/\d+)?$/,
-  'incubator-project': /^\/admin\/incubator-projects(\/\d+)?$/,
-  'g2t-space': /^\/admin\/get2trade\/spaces(\/\d+)?$/,
-  'g2t-package': /^\/admin\/get2trade\/packages(\/\d+)?$/,
-  'doctor': /^\/admin\/settings\/\d+$/,
-  'expo-sponsor': /^\/admin\/expo-items(\/\d+)?$/,
-  'expo-session': /^\/admin\/expo-items(\/\d+)?$/,
-  'document': /^\/admin\/documents(\/\d+)?$/,
-  'decision': /^\/admin\/documents(\/\d+)?$/,
-  'gallery': /^\/admin\/gallery(\/\d+)?$/,
-  'occasion': /^\/admin\/occasions(\/\d+)?$/,
-  'board-member': /^\/admin\/board(\/\d+)?$/,
-  'committee': /^\/admin\/committees(\/\d+)?$/,
-  'committee-member': /^\/admin\/committees\/(\d+\/members|members\/\d+)$/,
-  'committee-activity': /^\/admin\/committees\/(\d+\/activities|activities\/\d+)$/,
-};
 interface Def { key: string; type: string; labelAr: string; labelEn?: string; helpAr?: string; helpEn?: string; required?: boolean; options?: { value: string; ar: string; en?: string }[]; showIf?: { key: string; equals: string } }
 
 /** The inputs added to this window in Settings -> Forms. They are saved together with the record. */
 export function ExtraFields({ form, id }: { form: keyof typeof ROUTES; id?: number | string | null }) {
   const ar = useI18n().lang === 'ar';
   const toast = useToast();
+  const rules = useContext(WindowRulesContext);
   const [fields, setFields] = useState<Def[]>([]);
   const [values, setValues] = useState<Record<string, any>>({});
   const now = useRef({ fields, values });
@@ -95,9 +78,16 @@ export function ExtraFields({ form, id }: { form: keyof typeof ROUTES; id?: numb
   if (!shown.length) return null;
   return (
     <div className="space-y-3">
-      {shown.map((f) => (f.type === 'heading' || f.type === 'note'
-        ? <p key={f.key} className={f.type === 'heading' ? 'text-sm font-extrabold text-secondary' : 'text-xs text-gray-500'}>{ar ? f.labelAr : f.labelEn || f.labelAr}</p>
-        : <Field key={f.key} plain={f.type === 'multiselect' || f.type === 'file'} label={`${ar ? f.labelAr : f.labelEn || f.labelAr}${f.required ? ' *' : ''}`} hint={ar ? f.helpAr : f.helpEn || f.helpAr}>{input(f)}</Field>))}
+      {shown.map((f) => {
+        const label = `${ar ? f.labelAr : f.labelEn || f.labelAr}${f.required ? ' *' : ''}`;
+        const order = rules[f.key]?.order;
+        if (f.type === 'heading' || f.type === 'note') return <p key={f.key} data-order={order} style={{ order }} className={f.type === 'heading' ? 'text-sm font-extrabold text-secondary' : 'text-xs text-gray-500'}>{label}</p>;
+        return (
+          <FieldRules.Provider key={f.key} value={{ [label]: { order } }}>
+            <Field plain={f.type === 'multiselect' || f.type === 'file'} label={label} hint={ar ? f.helpAr : f.helpEn || f.helpAr}>{input(f)}</Field>
+          </FieldRules.Provider>
+        );
+      })}
     </div>
   );
 }

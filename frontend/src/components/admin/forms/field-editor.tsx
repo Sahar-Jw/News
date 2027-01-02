@@ -5,15 +5,16 @@ import { useConfirm } from '@/components/ui/confirm';
 import { FieldDef, FieldOption } from '@/components/site/dynamic-form';
 import { tr } from '@/lib/lang';
 import { useL, LAYOUT_TYPES } from '@/components/admin/forms/shared';
+import type { EditorField } from '@/components/admin/forms/window-fields';
 import { TYPES, move, OPTION_TYPES, IDENTITY_ROLE_TYPES, tidy, optNum, AUTO_CHECKED } from '@/components/admin/forms/field-rules';
 
 /** Add, delete and edit the inputs of a form; each input has a type, a label (Arabic / English), required or not, and its options when it is a choice. */
-export function FieldEditor({ fields, onChange, errors = {}, serverErrors = {}, showErrors = false }: { fields: FieldDef[]; onChange: (f: FieldDef[]) => void; /** what is wrong, per input key (shown once a save was tried) */ errors?: Record<string, string[]>; /** what the server refused, per input key */ serverErrors?: Record<string, string>; showErrors?: boolean }) {
+export function FieldEditor({ fields, onChange, errors = {}, serverErrors = {}, showErrors = false }: { fields: EditorField[]; onChange: (f: EditorField[]) => void; /** what is wrong, per input key (shown once a save was tried) */ errors?: Record<string, string[]>; /** what the server refused, per input key */ serverErrors?: Record<string, string>; showErrors?: boolean }) {
   const L = useL();
   const confirm = useConfirm();
   const { lang } = useI18n();
-  const set = (next: FieldDef[]) => onChange(tidy(next));
-  const upd = (i: number, p: Partial<FieldDef>) => set(fields.map((f, j) => (j === i ? { ...f, ...p } : f)));
+  const set = (next: EditorField[]) => onChange(tidy(next));
+  const upd = (i: number, p: Partial<EditorField>) => set(fields.map((f, j) => (j === i ? { ...f, ...p } : f)));
   const add = (type: string) => {
     let n = fields.length + 1;
     while (fields.some((f) => f.key === `${type}_${n}`)) n++;
@@ -50,7 +51,26 @@ export function FieldEditor({ fields, onChange, errors = {}, serverErrors = {}, 
         const locked = !!f.role; // identifies the applicant: its kind of input cannot change
         const msgs = [...(showErrors ? errors[f.key] ?? [] : []), ...(serverErrors[f.key] && !(errors[f.key] ?? []).includes(serverErrors[f.key]) ? [serverErrors[f.key]] : [])];
         const bad = msgs.length > 0;
-        const emptyLabel = showErrors && !f.labelAr.trim();
+        const emptyLabel = showErrors && !f.builtin && !f.labelAr.trim();
+        if (f.builtin) return (
+          <div key={f.key} data-input-card={f.key} className={`space-y-2 rounded-2xl border border-line p-3 ${f.hidden ? 'bg-canvas opacity-70' : 'bg-white'}`}>
+            <div className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto]">
+              <select className={inputCls} aria-label={L('نوع الحقل', 'Input type')} value={f.type} disabled title={L('نوع هذا الحقل ثابت لأن بياناته محفوظة في السجل', 'The type of this input is fixed: the record stores it')}>
+                {TYPES.map((t) => <option key={t[0]} value={t[0]}>{t[lang === 'ar' ? 1 : 2]}</option>)}
+              </select>
+              <input dir="rtl" className={inputCls} placeholder={f.defaultAr} aria-label={L('العنوان بالعربية', 'Label (Arabic)')} value={f.labelAr} maxLength={120} onChange={(e) => upd(i, { labelAr: e.target.value })} />
+              <input dir="ltr" className={inputCls} placeholder={f.defaultEn} aria-label={L('العنوان بالإنكليزية', 'Label (English)')} value={f.labelEn ?? ''} maxLength={120} onChange={(e) => upd(i, { labelEn: e.target.value })} />
+              <span className="flex items-center gap-1">
+                <Button size="sm" variant="ghost" type="button" aria-label={L('نقل للأعلى', 'Move up')} onClick={() => set(move(fields, i, -1))}>↑</Button>
+                <Button size="sm" variant="ghost" type="button" aria-label={L('نقل للأسفل', 'Move down')} onClick={() => set(move(fields, i, 1))}>↓</Button>
+                {f.hidden
+                  ? <Button size="sm" variant="outline" type="button" onClick={() => upd(i, { hidden: false })}>{L('استرجاع', 'Restore')}</Button>
+                  : <Button size="sm" variant="danger" type="button" disabled={f.locked} title={f.locked ? L('لا يمكن حفظ السجل دون هذا الحقل', 'The record cannot be saved without this input') : undefined} onClick={() => upd(i, { hidden: true })}>{L('حذف', 'Delete')}</Button>}
+              </span>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.locked || !!f.required} disabled={f.locked || !f.requirable} onChange={(e) => upd(i, { required: e.target.checked })} />{L('مطلوب', 'Required')}</label>
+          </div>
+        );
         return (
           <div key={f.key} data-input-card={f.key} className={`space-y-2 rounded-2xl border bg-white p-3 ${bad ? 'border-red-400 ring-2 ring-red-100' : 'border-line'}`}>
             <div className="grid gap-2 sm:grid-cols-[11rem_1fr_1fr_auto]">
